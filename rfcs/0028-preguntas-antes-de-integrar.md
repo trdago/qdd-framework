@@ -1,17 +1,25 @@
 # RFC 0028: preguntas socráticas antes de integrar lo nuevo
 
 **Estado:** aceptado (2026-11-29). La persona eligió el momento (al integrar a main) y el formato (alternativas con
-explicación), y aceptó el resto como lo propuso la IA.
+explicación), y aceptó el resto como lo propuso la IA. El mismo día aclaró el propósito y eligió dónde queda el relato
+(en el PR y en el commit de merge).
 
 **Origen:** la persona, 2026-11-29: «integrar un método socrático antes de subir un commit cuando es algo nuevo:
-preguntas que tiene que pasar el humano para garantizar que entendió lo que se creó a nivel de negocio y técnico».
+preguntas que tiene que pasar el humano para garantizar que entendió lo que se creó a nivel de negocio y técnico». Y
+después: «lo que busco es que seamos responsables con lo que desplegamos, o sea saber qué se construyó y cómo se
+construyó, para que el desarrollador también se quede con el contexto de lo creado, no solo QDD».
 
 ## Resumen
 
-Antes de integrar a main un PR que trae algo nuevo, la persona responde de 3 a 5 preguntas de alternativas sobre lo que
-se construyó: la mitad de negocio y la mitad técnicas. Salen de la ficha y del diff, y cada una cita su evidencia. El
-merge corre recién cuando las responde bien. Si falla una, ve por qué, con la evidencia, y recibe otra pregunta sobre el
-mismo punto.
+El propósito es la responsabilidad sobre lo que se despliega: que quien integra sepa qué se construyó y cómo, y se
+quede con ese contexto aunque mañana no use QDD. Las preguntas no son un trámite para QDD; comprueban que el relato se
+leyó y se entendió.
+
+Antes de integrar a main un PR que trae algo nuevo, la IA deja un relato de qué construyó y cómo, y la persona lo lee.
+Después responde de 3 a 5 preguntas de alternativas: la mitad de negocio y la mitad técnicas, y al menos una sobre una
+decisión que la IA tomó sola. Salen de la ficha y del diff, y cada una cita su evidencia. El merge corre recién cuando
+las responde bien. Si falla una, ve por qué, con la evidencia, y recibe otra pregunta sobre el mismo punto. El relato
+queda en el commit de merge, junto al código.
 
 ## Problema
 
@@ -21,8 +29,24 @@ mismo punto.
   comprueba que la persona sepa qué cambia para el negocio, qué no se puede romper ni qué pasa cuando algo falla.
 - **Lo que no se entiende no se puede mantener:** cuando algo falla en producción, la persona tiene que saber qué decidió
   la IA y por qué. Hoy lo descubre leyendo la ficha después.
+- **El contexto queda en la IA y en QDD:** la conversación donde se decidió se pierde al cerrar la consola, y la ficha
+  dice qué se promete, no cómo se llegó. Quien despliega se queda sin el porqué.
 
 ## Diseño
+
+**El relato: qué se construyó y cómo**
+
+La IA que deja el merge lo escribe con cinco partes, en lenguaje de quien no vio la conversación:
+- **Qué se construyó:** qué cambia para quien lo usa.
+- **Cómo:** las piezas, por dónde pasa un caso real y cómo se probó.
+- **Lo que decidió sola:** cada decisión que tomó sin preguntar, con su porqué (en el PR #365, dejar la fase 1 sin tool
+  MCP porque la lista de tools estaba en su tope).
+- **Lo que descartó:** las alternativas y por qué no.
+- **Lo que no pudo verificar:** lo que queda sin medir o sin probar de verdad.
+
+QDD revisa que estén las cinco partes y que ninguna esté vacía («nada» vale si se dice). El relato va en la descripción
+del PR y, al integrar, en el mensaje del commit de merge, con «Entendido: 4 de 4 (1 con reserva)». Así viaja con el
+código: se lee en GitHub, en `git log` y en `git blame` de cualquier línea, sin QDD. Lo eligió la persona (2026-11-29).
 
 **Qué cuenta como nuevo**
 
@@ -48,6 +72,8 @@ Un `fix`, `chore`, `docs` o `test` que no toca fichas integra como hoy. Cada pro
   - 4 alternativas y cuál es la correcta;
   - el porqué, que se muestra después de responder;
   - la evidencia: una invariante o decisión de la ficha, o un `archivo:línea` del diff.
+- **Sobre el relato:** al menos un punto pregunta por algo de «lo que decidió sola», con una decisión de la ficha como
+  evidencia.
 - **Socráticas, no de memoria:** las preguntas piden razonar sobre una consecuencia («si el teléfono manda con una clave
   vieja, ¿qué ve la persona?»), no recordar un nombre. Las de negocio salen de `objetivo_operativo`; las técnicas, de
   `objetivo_tecnologico` y del diff.
@@ -86,7 +112,8 @@ responde.
   `qdd comprension estado` lo muestra.
 - **`qdd doctor`:** avisa de un PR nuevo integrado sin pasar las preguntas (por ejemplo, mergeado desde GitHub), con su
   número. No lo bloquea, porque fue la persona.
-- **El motivo del merge:** cuando pasa, dice «Entendido: 4 de 4 (1 con reserva)».
+- **El commit de merge:** lleva el relato y «Entendido: 4 de 4 (1 con reserva)». Las preguntas y las respuestas quedan
+  en el PC de la persona; no se versionan porque el repositorio puede ser público y regalarían las respuestas.
 
 ## Lo que no se puede romper
 
@@ -94,6 +121,7 @@ responde.
 - El modo goal no responde ni salta las preguntas.
 - Las respuestas correctas no salen al panel ni al relay antes de que la persona responda.
 - Un PR que no trae nada nuevo integra igual que hoy.
+- El relato de un PR integrado con preguntas queda en su commit de merge.
 
 ## Riesgos
 
@@ -111,6 +139,8 @@ responde.
 - **Al aprobar la ficha:** comprueba que se entiende el plan, no lo que quedó.
 - **Respuesta abierta juzgada por una IA:** más profunda, pero no es determinista, gasta tokens y cuesta en el teléfono.
 - **Solo un aviso:** no garantiza que se respondió.
+- **El relato solo en QDD o versionado en `.qdd/`:** solo en QDD, el contexto depende de QDD, que es lo que la persona
+  quiere evitar; versionado con las preguntas, regala las respuestas a quien venga después.
 
 ## Lo que no entra
 
@@ -122,7 +152,8 @@ responde.
 
 1. **Preparar y revisar:** `qdd comprension preparar` con la revisión determinista, la detección de lo nuevo en el PR,
    el registro y `qdd comprension estado`.
-2. **Panel:** las preguntas como parámetro del pedido de merge (`qdd_consola_pedir`), en el panel, con el bloqueo del
-   botón, «Explícamelo» y goal que no las salta. Se usa en qdd midiendo los aciertos al primer intento.
+2. **Panel y relato:** el relato y las preguntas como parámetros del pedido de merge (`qdd_consola_pedir`); el panel
+   muestra primero el relato y después las preguntas, con el bloqueo del botón, «Explícamelo» y goal que no las salta.
+   El relato va a la descripción del PR y al commit de merge. Se usa en qdd midiendo los aciertos al primer intento.
 3. **Teléfono:** las preguntas en QDD Móvil, consensuado con qdd-movile.
 4. **Para todos:** `qdd doctor` avisa lo integrado sin preguntas, y `qdd init` ofrece la opción después de medirla en qdd.

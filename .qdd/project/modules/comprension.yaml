@@ -6,7 +6,7 @@ rutas:
     - cli/cmd/comprension.go
     - cli/cmd/comprension_test.go
 objetivo_operativo:
-    problema: El código lo escriben y lo revisan IAs, y el merge se confirma con un clic. Nada comprueba que la persona entendió qué cambia para el negocio, qué no se puede romper y qué pasa cuando algo falla; lo descubre leyendo la ficha cuando ya falló.
+    problema: 'El código lo escriben y lo revisan IAs, y el merge se confirma con un clic. Nada comprueba que la persona entendió qué cambia para el negocio, qué no se puede romper y qué pasa cuando algo falla; lo descubre leyendo la ficha cuando ya falló. El propósito (la persona, 2026-11-29) es ser responsables con lo que se despliega: que quien integra sepa qué se construyó y cómo, y se quede con ese contexto, no solo QDD.'
     usuarios: La persona que confirma el merge de un PR, y la IA que lo deja en el panel.
     criterio_de_exito: Un PR que trae algo nuevo tiene de 3 a 5 puntos de alternativas, de negocio y técnicos, cada uno con una evidencia que existe en el PR; QDD rechaza con su motivo un banco mal hecho sin juicio propio, y un PR sin nada nuevo no pide preguntas. En la fase 2, el merge no corre desde el panel hasta que la persona las responde.
     caso_real: '2026-11-29: la persona pidió un método socrático antes de subir algo nuevo, con preguntas que garanticen que entendió lo creado a nivel de negocio y técnico. Eligió preguntar al integrar a main, con alternativas y explicación al fallar (RFC 0028).'
@@ -17,6 +17,7 @@ objetivo_tecnologico:
         - La IA que deja el merge escribe las preguntas, porque tiene el contexto; QDD no gasta tokens propios y solo revisa la forma y la evidencia.
         - Cada punto trae una pregunta de reserva, para que un error tenga otra pregunta sin esperar a la IA.
         - 'Sin tool MCP propia: tools/list estaba a 19 caracteres de su tope de 16.000. En la fase 2 el banco viaja como parámetro del pedido de merge.'
+        - 'El relato de qué se construyó y cómo (qué, cómo, lo que la IA decidió sola, lo descartado, lo no verificado) va en la descripción del PR y en el commit de merge, para que viaje con el código y se lea sin QDD: lo eligió la persona (2026-11-29). Las preguntas y respuestas no se versionan porque regalarían las respuestas. Llega en la fase 2.'
         - 'La carpeta es la del repositorio (git common dir), no la del checkout: la IA prepara en un worktree y el panel busca desde el principal. La primera prueba con un PR real (#365) guardó por worktree.'
         - 'Una alternativa de una palabra («Sí», «No») no cuenta como regalada aunque aparezca en el texto: aparece por azar.'
     invariantes:
@@ -35,4 +36,4 @@ pruebas:
 adrs:
     - rfcs/0028-preguntas-antes-de-integrar.md
 ultima_revision: "2026-11-29"
-revisado_en_commit: c9b9a7d1df6e
+revisado_en_commit: a3a490955ceb
