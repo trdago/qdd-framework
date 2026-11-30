@@ -6,6 +6,9 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Added
+- **Preguntas para entender lo nuevo antes de integrarlo** (RFC 0028, fase 1). Antes del merge de un PR que trae algo nuevo (una ficha nueva, una ficha con otro objetivo, otras decisiones u otras invariantes, o un `feat`), la IA prepara de 3 a 5 preguntas de alternativas sobre lo que se construyó: de negocio y técnicas, cada una con su explicación y la evidencia del PR que la respalda. `qdd comprension preparar` revisa que estén bien hechas, baraja las alternativas y las guarda fuera del repositorio; `qdd comprension estado` muestra qué PR las tiene, sin mostrarlas. Todavía no se responden en el panel: eso llega en la fase 2.
+
 ## [2.11.0-rc.1] - 2026-11-27
 
 ### Added

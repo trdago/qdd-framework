@@ -1,7 +1,7 @@
 # RFC 0028: preguntas socráticas antes de integrar lo nuevo
 
-**Estado:** propuesto (2026-11-29). La persona eligió el momento (al integrar a main) y el formato (alternativas con
-explicación). El resto lo propone la IA.
+**Estado:** aceptado (2026-11-29). La persona eligió el momento (al integrar a main) y el formato (alternativas con
+explicación), y aceptó el resto como lo propuso la IA.
 
 **Origen:** la persona, 2026-11-29: «integrar un método socrático antes de subir un commit cuando es algo nuevo:
 preguntas que tiene que pasar el humano para garantizar que entendió lo que se creó a nivel de negocio y técnico».
@@ -36,8 +36,10 @@ Un `fix`, `chore`, `docs` o `test` que no toca fichas integra como hoy. Cada pro
 
 **Quién escribe las preguntas**
 
-- **La IA que deja el pedido de merge:** las escribe con `qdd_comprension` (sin MCP: `qdd comprension preparar --pr N
-  <archivo>`), porque es la que tiene el contexto. QDD no gasta tokens propios.
+- **La IA que deja el pedido de merge:** las escribe con `qdd comprension preparar --pr N <archivo>`, porque es la que
+  tiene el contexto. QDD no gasta tokens propios. Por MCP no hay una tool aparte: la lista de tools ya está en su tope
+  de 16.000 caracteres, así que en la fase 2 las preguntas viajan como parámetro del pedido de merge
+  (`qdd_consola_pedir`).
 - **Un punto por idea:** cada punto tiene dos preguntas, la principal y la de reserva, para que un error tenga otra
   pregunta sin esperar a la IA.
 - **Cada pregunta trae:**
@@ -52,7 +54,9 @@ Un `fix`, `chore`, `docs` o `test` que no toca fichas integra como hoy. Cada pro
 
 **Lo que QDD revisa al recibirlas** (determinista; si algo falla, rechaza con el motivo):
 - de 3 a 5 puntos, con al menos uno de negocio y uno técnico, y al menos uno por ficha nueva o cambiada;
-- 4 alternativas distintas, una sola correcta, y ninguna contenida en el texto de la pregunta;
+- 4 alternativas distintas, una sola correcta, y ninguna de dos o más palabras escrita tal cual en el texto de la
+  pregunta (una de una palabra, como «Sí», aparece por azar);
+- la reserva no repite el texto de la principal;
 - la evidencia existe: la invariante está en la ficha del PR o la línea está en el diff;
 - la correcta no es la más larga en más de la mitad de las preguntas (la pista más común de una pregunta mal hecha).
 
@@ -116,9 +120,9 @@ responde.
 
 ## Fases
 
-1. **Preparar y revisar:** `qdd comprension preparar` y `qdd_comprension` con la revisión determinista, la detección de
-   lo nuevo en el PR, el registro y `qdd comprension estado`.
-2. **Panel:** las preguntas en el pedido de merge, el bloqueo del botón, «Explícamelo» y goal que no las salta. Se usa
-   en qdd midiendo los aciertos al primer intento.
+1. **Preparar y revisar:** `qdd comprension preparar` con la revisión determinista, la detección de lo nuevo en el PR,
+   el registro y `qdd comprension estado`.
+2. **Panel:** las preguntas como parámetro del pedido de merge (`qdd_consola_pedir`), en el panel, con el bloqueo del
+   botón, «Explícamelo» y goal que no las salta. Se usa en qdd midiendo los aciertos al primer intento.
 3. **Teléfono:** las preguntas en QDD Móvil, consensuado con qdd-movile.
 4. **Para todos:** `qdd doctor` avisa lo integrado sin preguntas, y `qdd init` ofrece la opción después de medirla en qdd.
