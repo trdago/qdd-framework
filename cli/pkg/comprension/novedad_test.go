@@ -161,3 +161,18 @@ func TestDetectar_UnaBaseQueNoExisteFallaConElMotivo(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+// Las preguntas que la IA prepara en un worktree son las que el panel busca desde el checkout principal.
+func TestClaveDelRepositorio_EsLaMismaEnCadaWorktree(t *testing.T) {
+	dir := repoConBase(t)
+	otro := filepath.Join(t.TempDir(), "otra-carpeta")
+	git(t, dir, "worktree", "add", "-q", otro, "main")
+
+	if a, b := ClaveDelRepositorio(dir), ClaveDelRepositorio(otro); a != b {
+		t.Fatalf("checkout principal = %q, worktree = %q", a, b)
+	}
+	sinGit := t.TempDir()
+	if got := ClaveDelRepositorio(sinGit); got != ClaveProyecto(sinGit) {
+		t.Fatalf("sin git = %q, se esperaba %q", got, ClaveProyecto(sinGit))
+	}
+}

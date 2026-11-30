@@ -11,12 +11,13 @@ objetivo_operativo:
     criterio_de_exito: Un PR que trae algo nuevo tiene de 3 a 5 puntos de alternativas, de negocio y técnicos, cada uno con una evidencia que existe en el PR; QDD rechaza con su motivo un banco mal hecho sin juicio propio, y un PR sin nada nuevo no pide preguntas. En la fase 2, el merge no corre desde el panel hasta que la persona las responde.
     caso_real: '2026-11-29: la persona pidió un método socrático antes de subir algo nuevo, con preguntas que garanticen que entendió lo creado a nivel de negocio y técnico. Eligió preguntar al integrar a main, con alternativas y explicación al fallar (RFC 0028).'
 objetivo_tecnologico:
-    arquitectura: pkg/comprension revisa el banco (Revisar), detecta lo nuevo con git comparando el PR con su merge-base (Detectar), lo baraja y lo guarda (Preparar) en QDD_HOME/comprension/<proyecto-hash>/<pr>.json. cmd/comprension.go lee el banco (YAML o JSON) y completa base y título con gh.
+    arquitectura: pkg/comprension revisa el banco (Revisar), detecta lo nuevo con git comparando el PR con su merge-base (Detectar), lo baraja y lo guarda (Preparar) en QDD_HOME/comprension/<repositorio-hash>/<pr>.json. cmd/comprension.go lee el banco (YAML o JSON) y completa base y título con gh.
     decisiones:
         - 'Al integrar a main y con alternativas, no antes de cada commit ni con respuesta abierta juzgada por una IA: lo eligió la persona (2026-11-29). La IA hace muchos commits al día y la respuesta abierta no es determinista.'
         - La IA que deja el merge escribe las preguntas, porque tiene el contexto; QDD no gasta tokens propios y solo revisa la forma y la evidencia.
         - Cada punto trae una pregunta de reserva, para que un error tenga otra pregunta sin esperar a la IA.
         - 'Sin tool MCP propia: tools/list estaba a 19 caracteres de su tope de 16.000. En la fase 2 el banco viaja como parámetro del pedido de merge.'
+        - 'La carpeta es la del repositorio (git common dir), no la del checkout: la IA prepara en un worktree y el panel busca desde el principal. La primera prueba con un PR real (#365) guardó por worktree.'
         - 'Una alternativa de una palabra («Sí», «No») no cuenta como regalada aunque aparezca en el texto: aparece por azar.'
     invariantes:
         - Un PR trae algo nuevo solo si agrega una ficha, cambia el objetivo operativo o tecnológico (decisiones e invariantes incluidas) de una ficha que ya existía, o su título empieza con feat; lo decide git, no la IA.
@@ -34,4 +35,4 @@ pruebas:
 adrs:
     - rfcs/0028-preguntas-antes-de-integrar.md
 ultima_revision: "2026-11-29"
-revisado_en_commit: e6a9fe9078e4
+revisado_en_commit: c9b9a7d1df6e

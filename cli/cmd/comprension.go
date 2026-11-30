@@ -114,7 +114,7 @@ func prepararComprension(root string, datos []byte, pr int, base, titulo string)
 	if err != nil {
 		return "", err
 	}
-	ruta, err := comprension.Preparar(home, comprension.ClaveProyecto(root), banco, novedad, rand.New(rand.NewSource(time.Now().UnixNano())), time.Now())
+	ruta, err := comprension.Preparar(home, comprension.ClaveDelRepositorio(root), banco, novedad, rand.New(rand.NewSource(time.Now().UnixNano())), time.Now())
 	if errors.Is(err, comprension.ErrNadaNuevo) {
 		return fmt.Sprintf("[i] PR #%d: %v.", pr, err), nil
 	}
@@ -174,7 +174,7 @@ func estadoComprension(root string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	registros, err := comprension.Listar(home, comprension.ClaveProyecto(root))
+	registros, err := comprension.Listar(home, comprension.ClaveDelRepositorio(root))
 	if err != nil {
 		return "", err
 	}

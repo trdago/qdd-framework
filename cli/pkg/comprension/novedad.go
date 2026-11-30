@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path"
+	"path/filepath"
 	"reflect"
 	"regexp"
 	"sort"
@@ -164,4 +165,18 @@ func correrGit(dir string, args ...string) (string, error) {
 		return "", fmt.Errorf("git %s: %s", strings.Join(args, " "), strings.TrimSpace(string(ee.Stderr)))
 	}
 	return "", fmt.Errorf("git %s: %w", strings.Join(args, " "), err)
+}
+
+// ClaveDelRepositorio es la misma para todos los worktrees de un repositorio: la IA prepara en un worktree y el panel
+// busca desde el checkout principal. Fuera de git, la de la carpeta.
+func ClaveDelRepositorio(dir string) string {
+	comun, err := correrGit(dir, "rev-parse", "--path-format=absolute", "--git-common-dir")
+	if err != nil {
+		return ClaveProyecto(dir)
+	}
+	comun = filepath.Clean(strings.TrimSpace(comun))
+	if filepath.Base(comun) == ".git" {
+		return ClaveProyecto(filepath.Dir(comun))
+	}
+	return ClaveProyecto(comun)
 }
