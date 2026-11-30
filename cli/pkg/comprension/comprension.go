@@ -5,6 +5,7 @@ package comprension
 import (
 	"fmt"
 	"math/rand"
+	"path"
 	"regexp"
 	"strconv"
 	"strings"
@@ -40,19 +41,51 @@ type Punto struct {
 	Reserva   Pregunta `json:"reserva" yaml:"reserva"`
 }
 
-// Banco son las preguntas de un PR.
+// Relato es qué se construyó y cómo, en cinco partes, para quien no vio la conversación. Va en el PR y en el commit
+// de merge: el contexto queda con el código, no solo en QDD.
+type Relato struct {
+	Que          string `json:"que" yaml:"que"`
+	Como         string `json:"como" yaml:"como"`
+	DecidioSola  string `json:"decidio_sola" yaml:"decidio_sola"`
+	Descarto     string `json:"descarto" yaml:"descarto"`
+	SinVerificar string `json:"sin_verificar" yaml:"sin_verificar"`
+	C4           C4     `json:"c4" yaml:"c4"`
+}
+
+// Niveles del modelo C4 que dibuja un relato; el de código sale del propio código y no se dibuja.
+const (
+	NivelContexto     = "contexto"
+	NivelContenedores = "contenedores"
+	NivelComponentes  = "componentes"
+)
+
+// C4 es el diagrama Mermaid C4 del nivel que el PR tocó, parte del «cómo» (lo eligió la persona, 2026-11-29): dónde
+// cae lo nuevo y con qué se relaciona. GitHub lo dibuja en el PR.
+type C4 struct {
+	Nivel    string `json:"nivel" yaml:"nivel"`
+	Diagrama string `json:"diagrama" yaml:"diagrama"`
+}
+
+var tipoC4 = map[string]string{NivelContexto: "C4Context", NivelContenedores: "C4Container", NivelComponentes: "C4Component"}
+
+// carpetasGenericas no distinguen nada del PR: nombrarlas en un diagrama no dice que hable de él.
+var carpetasGenericas = map[string]bool{"cli": true, "cmd": true, "pkg": true, "src": true, "lib": true, "internal": true, "app": true, "test": true, "tests": true}
+
+// Banco son el relato y las preguntas de un PR.
 type Banco struct {
 	PR     int     `json:"pr" yaml:"pr"`
+	Relato Relato  `json:"relato" yaml:"relato"`
 	Puntos []Punto `json:"puntos" yaml:"puntos"`
 }
 
 // Novedad es lo que el PR trae, según git: las fichas nuevas o cambiadas, si es un feat, lo que se puede citar de
-// sus fichas («ficha#id») y las líneas que agregó o cambió por archivo.
+// sus fichas («ficha#id»; Decisiones, solo las decisiones) y las líneas que agregó o cambió por archivo.
 type Novedad struct {
-	Fichas   []string
-	Feat     bool
-	Citables map[string]bool
-	Lineas   map[string]map[int]bool
+	Fichas     []string
+	Feat       bool
+	Citables   map[string]bool
+	Decisiones map[string]bool
+	Lineas     map[string]map[int]bool
 }
 
 // Nueva dice si el PR trae algo nuevo y pide preguntas.
@@ -72,12 +105,96 @@ func Revisar(b Banco, n Novedad) []string {
 	if len(b.Puntos) < minPuntos || len(b.Puntos) > maxPuntos {
 		motivos = append(motivos, fmt.Sprintf("trae %d puntos: tienen que ser de %d a %d", len(b.Puntos), minPuntos, maxPuntos))
 	}
+	motivos = append(motivos, revisarRelato(b.Relato)...)
+	motivos = append(motivos, revisarC4(b.Relato.C4, n)...)
 	motivos = append(motivos, revisarTipos(b)...)
+	motivos = append(motivos, revisarDecision(b, n)...)
 	motivos = append(motivos, revisarFichas(b, n)...)
 	for i, p := range b.Puntos {
 		motivos = append(motivos, revisarPunto(i+1, p, n)...)
 	}
 	return append(motivos, revisarLargos(b)...)
+}
+
+func revisarRelato(r Relato) []string {
+	partes := []struct{ nombre, texto string }{
+		{"qué se construyó", r.Que}, {"cómo", r.Como}, {"lo que la IA decidió sola", r.DecidioSola},
+		{"lo que descartó", r.Descarto}, {"lo que no pudo verificar", r.SinVerificar},
+	}
+	var motivos []string
+	for _, p := range partes {
+		if strings.TrimSpace(p.texto) == "" {
+			motivos = append(motivos, "el relato no dice "+p.nombre+" («nada» vale si se dice)")
+		}
+	}
+	return motivos
+}
+
+func revisarC4(c C4, n Novedad) []string {
+	tipo, ok := tipoC4[c.Nivel]
+	if !ok {
+		return []string{fmt.Sprintf("el nivel del C4 es %q: tiene que ser contexto, contenedores o componentes (el que el PR tocó)", c.Nivel)}
+	}
+	var motivos []string
+	if primeraLineaMermaid(c.Diagrama) != tipo {
+		motivos = append(motivos, fmt.Sprintf("el diagrama C4 de %s tiene que empezar con %s", c.Nivel, tipo))
+	}
+	if !strings.Contains(c.Diagrama, "Rel(") && !strings.Contains(c.Diagrama, "Rel_") {
+		motivos = append(motivos, "el diagrama C4 no tiene ninguna relación Rel: sin flechas no se ve con qué se conecta lo nuevo")
+	}
+	if !nombraAlgoDelPR(c.Diagrama, n) {
+		motivos = append(motivos, "el diagrama C4 no nombra nada del PR (una ficha nueva o cambiada, o la carpeta o el archivo de una línea cambiada)")
+	}
+	return motivos
+}
+
+// primeraLineaMermaid salta las líneas vacías y los comentarios (%%).
+func primeraLineaMermaid(diagrama string) string {
+	for _, l := range strings.Split(diagrama, "\n") {
+		l = strings.TrimSpace(l)
+		if l == "" || strings.HasPrefix(l, "%%") {
+			continue
+		}
+		return l
+	}
+	return ""
+}
+
+func nombraAlgoDelPR(diagrama string, n Novedad) bool {
+	texto := strings.ToLower(diagrama)
+	for _, nombre := range nombresDelPR(n) {
+		if strings.Contains(texto, strings.ToLower(nombre)) {
+			return true
+		}
+	}
+	return false
+}
+
+func nombresDelPR(n Novedad) []string {
+	nombres := append([]string{}, n.Fichas...)
+	for ruta := range n.Lineas {
+		archivo := path.Base(ruta)
+		carpeta := path.Base(path.Dir(ruta))
+		nombres = append(nombres, archivo)
+		if sinExt := strings.TrimSuffix(archivo, path.Ext(archivo)); len(sinExt) >= 3 {
+			nombres = append(nombres, sinExt)
+		}
+		if len(carpeta) >= 3 && !carpetasGenericas[carpeta] {
+			nombres = append(nombres, carpeta)
+		}
+	}
+	return nombres
+}
+
+// revisarDecision pide que al menos una pregunta cite una decisión de una ficha: lo que la IA decidió sola es lo que
+// más cuesta descubrir después.
+func revisarDecision(b Banco, n Novedad) []string {
+	for _, p := range b.Puntos {
+		if n.Decisiones[strings.TrimSpace(p.Principal.Evidencia)] || n.Decisiones[strings.TrimSpace(p.Reserva.Evidencia)] {
+			return nil
+		}
+	}
+	return []string{"ningún punto cita una decisión de una ficha (ficha#id de una decisión): al menos uno pregunta por algo que la IA decidió sola"}
 }
 
 func revisarTipos(b Banco) []string {

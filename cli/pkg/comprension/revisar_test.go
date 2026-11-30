@@ -11,9 +11,10 @@ import (
 // novedadDePrueba: un PR que agrega la ficha mod-a, con una invariante citable y la línea 10 de cli/x.go cambiada.
 func novedadDePrueba() Novedad {
 	return Novedad{
-		Fichas:   []string{"mod-a"},
-		Citables: map[string]bool{"mod-a#aaaaaaaa": true},
-		Lineas:   map[string]map[int]bool{"cli/x.go": {10: true}},
+		Fichas:     []string{"mod-a"},
+		Citables:   map[string]bool{"mod-a#aaaaaaaa": true, "mod-a#dddddddd": true},
+		Decisiones: map[string]bool{"mod-a#dddddddd": true},
+		Lineas:     map[string]map[int]bool{"cli/x.go": {10: true}},
 	}
 }
 
@@ -37,8 +38,16 @@ func punto(tipo, n string) Punto {
 	}
 }
 
+func relatoDePrueba() Relato {
+	return Relato{Que: "Un comando nuevo.", Como: "Un paquete y su prueba.", DecidioSola: "Sin tool MCP.", Descarto: "Una IA que juzga.", SinVerificar: "Nada.",
+		C4: C4{Nivel: NivelComponentes, Diagrama: "C4Component\n  Component(x, \"x.go\", \"Go\")\n  Component(a, \"mod-a\", \"Go\")\n  Rel(a, x, \"usa\")\n"}}
+}
+
+// bancoDePrueba: tres puntos; el primero pregunta por una decisión de la ficha.
 func bancoDePrueba() Banco {
-	return Banco{PR: 7, Puntos: []Punto{punto(TipoNegocio, "1"), punto(TipoTecnico, "2"), punto(TipoTecnico, "3")}}
+	b := Banco{PR: 7, Relato: relatoDePrueba(), Puntos: []Punto{punto(TipoNegocio, "1"), punto(TipoTecnico, "2"), punto(TipoTecnico, "3")}}
+	b.Puntos[0].Principal.Evidencia = "mod-a#dddddddd"
+	return b
 }
 
 func motivosConTexto(t *testing.T, motivos []string, texto string) {
@@ -207,5 +216,56 @@ func TestBarajar_MueveLaCorrectaSinCambiarCualEs(t *testing.T) {
 	}
 	if b.Puntos[0].Principal.Alternativas[0] != "Se reintenta solo" {
 		t.Fatal("Barajar cambió el banco original")
+	}
+}
+
+// contrato: comprension#033ec57f
+func TestRevisar_PideElRelatoConSusCincoPartes(t *testing.T) {
+	partes := map[string]func(*Relato){
+		"qué se construyó":          func(r *Relato) { r.Que = "" },
+		"cómo":                      func(r *Relato) { r.Como = " " },
+		"lo que la IA decidió sola": func(r *Relato) { r.DecidioSola = "" },
+		"lo que descartó":           func(r *Relato) { r.Descarto = "" },
+		"lo que no pudo verificar":  func(r *Relato) { r.SinVerificar = "" },
+	}
+	for parte, vaciar := range partes {
+		b := bancoDePrueba()
+		vaciar(&b.Relato)
+		motivosConTexto(t, Revisar(b, novedadDePrueba()), "el relato no dice "+parte)
+	}
+}
+
+// contrato: comprension#033ec57f
+func TestRevisar_PideUnPuntoSobreUnaDecisionDeLaFicha(t *testing.T) {
+	b := bancoDePrueba()
+	b.Puntos[0].Principal.Evidencia = "mod-a#aaaaaaaa"
+	motivosConTexto(t, Revisar(b, novedadDePrueba()), "ningún punto cita una decisión")
+
+	b = bancoDePrueba()
+	b.Puntos[0].Principal.Evidencia = "mod-a#aaaaaaaa"
+	b.Puntos[2].Reserva.Evidencia = "mod-a#dddddddd"
+	if motivos := Revisar(b, novedadDePrueba()); len(motivos) > 0 {
+		t.Fatalf("una reserva que cita la decisión basta: %q", motivos)
+	}
+}
+
+// contrato: comprension#57f17b63
+func TestRevisar_ElComoTraeUnC4DelNivelTocado(t *testing.T) {
+	casos := map[string]C4{
+		"el nivel del C4":                 {Nivel: "codigo", Diagrama: "C4Component\nRel(a, b, \"x\")\nmod-a"},
+		"tiene que empezar con C4Context": {Nivel: NivelContexto, Diagrama: "C4Container\nRel(a, b, \"x\")\nmod-a"},
+		"no tiene ninguna relación Rel":   {Nivel: NivelComponentes, Diagrama: "C4Component\nComponent(a, \"mod-a\")"},
+		"no nombra nada del PR":           {Nivel: NivelContenedores, Diagrama: "C4Container\nRel(a, b, \"otra cosa\")"},
+	}
+	for motivo, c4 := range casos {
+		b := bancoDePrueba()
+		b.Relato.C4 = c4
+		motivosConTexto(t, Revisar(b, novedadDePrueba()), motivo)
+	}
+
+	b := bancoDePrueba()
+	b.Relato.C4 = C4{Nivel: NivelContexto, Diagrama: "\n%% el sistema\nC4Context\n  System(q, \"QDD\")\n  System_Ext(g, \"GitHub\")\n  Rel(q, g, \"lee x.go del PR\")"}
+	if motivos := Revisar(b, novedadDePrueba()); len(motivos) > 0 {
+		t.Fatalf("un C4 de contexto que nombra un archivo del PR se acepta: %q", motivos)
 	}
 }

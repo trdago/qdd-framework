@@ -42,6 +42,9 @@ func aceptar(root, id, sesion string, now time.Time) (string, error) {
 		if len(cola[i].Descartados) > 0 {
 			return nil, fmt.Errorf("el pedido %s %s", id, bloqueoDe(cola[i]))
 		}
+		if falta := faltaEntender(root, cola[i].Comando); falta != "" {
+			return nil, errors.New(falta)
+		}
 		estado = EstadoEjecutando
 		if len(esperaA(cola[i], cola)) > 0 {
 			estado = EstadoArmado

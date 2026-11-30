@@ -30,7 +30,7 @@ var (
 // Detectar compara head con su base como lo haría el PR (base...head): qué fichas agrega o cambia en su objetivo, si
 // el título es un feat, qué se puede citar de las fichas de head y qué líneas agregó o cambió.
 func Detectar(dir, base, head, titulo string) (Novedad, error) {
-	n := Novedad{Feat: reFeat.MatchString(strings.TrimSpace(titulo)), Citables: map[string]bool{}}
+	n := Novedad{Feat: reFeat.MatchString(strings.TrimSpace(titulo)), Citables: map[string]bool{}, Decisiones: map[string]bool{}}
 	desde, err := correrGit(dir, "merge-base", base, head)
 	if err != nil {
 		return Novedad{}, fmt.Errorf("no se pudo comparar %s con %s: %w", head, base, err)
@@ -39,7 +39,7 @@ func Detectar(dir, base, head, titulo string) (Novedad, error) {
 	if n.Fichas, err = fichasNuevas(dir, desde, head); err != nil {
 		return Novedad{}, err
 	}
-	if err := anotarCitables(dir, head, n.Citables); err != nil {
+	if err := anotarCitables(dir, head, n); err != nil {
 		return Novedad{}, err
 	}
 	if n.Lineas, err = lineasCambiadas(dir, desde, head); err != nil {
@@ -97,7 +97,7 @@ func fichaEn(dir, ref, ruta string) (modules.Module, error) {
 }
 
 // anotarCitables: cada invariante y decisión de las fichas de head, como «ficha#id».
-func anotarCitables(dir, head string, citables map[string]bool) error {
+func anotarCitables(dir, head string, n Novedad) error {
 	salida, err := correrGit(dir, "ls-tree", "-r", "--name-only", head, "--", carpetaFichas)
 	if err != nil {
 		return err
@@ -110,8 +110,12 @@ func anotarCitables(dir, head string, citables map[string]bool) error {
 		if err != nil {
 			return err
 		}
-		for _, texto := range append(append([]string{}, m.ObjetivoTecnologico.Invariantes...), m.ObjetivoTecnologico.Decisiones...) {
-			citables[m.ID+"#"+modules.IDInvariante(texto)] = true
+		for _, texto := range m.ObjetivoTecnologico.Invariantes {
+			n.Citables[m.ID+"#"+modules.IDInvariante(texto)] = true
+		}
+		for _, texto := range m.ObjetivoTecnologico.Decisiones {
+			n.Citables[m.ID+"#"+modules.IDInvariante(texto)] = true
+			n.Decisiones[m.ID+"#"+modules.IDInvariante(texto)] = true
 		}
 	}
 	return nil

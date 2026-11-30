@@ -253,7 +253,8 @@ test('si la línea trae las herramientas, no se lanza «herramienta listar» (ME
   const clock = preparar(on, r)
   abrirFlujoCon(on, panelCon({ herramientas: [] }))
   await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
-  await clock.advance(60000)
+  // FND-336: 30 s simulados son tres relecturas (CADA_LECTURAS, 10 s); un minuto pasaba de 5 s reales con la máquina cargada.
+  await clock.advance(30000)
   expect(conteo(r, 'listar')).toBe(0)
 })
 
@@ -262,7 +263,7 @@ test('un qdd cuya línea no trae herramientas sigue con «herramienta listar» (
   const clock = preparar(on, r)
   abrirFlujoCon(on, panel('anterior'))
   await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
-  await clock.advance(60000)
+  await clock.advance(30000)
   expect(conteo(r, 'listar')).toBeGreaterThan(1)
 })
 

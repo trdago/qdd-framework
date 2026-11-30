@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/qdd-framework/qdd/pkg/comprension"
 	"github.com/qdd-framework/qdd/pkg/consola"
 	"github.com/qdd-framework/qdd/pkg/remoto/registro"
 )
@@ -141,5 +142,14 @@ func TestArmar_ElMotivoDeUnTableroIlegibleSaleSinSecretos_FND250(t *testing.T) {
 	b, _ := json.Marshal(p)
 	if strings.Contains(string(b), clave) {
 		t.Fatal("inv. 16: el motivo lleva el valor de un .env del proyecto")
+	}
+}
+
+// contrato: comprension#46611388
+func TestPanel_LasPreguntasAntesDeIntegrarNoSalenAlTelefono(t *testing.T) {
+	panel := consola.DatosConsola{Acciones: []consola.Accion{{ID: "pedido:1", Bloqueo: "Antes de integrar #7", Comprension: &comprension.Vista{PR: 7, Relato: comprension.Relato{Que: "algo"}}}}}
+	ocultarDelPanel(t.TempDir(), &panel)
+	if panel.Acciones[0].Comprension != nil || panel.Acciones[0].Bloqueo == "" {
+		t.Fatalf("acción al teléfono = %+v", panel.Acciones[0])
 	}
 }

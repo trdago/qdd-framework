@@ -278,6 +278,9 @@ func ocultarAccion(o *Ocultador, a consola.Accion) consola.Accion {
 	}
 	a.Etiqueta, a.Detalle, a.Resultado, a.Aviso = o.Ocultar(a.Etiqueta), o.Ocultar(a.Detalle), o.Ocultar(a.Resultado), o.Ocultar(a.Aviso)
 	a.Bloqueo = o.Ocultar(a.Bloqueo)
+	// El relato y las preguntas antes de integrar (RFC 0028) no salen del PC hasta la fase 3, acordada con qdd-movile:
+	// el teléfono ve el merge bloqueado, con su motivo.
+	a.Comprension = nil
 	if a.Permiso != nil {
 		permiso := *a.Permiso
 		permiso.Detalle = o.Ocultar(permiso.Detalle)
