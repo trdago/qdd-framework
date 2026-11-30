@@ -369,7 +369,16 @@ func mergearPRCon(correr gh, root string, n int, salida io.Writer) int {
 		fmt.Fprintln(salida, dice)
 		return codigo
 	}
-	if _, err := correr(root, "pr", "merge", num, "--merge"); err != nil {
+	merge := []string{"pr", "merge", num, "--merge"}
+	r, tienePreguntas := registroDeMerge(root, ComandoMergearPR(n))
+	if tienePreguntas && !r.Entendido() {
+		fmt.Fprintf(salida, "Todavía no: %s.\n", bloqueoComprension(r))
+		return CodigoTodaviaNo
+	}
+	if tienePreguntas {
+		merge = append(merge, "--body", cuerpoDelMerge(r))
+	}
+	if _, err := correr(root, merge...); err != nil {
 		fmt.Fprintf(salida, "No se pudo mergear el #%d: %v\n", n, err)
 		return 1
 	}

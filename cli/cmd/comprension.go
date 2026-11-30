@@ -13,6 +13,7 @@ import (
 
 	"github.com/qdd-framework/qdd/pkg/blueprints"
 	"github.com/qdd-framework/qdd/pkg/comprension"
+	"github.com/qdd-framework/qdd/pkg/consola"
 	"github.com/qdd-framework/qdd/pkg/gitenv"
 	"github.com/qdd-framework/qdd/pkg/integration"
 	"github.com/spf13/cobra"
@@ -85,6 +86,20 @@ func init() {
 	rootCmd.AddCommand(comprensionCmd)
 }
 
+// preguntasDelPedido prepara las preguntas del PR que integra un pedido, antes de dejarlo: si no sirven, el pedido no
+// queda (RFC 0028, fase 2). Corre en la carpeta del pedido, que es la rama del PR.
+func preguntasDelPedido(root, carpeta, comando string, datos []byte) (string, error) {
+	n := consola.PRDeMerge(comando)
+	if n == 0 {
+		return "", errors.New("las preguntas van con un pedido que integra un PR (qdd consola mergear-pr N)")
+	}
+	dir := root
+	if carpeta != "" {
+		dir = carpeta
+	}
+	return prepararComprension(dir, datos, n, "", "")
+}
+
 func leerArchivoOStdin(ruta string, stdin io.Reader) ([]byte, error) {
 	if ruta == "-" {
 		return io.ReadAll(stdin)
@@ -102,11 +117,11 @@ func prepararComprension(root string, datos []byte, pr int, base, titulo string)
 		return "", fmt.Errorf("las preguntas no son YAML ni JSON válido: %w", err)
 	}
 	banco.PR = pr
-	base, titulo, err := baseYTituloDelPR(root, pr, base, titulo)
+	d, err := datosDelPR(root, pr, base, titulo)
 	if err != nil {
 		return "", err
 	}
-	novedad, err := comprension.Detectar(root, base, "HEAD", titulo)
+	novedad, err := comprension.Detectar(root, d.Base, "HEAD", d.Titulo)
 	if err != nil {
 		return "", err
 	}
@@ -121,41 +136,80 @@ func prepararComprension(root string, datos []byte, pr int, base, titulo string)
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("[+] PR #%d: %d puntos listos para la persona, barajados, en %s.", pr, len(banco.Puntos), ruta), nil
+	msg := fmt.Sprintf("[+] PR #%d: %d puntos listos para la persona, barajados, en %s.", pr, len(banco.Puntos), ruta)
+	return msg + relatoAlPR(root, pr, d, banco.Relato), nil
 }
 
-// baseYTituloDelPR completa lo que falte con gh, y entonces exige estar en el último commit del PR: lo que se pregunta
-// es lo que se integra.
-func baseYTituloDelPR(root string, pr int, base, titulo string) (string, string, error) {
-	if base != "" && titulo != "" {
-		return base, titulo, nil
+// relatoAlPR deja el relato en la descripción del PR (lo eligió la persona): el contexto viaja con el código. Solo con
+// un PR leído de GitHub; si no se puede, lo dice sin deshacer las preguntas.
+func relatoAlPR(root string, pr int, d datosPR, r comprension.Relato) string {
+	if !d.DeGitHub {
+		return ""
 	}
-	salida, err := salidaDelPrograma(root, "gh", "pr", "view", fmt.Sprint(pr), "--json", "title,baseRefName,headRefOid")
+	if _, err := salidaDelPrograma(root, "gh", "pr", "edit", fmt.Sprint(pr), "--body", conRelato(d.Cuerpo, comprension.RelatoMarkdown(r))); err != nil {
+		return fmt.Sprintf("\n[!] El relato no quedó en la descripción del PR: %v", err)
+	}
+	return "\n[+] El relato quedó en la descripción del PR."
+}
+
+const (
+	marcaRelato    = "<!-- qdd:relato -->"
+	finMarcaRelato = "<!-- /qdd:relato -->"
+)
+
+// conRelato pone el relato al inicio de la descripción, o reemplaza el que ya había, sin tocar el resto.
+func conRelato(cuerpo, relato string) string {
+	bloque := marcaRelato + "\n" + strings.TrimSpace(relato) + "\n" + finMarcaRelato
+	i, j := strings.Index(cuerpo, marcaRelato), strings.Index(cuerpo, finMarcaRelato)
+	if i >= 0 && j > i {
+		return cuerpo[:i] + bloque + cuerpo[j+len(finMarcaRelato):]
+	}
+	if strings.TrimSpace(cuerpo) == "" {
+		return bloque + "\n"
+	}
+	return bloque + "\n\n" + cuerpo
+}
+
+// datosPR es lo que hace falta del PR: base, título y, si se leyó de GitHub, su descripción.
+type datosPR struct {
+	Base, Titulo, Cuerpo string
+	DeGitHub             bool
+}
+
+// datosDelPR completa lo que falte con gh, y entonces exige estar en el último commit del PR: lo que se pregunta es
+// lo que se integra.
+func datosDelPR(root string, pr int, base, titulo string) (datosPR, error) {
+	if base != "" && titulo != "" {
+		return datosPR{Base: base, Titulo: titulo}, nil
+	}
+	salida, err := salidaDelPrograma(root, "gh", "pr", "view", fmt.Sprint(pr), "--json", "title,body,baseRefName,headRefOid")
 	if err != nil {
-		return "", "", fmt.Errorf("no se pudo leer el PR #%d con gh (o pasa --base y --titulo): %w", pr, err)
+		return datosPR{}, fmt.Errorf("no se pudo leer el PR #%d con gh (o pasa --base y --titulo): %w", pr, err)
 	}
 	var datos struct {
 		Title       string `json:"title"`
+		Body        string `json:"body"`
 		BaseRefName string `json:"baseRefName"`
 		HeadRefOid  string `json:"headRefOid"`
 	}
 	if err := json.Unmarshal([]byte(salida), &datos); err != nil {
-		return "", "", fmt.Errorf("gh pr view %d: %w", pr, err)
+		return datosPR{}, fmt.Errorf("gh pr view %d: %w", pr, err)
 	}
 	head, err := salidaDelPrograma(root, "git", "rev-parse", "HEAD")
 	if err != nil {
-		return "", "", err
+		return datosPR{}, err
 	}
 	if strings.TrimSpace(head) != datos.HeadRefOid {
-		return "", "", fmt.Errorf("HEAD (%.12s) no es el último commit del PR #%d (%.12s): corre esto en su rama, con todo subido", strings.TrimSpace(head), pr, datos.HeadRefOid)
+		return datosPR{}, fmt.Errorf("HEAD (%.12s) no es el último commit del PR #%d (%.12s): corre esto en su rama, con todo subido", strings.TrimSpace(head), pr, datos.HeadRefOid)
 	}
-	if base == "" {
-		base = "origin/" + datos.BaseRefName
+	d := datosPR{Base: base, Titulo: titulo, Cuerpo: datos.Body, DeGitHub: true}
+	if d.Base == "" {
+		d.Base = "origin/" + datos.BaseRefName
 	}
-	if titulo == "" {
-		titulo = datos.Title
+	if d.Titulo == "" {
+		d.Titulo = datos.Title
 	}
-	return base, titulo, nil
+	return d, nil
 }
 
 func salidaDelPrograma(dir, programa string, args ...string) (string, error) {

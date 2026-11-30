@@ -2037,6 +2037,12 @@ function tarjeta(Box, Text, Button, $, a) {
   }
   const caja = (cabeza, resto) => Box({ key: 'pedido-' + a.id, flexDirection: 'column', children: [cabeza, ...resto] })
   const gris = (marca) => Text({ key: 'que', dimColor: true, wrap: 'truncate-end', children: [marca + '  ' + a.etiqueta] })
+  // RFC 0028: un merge con preguntas muestra el relato y las preguntas hasta que quedan entendidas.
+  if (a.comprension && a.comprension.paso !== 'entendido' && (s.estado === 'pendiente' || s.estado === 'espera')) {
+    const cabeza = Text({ key: 'que', color: COLOR.espera, weight: 'bold', wrap: 'truncate-end', children: ['◇  ' + a.etiqueta] })
+    const bloqueo = a.bloqueo ? [Text({ key: 'bloqueo', color: COLOR.espera, wrap: 'wrap', size: 'caption', children: ['   ' + a.bloqueo] })] : []
+    return caja(cabeza, [...bloqueo, ...comprensionDe(Box, Text, Button, $, a), comando, ...meta('')])
+  }
   // FND-213: esperaba a uno que se descartó; qdd dice por qué no se confirma.
   if (s.estado === 'espera' && !a.tecla && a.bloqueo) {
     return caja(gris('◌'), [comando, Text({ key: 'bloqueo', color: COLOR.espera, wrap: 'wrap', size: 'caption', children: ['   ' + a.bloqueo] }), ...meta('')])
@@ -2095,7 +2101,53 @@ function tarjeta(Box, Text, Button, $, a) {
         Text({ key: 'aviso', dimColor: true, size: 'caption', wrap: 'wrap', children: ['   ' + a.aviso.trim().split('\n').slice(-1)[0]] }),
       ]
     : []
-  return caja(Button({ key: 'b-' + a.id, label: a.tecla + '  ' + a.etiqueta, hotkey: a.tecla, variant: 'primary', onPress: () => pedir($, a) }), [comando, ...aviso, ...meta()])
+  const entendido = a.comprension?.paso === 'entendido' ? [Text({ key: 'entendido', color: COLOR.bien, size: 'caption', children: ['   ✓ ' + a.comprension.constancia] })] : []
+  return caja(Button({ key: 'b-' + a.id, label: a.tecla + '  ' + a.etiqueta, hotkey: a.tecla, variant: 'primary', onPress: () => pedir($, a) }), [...entendido, comando, ...aviso, ...meta()])
+}
+
+const PARTES_RELATO = [['que', 'Qué se construyó'], ['como', 'Cómo'], ['decidio_sola', 'Lo que la IA decidió sola'], ['descarto', 'Lo que descartó'], ['sin_verificar', 'Lo que no pudo verificar']]
+const TIPO_PUNTO = { negocio: 'negocio', tecnico: 'técnico' }
+
+// comprensionDe (RFC 0028): el paso que qdd dice. El relato con «Leído», o la pregunta con un botón por alternativa y,
+// arriba, la explicación de la anterior. Sin teclas: solo un clic de la persona responde.
+function comprensionDe(Box, Text, Button, $, a) {
+  const c = a.comprension
+  const linea = (key, texto, extra = {}) => Text({ key, wrap: 'wrap', children: ['   ' + texto], ...extra })
+  const anterior = c.anterior
+    ? [
+        linea('comp-anterior', c.anterior.correcta ? '✓ Correcta' : '✗ Era «' + c.anterior.la_correcta + '»', { color: c.anterior.correcta ? COLOR.bien : COLOR.falla, weight: 'semibold' }),
+        linea('comp-porque', c.anterior.por_que + ' · ' + c.anterior.evidencia, { dimColor: true, size: 'caption' }),
+      ]
+    : []
+  const fila = (botones) => Box({ key: 'comp-fila-' + a.id, flexDirection: 'row', flexWrap: 'wrap', columnGap: 2, paddingLeft: 3, children: botones })
+  if (c.paso === 'relato') {
+    const partes = PARTES_RELATO.flatMap(([clave, titulo]) => [linea('comp-t-' + clave, titulo, { weight: 'semibold' }), linea('comp-' + clave, c.relato[clave] || '')])
+    const c4 = (c.relato.c4?.diagrama || '').split('\n').slice(0, 20).map((l, i) => Text({ key: 'comp-c4-' + i, mono: true, dimColor: true, wrap: 'truncate-end', children: ['     ' + l] }))
+    return [...partes.slice(0, 4), linea('comp-c4-t', 'C4 · ' + (c.relato.c4?.nivel || ''), { dimColor: true, size: 'caption' }), ...c4, ...partes.slice(4), fila([Button({ key: 'comp-' + a.id + '-leido', label: '✓ Leído: ver las preguntas', onPress: () => responderComprension($, a, 'leido') })])]
+  }
+  if (c.paso !== 'pregunta' || !c.pregunta) return anterior
+  const q = c.pregunta
+  const cual = ['Punto ' + c.punto + ' de ' + c.total, TIPO_PUNTO[q.tipo] || q.tipo, q.reserva ? 'reserva' : ''].filter(Boolean).join(' · ')
+  const botones = q.alternativas.map((alt, i) => Button({ key: 'comp-' + a.id + '-' + i, label: alt, onPress: () => responderComprension($, a, String(i)) }))
+  return [...anterior, linea('comp-cual', cual, { dimColor: true, size: 'caption' }), linea('comp-texto', q.texto, { weight: 'semibold' }), fila(botones)]
+}
+
+// responderComprension: el botón de un paso. qdd lo registra como respondido en el panel y dice qué sigue; el panel
+// vuelve a leer para dibujarlo.
+async function responderComprension($, a, eleccion) {
+  if (ocupado) return
+  ocupado = true
+  confirmando = null
+  const bin = await binario($)
+  try {
+    const salida = await $.process.run([bin, 'consola', 'comprension', a.id, eleccion], { timeoutMs: TOPE_MS })
+    resultado = salida.exitCode === 0 ? null : { titulo: a.etiqueta, ok: false, texto: ((salida.stdout || '') + (salida.stderr || '')).trim() || 'sin salida', zona: 'pedidos' }
+  } catch (err) {
+    resultado = { titulo: a.etiqueta, ok: false, texto: String(err?.message ?? err), zona: 'pedidos' }
+  }
+  ocupado = false
+  await leer($)
+  $.ui.invalidate('ui.render')
 }
 
 // enZona: la confirmación pendiente y el último resultado, si son de esta sección (FND-090). El recuadro del resultado

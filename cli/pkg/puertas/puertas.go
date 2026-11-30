@@ -21,6 +21,7 @@ const (
 	PuertaSalto    = "salto" // git commit --no-verify: la IA no se salta una puerta
 	PuertaFinding  = "finding"
 	PuertaFicha    = "ficha"
+	PuertaPersona  = "persona" // lo que solo la persona responde: las preguntas antes de integrar (RFC 0028)
 )
 
 // Los resultados de una decisión. Inactiva: el proyecto no tiene puertas; Error: no se pudo decidir y la acción pasa.
@@ -87,6 +88,7 @@ const (
 	msgPublicar = "Puerta de QDD: publicar (%s) lo confirma la persona. Déjalo como pedido: qdd consola pedir -m '<por qué>' '<comando>'; corre cuando ella lo confirma en el panel."
 	msgSinFND   = "Puerta de QDD: un fix nombra su finding. Regístralo en .qdd/project/findings (FND-NNN, con test_result: su prueba de regresión) y nómbralo en el mensaje del commit."
 	msgFNDMalo  = "Puerta de QDD: %s no está en .qdd/project/findings o le falta test_result (su prueba de regresión). Complétalo y vuelve a commitear."
+	msgPersona  = "Puerta de QDD: las preguntas antes de integrar las responde la persona, con un clic en el panel o en el teléfono. Tú dejas el relato y las preguntas (qdd comprension preparar); nunca las respondes."
 	msgFicha    = "Puerta de QDD: antes de editar %s lee su ficha «%s»: qdd_project_context con esa ruta en paths (sin MCP: qdd modules context %s)."
 )
 
@@ -105,6 +107,9 @@ func Decidir(h Hechos) Decision {
 	}
 	if h.Accion.Puerta == PuertaSalto {
 		return rechazar(d, msgSalto)
+	}
+	if h.Accion.Puerta == PuertaPersona {
+		return rechazar(d, msgPersona)
 	}
 	if h.Accion.Puerta == PuertaPublicar {
 		return decidirPublicar(h, d)
@@ -243,6 +248,9 @@ func accionesDe(programa string, args []string) []Accion {
 }
 
 func accionDe(programa string, args []string) (Accion, bool) {
+	if programa == "qdd" && len(args) > 1 && args[0] == "consola" && args[1] == "comprension" {
+		return Accion{Puerta: PuertaPersona, Que: "qdd consola comprension"}, true
+	}
 	if programa == "gh" && len(args) > 1 && args[1] == "merge" && args[0] == "pr" {
 		return Accion{Puerta: PuertaPublicar, Que: "gh pr merge"}, true
 	}

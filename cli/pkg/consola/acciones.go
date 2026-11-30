@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/qdd-framework/qdd/pkg/comprension"
 	"github.com/qdd-framework/qdd/pkg/materializar"
 	"io"
 	"os"
@@ -61,14 +62,16 @@ type Accion struct {
 	Resultado   string     `json:"resultado,omitempty"` // solo pedidos: últimas líneas de la salida
 	Espera      []string   `json:"espera,omitempty"`    // solo pedidos en espera: las teclas de lo que espera
 	Bloqueo     string     `json:"bloqueo,omitempty"`   // un pedido que esperaba a uno descartado: por qué no se confirma (FND-213)
-	Aviso       string     `json:"aviso,omitempty"`     // solo pedidos: «todavía no», lo que dijo la última vez (FND-082)
-	AvisoEn     *time.Time `json:"aviso_en,omitempty"`
-	Proximo     *time.Time `json:"proximo,omitempty"`  // solo pedidos armados: cuándo vuelve a intentarlo
-	Intentos    int        `json:"intentos,omitempty"` // solo pedidos armados: cuántas veces corrió
-	Sesion      string     `json:"sesion,omitempty"`   // solo pedidos: la sesión de Claude Code que lo confirmó
-	Avisar      bool       `json:"avisar,omitempty"`   // solo pedidos: terminó y esa sesión todavía no recibió el aviso
-	Mensaje     string     `json:"mensaje,omitempty"`  // solo con avisar: lo que lee la IA de esa sesión (aviso.go)
-	PR          int        `json:"pr,omitempty"`       // solo pedidos opcionales de un PR abierto (prs.go)
+	// Comprension: el relato y la pregunta que toca de un merge con preguntas (RFC 0028), sin la correcta.
+	Comprension *comprension.Vista `json:"comprension,omitempty"`
+	Aviso       string             `json:"aviso,omitempty"` // solo pedidos: «todavía no», lo que dijo la última vez (FND-082)
+	AvisoEn     *time.Time         `json:"aviso_en,omitempty"`
+	Proximo     *time.Time         `json:"proximo,omitempty"`  // solo pedidos armados: cuándo vuelve a intentarlo
+	Intentos    int                `json:"intentos,omitempty"` // solo pedidos armados: cuántas veces corrió
+	Sesion      string             `json:"sesion,omitempty"`   // solo pedidos: la sesión de Claude Code que lo confirmó
+	Avisar      bool               `json:"avisar,omitempty"`   // solo pedidos: terminó y esa sesión todavía no recibió el aviso
+	Mensaje     string             `json:"mensaje,omitempty"`  // solo con avisar: lo que lee la IA de esa sesión (aviso.go)
+	PR          int                `json:"pr,omitempty"`       // solo pedidos opcionales de un PR abierto (prs.go)
 	// VersionNueva: solo el pedido opcional de actualizar qdd (version_nueva.go).
 	VersionNueva string `json:"version_nueva,omitempty"`
 	// DePersona: solo la persona lo confirma; el modo goal no lo lanza (RFC 0023).

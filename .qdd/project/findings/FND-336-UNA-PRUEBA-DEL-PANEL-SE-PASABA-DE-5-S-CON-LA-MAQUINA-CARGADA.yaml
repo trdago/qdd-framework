@@ -1,0 +1,9 @@
+id: "FND-336"
+title: "Una prueba del panel se pasaba de 5 s con la máquina cargada y bloqueaba qdd audit"
+description: "2026-11-30, al auditar la fase 2 del RFC 0028: «si la línea trae las herramientas, no se lanza «herramienta listar» (MEJ-020)» falló 3 de 3 veces dentro de qdd audit (5013 ms, el tope de la prueba), y pasó 3 de 3 sola. Simula un minuto con mock.clock, y cada lectura simulada cuesta tiempo real: después de las suites de Go y con otras consolas corriendo (carga ~30), no alcanzaba."
+impact: "qdd audit fallaba en QA-01 sin relación con el cambio auditado; el gate bloqueaba el commit."
+action_taken: "Las dos pruebas de MEJ-020 que simulaban 60 s simulan 30 s: siguen siendo tres relecturas de las herramientas (CADA_LECTURAS, cada 10 s), así que comprueban lo mismo a la mitad del costo."
+test_result: "qdd audit aprobado con la máquina cargada; claude plugin test del panel: 374 pasan, 0 fallan."
+status: resolved
+detectado_por: ia
+date: "2026-11-30"

@@ -23,6 +23,8 @@ objetivo_operativo:
     problema: Algo que resolver.
 objetivo_tecnologico:
     arquitectura: Una función.
+    decisiones:
+        - Sin red.
     invariantes:
         - Nunca borra nada.
 `
@@ -70,12 +72,17 @@ func preguntaComprension(texto, evidencia string) string {
 func bancoComprension() string {
 	cita := "mod-a#" + modules.IDInvariante("Nunca borra nada.")
 	var puntos []string
+	decision := "mod-a#" + modules.IDInvariante("Sin red.")
 	for i, tipo := range []string{"negocio", "tecnico", "tecnico"} {
+		evidencia := cita
+		if i == 0 {
+			evidencia = decision
+		}
 		puntos = append(puntos, fmt.Sprintf(`{"tipo": %q, "ficha": "mod-a", "principal": %s, "reserva": %s}`, tipo,
-			preguntaComprension(fmt.Sprintf("¿Qué pasa si falla la red? (%d)", i), cita),
+			preguntaComprension(fmt.Sprintf("¿Qué pasa si falla la red? (%d)", i), evidencia),
 			preguntaComprension(fmt.Sprintf("¿Y si falla el disco? (%d)", i), "cli/a.go:1")))
 	}
-	return `{"puntos": [` + strings.Join(puntos, ", ") + `]}`
+	return `{"relato": {"que": "Un comando.", "como": "Un paquete.", "decidio_sola": "Sin red.", "descarto": "Nada.", "sin_verificar": "Nada.", "c4": {"nivel": "componentes", "diagrama": "C4Component\n  Component(a, \"cli/a.go\", \"Go\")\n  Rel(a, a, \"se llama\")"}}, "puntos": [` + strings.Join(puntos, ", ") + `]}`
 }
 
 func TestComprension_PrepararGuardaYEstadoNoMuestraLasPreguntas(t *testing.T) {
@@ -121,30 +128,36 @@ func TestComprension_SinNumeroDePRNiYAMLNoPrepara(t *testing.T) {
 }
 
 // ghFalso deja en el PATH un gh que responde el PR con ese commit.
-func ghFalso(t *testing.T, head string) {
+func ghFalso(t *testing.T, head string) string {
 	t.Helper()
 	if runtime.GOOS == "windows" {
 		t.Skip("el gh falso es un script de sh")
 	}
 	bin := t.TempDir()
-	script := fmt.Sprintf("#!/bin/sh\necho '{\"title\":\"feat: a\",\"baseRefName\":\"main\",\"headRefOid\":\"%s\"}'\n", head)
+	script := fmt.Sprintf("#!/bin/sh\necho \"$@\" >> %s\n[ \"$2\" = view ] && echo '{\"title\":\"feat: a\",\"body\":\"Lo de antes.\",\"baseRefName\":\"main\",\"headRefOid\":\"%s\"}'\nexit 0\n", filepath.Join(bin, "llamadas"), head)
 	if err := os.WriteFile(filepath.Join(bin, "gh"), []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	return filepath.Join(bin, "llamadas")
 }
 
 func TestComprension_SinBaseLaLeeDelPRYExigeSuUltimoCommit(t *testing.T) {
 	t.Setenv("QDD_HOME", t.TempDir())
 	dir, head := repoConPRNuevo(t)
 
-	ghFalso(t, head)
-	if _, err := prepararComprension(dir, []byte(bancoComprension()), 7, "", ""); err != nil {
+	llamadas := ghFalso(t, head)
+	msg, err := prepararComprension(dir, []byte(bancoComprension()), 7, "", "")
+	if err != nil {
 		t.Fatalf("en el último commit del PR: %v", err)
+	}
+	editado, _ := os.ReadFile(llamadas)
+	if !strings.Contains(msg, "El relato quedó en la descripción del PR") || !strings.Contains(string(editado), "pr edit 7 --body "+marcaRelato) || !strings.Contains(string(editado), "Lo de antes.") {
+		t.Fatalf("msg = %q, gh = %s", msg, editado)
 	}
 
 	ghFalso(t, strings.Repeat("0", 40))
-	_, err := prepararComprension(dir, []byte(bancoComprension()), 7, "", "")
+	_, err = prepararComprension(dir, []byte(bancoComprension()), 7, "", "")
 	if err == nil || !strings.Contains(err.Error(), "no es el último commit del PR #7") {
 		t.Fatalf("err = %v", err)
 	}
@@ -159,5 +172,19 @@ func TestComprension_UnPRSinNadaNuevoNoPidePreguntas(t *testing.T) {
 	msg, err := prepararComprension(dir, []byte(bancoComprension()), 7, "main", "fix: sin ficha")
 	if err != nil || !strings.Contains(msg, "se integra sin preguntas") {
 		t.Fatalf("msg = %q, err = %v", msg, err)
+	}
+}
+
+func TestConRelato_ReemplazaElAnteriorSinTocarElResto(t *testing.T) {
+	primero := conRelato("Notas del PR.", "uno")
+	if !strings.HasPrefix(primero, marcaRelato+"\nuno\n"+finMarcaRelato) || !strings.HasSuffix(primero, "Notas del PR.") {
+		t.Fatalf("primero = %q", primero)
+	}
+	segundo := conRelato(primero, "dos")
+	if strings.Contains(segundo, "uno") || strings.Count(segundo, marcaRelato) != 1 || !strings.HasSuffix(segundo, "Notas del PR.") {
+		t.Fatalf("segundo = %q", segundo)
+	}
+	if got := conRelato("", "tres"); got != marcaRelato+"\ntres\n"+finMarcaRelato+"\n" {
+		t.Fatalf("sin descripción = %q", got)
 	}
 }

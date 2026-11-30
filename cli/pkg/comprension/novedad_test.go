@@ -152,6 +152,9 @@ func TestDetectar_LineasCambiadasYCitablesDelPR(t *testing.T) {
 			t.Errorf("%s (%q) no es citable: %v", cita, texto, n.Citables)
 		}
 	}
+	if !n.Decisiones["mod-b#"+modules.IDInvariante("Sin red.")] || n.Decisiones["mod-b#"+modules.IDInvariante("Nunca borra nada.")] {
+		t.Fatalf("decisiones = %v", n.Decisiones)
+	}
 }
 
 func TestDetectar_UnaBaseQueNoExisteFallaConElMotivo(t *testing.T) {

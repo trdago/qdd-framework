@@ -30,6 +30,7 @@ objetivo_tecnologico:
         - 'Tope (FND-277, 2026-11-21): los hechos de una puerta (git) se esperan hasta 1,5 s, menos que los 2 s del panel, para que la anote qdd; pasado eso qdd puertas revisar y qdd puertas hook dejan pasar y anotan «error». El hook de git no tiene otro tope.'
         - 'Carpetas locales (FND-305, 2026-11-24): .qdd/working y .qdd/cache quedan fuera de la huella, como el tablero y los registros del MCP: las escribe qdd al correr, hasta el propio hook, y un proyecto nuevo no las ignora en git.'
         - 'Restos de la huella (FND-293, 2026-11-22): un corte por el tope deja la huella a medias (qdd sale sin su defer y el git abandonado sigue); cada huella borra los .git/qdd-huella-* de más de 1 min (RestoHuella) y no toca uno reciente, que puede ser de otra huella en curso.'
+        - 'Puerta persona (RFC 0028, 2026-11-29): qdd consola comprension lo corre solo el panel con el clic de la persona; si lo corre la IA se rechaza siempre, sin hechos que leer. qdd comprension preparar y estado no pasan por ella.'
     invariantes:
         - Una puerta que no puede decidir (qdd ausente, error, más de 2 s) deja pasar la acción y anota el error; nunca bloquea por una falla propia.
         - Decidir no gasta tokens ni llama a un modelo; la misma acción con los mismos hechos da siempre la misma decisión.
@@ -45,5 +46,5 @@ fuentes:
     - cli/pkg/uso/uso.go
     - cli/cmd/audit.go
     - cli/pkg/consola/mod/qdd-tareas/hooks/register.js
-ultima_revision: "2026-11-26"
-revisado_en_commit: 3a44483b10fc
+ultima_revision: "2026-11-29"
+revisado_en_commit: 9b874ed31662

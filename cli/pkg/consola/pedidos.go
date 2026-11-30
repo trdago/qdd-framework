@@ -601,6 +601,7 @@ func accionesDePedidos(root string) []Accion {
 		if p.Estado == EstadoArmado {
 			a.Espera, a.Proximo, a.Intentos = esperaA(p, cola), p.Proximo, p.Intentos
 		}
+		conComprension(root, &a, p)
 		acciones = append(acciones, a)
 	}
 	return acciones

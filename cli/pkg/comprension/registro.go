@@ -30,10 +30,15 @@ func (r *Rechazo) Error() string {
 // Registro es lo guardado de un PR. Vive en la carpeta central de QDD, fuera del repositorio: el panel y el relay no
 // lo leen hasta que la persona responde (fase 2).
 type Registro struct {
-	Proyecto  string    `json:"proyecto"`
-	Banco     Banco     `json:"banco"`
-	Preparado time.Time `json:"preparado"`
+	Proyecto    string      `json:"proyecto"`
+	Banco       Banco       `json:"banco"`
+	Preparado   time.Time   `json:"preparado"`
+	RelatoLeido *time.Time  `json:"relato_leido,omitempty"`
+	Respuestas  []Respuesta `json:"respuestas,omitempty"`
 }
+
+// ErrSinPreguntas: el PR no tiene preguntas preparadas.
+var ErrSinPreguntas = errors.New("el PR no tiene preguntas preparadas")
 
 // Preparar revisa el banco contra lo que trae el PR, lo baraja y lo guarda en <raiz>/comprension/<proyecto>/<pr>.json.
 // Devuelve la ruta.
@@ -47,16 +52,45 @@ func Preparar(raiz, proyecto string, b Banco, n Novedad, r *rand.Rand, ahora tim
 	if motivos := Revisar(b, n); len(motivos) > 0 {
 		return "", &Rechazo{Motivos: motivos}
 	}
-	dir := filepath.Join(raiz, "comprension", proyecto)
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return "", err
+	reg := Registro{Proyecto: proyecto, Banco: Barajar(b, r), Preparado: ahora}
+	return rutaDe(raiz, proyecto, b.PR), Guardar(raiz, reg)
+}
+
+func rutaDe(raiz, proyecto string, pr int) string {
+	return filepath.Join(raiz, "comprension", proyecto, strconv.Itoa(pr)+".json")
+}
+
+// Cargar lee el registro de un PR; ErrSinPreguntas si no tiene.
+func Cargar(raiz, proyecto string, pr int) (Registro, error) {
+	datos, err := os.ReadFile(rutaDe(raiz, proyecto, pr))
+	if os.IsNotExist(err) {
+		return Registro{}, ErrSinPreguntas
 	}
-	datos, err := json.MarshalIndent(Registro{Proyecto: proyecto, Banco: Barajar(b, r), Preparado: ahora}, "", "  ")
 	if err != nil {
-		return "", err
+		return Registro{}, err
 	}
-	ruta := filepath.Join(dir, strconv.Itoa(b.PR)+".json")
-	return ruta, os.WriteFile(ruta, datos, 0o600)
+	var r Registro
+	if err := json.Unmarshal(datos, &r); err != nil {
+		return Registro{}, fmt.Errorf("registro del PR #%d: %w", pr, err)
+	}
+	return r, nil
+}
+
+// Guardar escribe el registro entero de una vez (archivo temporal y rename): una lectura nunca ve uno a medias.
+func Guardar(raiz string, r Registro) error {
+	ruta := rutaDe(raiz, r.Proyecto, r.Banco.PR)
+	if err := os.MkdirAll(filepath.Dir(ruta), 0o700); err != nil {
+		return err
+	}
+	datos, err := json.MarshalIndent(r, "", "  ")
+	if err != nil {
+		return err
+	}
+	tmp := ruta + ".tmp"
+	if err := os.WriteFile(tmp, datos, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, ruta)
 }
 
 // Listar devuelve los registros de un proyecto, del PR más reciente al más antiguo.
@@ -90,8 +124,8 @@ func Resumen(r Registro) string {
 		}
 	}
 	tecnicos := len(r.Banco.Puntos) - negocio
-	return fmt.Sprintf("#%d · %d puntos (%d de negocio, %d %s) · preparado %s · sin responder",
-		r.Banco.PR, len(r.Banco.Puntos), negocio, tecnicos, plural(tecnicos, "técnico", "técnicos"), r.Preparado.Local().Format("2006-01-02 15:04"))
+	return fmt.Sprintf("#%d · %d puntos (%d de negocio, %d %s) · preparado %s · %s",
+		r.Banco.PR, len(r.Banco.Puntos), negocio, tecnicos, plural(tecnicos, "técnico", "técnicos"), r.Preparado.Local().Format("2006-01-02 15:04"), r.Constancia())
 }
 
 func plural(n int, uno, varios string) string {

@@ -2,7 +2,8 @@
 
 **Estado:** aceptado (2026-11-29). La persona eligió el momento (al integrar a main) y el formato (alternativas con
 explicación), y aceptó el resto como lo propuso la IA. El mismo día aclaró el propósito y eligió dónde queda el relato
-(en el PR y en el commit de merge).
+(en el PR y en el commit de merge). Después preguntó qué es el modelo C4 y eligió que el «cómo» traiga el diagrama
+del nivel que el PR tocó.
 
 **Origen:** la persona, 2026-11-29: «integrar un método socrático antes de subir un commit cuando es algo nuevo:
 preguntas que tiene que pasar el humano para garantizar que entendió lo que se creó a nivel de negocio y técnico». Y
@@ -38,11 +39,19 @@ queda en el commit de merge, junto al código.
 
 La IA que deja el merge lo escribe con cinco partes, en lenguaje de quien no vio la conversación:
 - **Qué se construyó:** qué cambia para quien lo usa.
-- **Cómo:** las piezas, por dónde pasa un caso real y cómo se probó.
+- **Cómo:** las piezas, por dónde pasa un caso real y cómo se probó, con un diagrama C4 (abajo).
 - **Lo que decidió sola:** cada decisión que tomó sin preguntar, con su porqué (en el PR #365, dejar la fase 1 sin tool
   MCP porque la lista de tools estaba en su tope).
 - **Lo que descartó:** las alternativas y por qué no.
 - **Lo que no pudo verificar:** lo que queda sin medir o sin probar de verdad.
+
+**El C4 del nivel tocado.** El modelo C4 (Simon Brown) explica un sistema en cuatro zooms: contexto (el sistema, quién
+lo usa y con qué sistemas externos habla), contenedores (lo que corre por separado: procesos, apps, bases de datos),
+componentes (los módulos dentro de un contenedor) y código. El «cómo» trae un diagrama Mermaid del nivel que el PR
+cambió: contexto si suma un sistema externo, contenedores si suma un proceso o servicio, componentes si suma un
+módulo. QDD revisa que empiece con `C4Context`, `C4Container` o `C4Component` según el nivel, que tenga al menos una
+relación `Rel` y que nombre algo del PR (una ficha nueva o cambiada, o la carpeta o el archivo de una línea cambiada).
+No juzga el dibujo. GitHub lo dibuja en el PR, y una pregunta puede ser sobre una de sus flechas.
 
 QDD revisa que estén las cinco partes y que ninguna esté vacía («nada» vale si se dice). El relato va en la descripción
 del PR y, al integrar, en el mensaje del commit de merge, con «Entendido: 4 de 4 (1 con reserva)». Así viaja con el
@@ -152,8 +161,20 @@ responde.
 
 1. **Preparar y revisar:** `qdd comprension preparar` con la revisión determinista, la detección de lo nuevo en el PR,
    el registro y `qdd comprension estado`.
-2. **Panel y relato:** el relato y las preguntas como parámetros del pedido de merge (`qdd_consola_pedir`); el panel
+2. **Panel y relato (hecho, 2026-11-29):** el relato y las preguntas como parámetros del pedido de merge (`qdd_consola_pedir`); el panel
    muestra primero el relato y después las preguntas, con el bloqueo del botón, «Explícamelo» y goal que no las salta.
    El relato va a la descripción del PR y al commit de merge. Se usa en qdd midiendo los aciertos al primer intento.
 3. **Teléfono:** las preguntas en QDD Móvil, consensuado con qdd-movile.
 4. **Para todos:** `qdd doctor` avisa lo integrado sin preguntas, y `qdd init` ofrece la opción después de medirla en qdd.
+
+### Lo que quedó distinto en la fase 2
+
+- **«Explícamelo» todavía no es un botón:** un punto sin entender deja el merge bloqueado con el texto «pídele a la IA
+  que te lo explique y prepare uno nuevo». Preparar las preguntas de nuevo empieza de cero.
+- **Un merge que qdd ofrece solo (🔀 Mergear #N)** pide preguntas solo si la IA las preparó. Que `qdd doctor` avise lo
+  integrado sin ellas queda para la fase 4.
+- **Sin activación por proyecto todavía:** las preguntas aplican cuando la IA las prepara. Que un proyecto las exija
+  para todo merge nuevo (`comprension: activa`) queda para la fase 4, junto con `qdd init`.
+- **El teléfono todavía no las recibe:** ve el merge bloqueado, con su motivo. El relato y las preguntas salen del PC
+  recién en la fase 3, acordada con qdd-movile.
+- **La IA no puede responderlas:** la puerta `persona` rechaza siempre `qdd consola comprension`, el botón del panel.
