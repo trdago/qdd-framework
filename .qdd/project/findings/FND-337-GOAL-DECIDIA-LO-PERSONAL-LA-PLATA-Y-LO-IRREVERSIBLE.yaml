@@ -1,0 +1,9 @@
+id: "FND-337"
+title: "El modo goal decidía por la persona lo personal, la plata y lo irreversible"
+description: "Auditoría de las consolas del 2026-12-04: en un proyecto que la persona usa como secretaria personal, el modo goal eligió «Enviar» un correo a una tercera persona, fijó un monto «para vivir» y eligió «Borrar todo» en Descargas, entre al menos 140 decisiones del 8 al 27 de noviembre. Solo esperaban a la persona los permisos, las preguntas sin recomendada, las de diseño de un blueprint y las de aprobación; un pedido de la IA corría siempre, salvo --de-persona."
+impact: "Decisiones con efecto fuera del proyecto (mensajes a terceros, dinero, datos borrados) quedaban tomadas por qdd y atribuidas a una opción recomendada."
+action_taken: "La persona eligió «Personales, plata e irreversibles» (2026-12-04, goal apagado). goal.go no responde una pregunta con encabezado Personal o cuyo encabezado, texto u opción recomendada manda un mensaje, toca plata, borra, no se puede deshacer o pide una contraseña; ni corre un pedido así por su motivo o porque su comando borra, fuerza un push, borra tablas o manda correo. Lo cuenta como espera de la persona y el modo se pausa. El bloque QCP (revisión 8) le dice a la IA que marque Personal esas preguntas."
+test_result: "goal_reservadas_test.go: 10 preguntas y 5 pedidos reservados quedan esperando (fallaban antes del arreglo), 3 preguntas del proyecto y un pedido de publicar siguen corriendo solos. go test ./pkg/consola/ -run 'Goal|Pedido|Comprension' y ./pkg/integration pasan."
+status: resolved
+detectado_por: ia
+date: "2026-12-04"

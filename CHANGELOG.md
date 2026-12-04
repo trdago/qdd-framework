@@ -6,6 +6,9 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Fixed
+- **El modo goal ya no decide por ti lo personal, la plata ni lo irreversible** (FND-337). Encendido, no responde una pregunta que manda un mensaje a otra persona, toca dinero, borra algo, no se puede deshacer o pide una contraseña, ni corre un pedido así: te espera y se pausa. La IA marca esas preguntas con el encabezado «Personal», y qdd las reconoce también sin la marca.
+
 ## [2.11.0-rc.2] - 2026-11-30
 
 ### Added
