@@ -16,6 +16,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 - **`qdd estado` entiende lo que ve la IA en el tablero** (FND-343): `activa` acepta el nombre de la tarea, `set` acepta la etapa sin tildes ni mayúsculas, y la herramienta `qdd_estado` acepta `tarea` igual que la terminal.
 - **Un comando largo ya no apaga la tarea en curso** (FND-344): mientras corre, el panel la sigue marcando «● running».
 - **Un pedido que espera a otro ya no desaparece** cuando la IA anota el resultado del primero (FND-345).
+- **Pedir el merge de un PR «después de #N» ya no borra el pedido de #N** (FND-346).
 
 ## [2.11.0-rc.2] - 2026-11-30
 

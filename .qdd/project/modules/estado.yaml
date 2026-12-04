@@ -140,6 +140,7 @@ objetivo_tecnologico:
         - 'La tarea por su nombre y la etapa sin tildes (FND-343, MEJ-110, MEJ-121, 2026-12-04): activa, pulso y terminar aceptan el nombre de una tarea abierta si calza con una sola, sin tildes ni mayúsculas, porque la IA ve el nombre en el tablero. set acepta la etapa escrita así («validacion-real» es «Validación real») si calza con una sola; si no, el error lista las etapas. qdd_estado acepta «tarea» como «frente», como el CLI.'
         - 'Una herramienta larga sigue en curso (FND-344, MEJ-122, 2026-12-04): mientras una herramienta de la consola corre (un render, una prueba de minutos), el panel late la tarea cada minuto. Sin eso se apagaba a los 2 minutos aunque el trabajo siguiera.'
         - 'Anotar lo que dio un pedido no retira a los otros (FND-345, MEJ-108, 2026-12-04): si después del último mensaje de la persona terminó un pedido de la tarea, lo que la IA anote en ella es su resultado y no retira los demás pedidos de esa tarea. Con el siguiente mensaje de la persona la huella se vuelve a anotar y la regla de retiro sigue como antes.'
+        - 'Nombrar un PR que se espera no lo tapa (FND-346, 2026-12-04): un pedido de la IA quita el pedido automático del PR que cubre, pero si su comando mergea otros PR, nombrar uno en el motivo («después de #370») o consultarlo en el comando (FND-319) es solo esperarlo, y su pedido automático sigue.'
     invariantes:
         - 'Lo que qdd le entrega al panel nunca trae una lista ni un mapa null (FND-189, MEJ-045, MEJ-050): las salidas JSON que lee el panel pasan por listas.Marshal, y una prueba de contrato (listas.Nulas) las revisa en un proyecto vacío y en uno con datos. Un elemento null dentro de una lista sí se conserva, porque dice «esta fila no tiene» (los segmentos de una línea del dibujo).'
         - 'Pedir a propósito (qdd consola pedir, qdd_consola_pedir) el mismo comando que falló lo deja pendiente otra vez, sin su resultado ni su «s  Sí» y con su id, su tecla, su marca de persona y lo que espera por él (FND-317). Un ciclo automático que vuelve a pedir lo suyo no lo reactiva: con el modo goal repetiría el fallo sin fin.'
@@ -215,4 +216,4 @@ fuentes:
     - rfcs/0013-consola-remota.md
     - rfcs/0016-panel-en-go-evaluacion.md
 ultima_revision: "2026-12-04"
-revisado_en_commit: cc2db92d25de
+revisado_en_commit: 2b898201b6f6
