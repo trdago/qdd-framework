@@ -6,6 +6,13 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Fixed
+- **Menos ruido para la IA en cada mensaje** (FND-339). El aviso «Espera a la persona» trae solo lo nuevo para esa consola y cuenta lo que ya conoce; antes repetía los ⏳ viejos cada vez que entraba o salía un pedido.
+- **Una ficha se puede guardar y aprobar antes que su código** (FND-340), como pide el método. `qdd audit` sigue exigiendo que sus rutas existan al hacer commit.
+- **`qdd doctor` ya no deja un reporte en tu proyecto en cada corrida** (FND-338): lo guarda en la carpeta de QDD, los últimos 20.
+- **El aviso de fin de turno no confunde un hash de commit, una variable o una cita con algo que te pide la IA** (FND-341).
+- **El runner que crea `qdd bug` sale con gofmt** y ya no bloquea el gate con FMT-01 (FND-342, MEJ-076, MEJ-131).
+
 ## [2.11.0-rc.2] - 2026-11-30
 
 ### Added

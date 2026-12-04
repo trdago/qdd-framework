@@ -1,0 +1,9 @@
+id: "FND-338"
+title: "qdd doctor dejaba un reporte nuevo dentro del proyecto en cada corrida"
+description: "Auditoría de las consolas del 2026-12-04: cada qdd doctor, también sin --fix, escribía .qdd/project/evidence/doctor/report_<fecha>.md. Había 136 en qdd y varios sin seguimiento en otros dos proyectos. Nadie los lee."
+impact: "Ensuciaban git status y cambiaban la huella del último qdd audit aprobado, así que la puerta de commit pedía otro audit; doctor sin --fix, que promete solo diagnosticar, escribía en el repositorio."
+action_taken: "El reporte va a <QDD_HOME>/doctor/<clave del repositorio>/ y se guardan los últimos 20. Los que ya existen en los proyectos no se tocan."
+test_result: "doctor_reporte_fuera_fnd338_test.go: el reporte no aparece en el proyecto y queda uno en QDD_HOME (fallaba antes); con 25 previos quedan 20 y se borra el más viejo. go test ./cmd/ pasa."
+status: resolved
+detectado_por: ia
+date: "2026-12-04"

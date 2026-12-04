@@ -33,6 +33,7 @@ objetivo_tecnologico:
         - 'Grupo Puertas de QDD (ficha puertas): en un repositorio git revisa que puertas esté activa en .qdd/policies.yaml y que los hooks pre-commit y commit-msg tengan su bloque al día; --fix las activa (solo si ya hay policies.yaml) e instala los hooks sin tocar lo ajeno.'
         - 'Contrato de Historial (FND-059): cognitive_history.json es un array de certificados del benchmark; uno con eventos del MCP mezclados falla, y --fix los pasa a mcp_eventos.json sin perder ninguno (los certificados se quedan).'
         - 'Herramientas MCP viejas (FND-304): si una consola abierta del proyecto corre un servidor MCP anterior al binario instalado, doctor lo informa sin fallar, con su versión y proceso; --fix no la reinicia: reconectar lo hace la persona con /mcp.'
+        - 'Reporte fuera del proyecto (FND-338, 2026-12-04): cada corrida, también sin --fix, deja su reporte en <QDD_HOME>/doctor/<clave del repositorio>/ y se guardan los últimos 20. Dentro del repositorio ensuciaba git status, cambiaba la huella del último audit y nadie lo leía. Los que ya quedaron en .qdd/project/evidence/doctor/ no se tocan.'
     invariantes:
         - Cada grupo de doctor tiene una prueba que lo hace fallar con un caso roto y que muestra que --fix lo repara o dice qué decidir.
         - 'Lo que necesita una decisión humana (preguntas de diseño, actualizar de versión, publicar en el repositorio de la organización) doctor no lo decide: dice exactamente qué decidir y con qué comando.'
@@ -49,5 +50,5 @@ fuentes:
     - rfcs/0004-blueprints-centrales.md
     - rfcs/0005-reglas-como-principios.md
     - rfcs/0006-estado-por-frente-en-consola.md
-ultima_revision: "2026-11-24"
-revisado_en_commit: 1ebf4f45e934
+ultima_revision: "2026-12-04"
+revisado_en_commit: a55d04ae1bc0
