@@ -7,6 +7,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ## [Unreleased]
 
 ### Fixed
+- **El modo goal ya no decide por ti lo personal, la plata ni lo irreversible** (FND-337). Encendido, no responde una pregunta que manda un mensaje a otra persona, toca dinero, borra algo, no se puede deshacer o pide una contraseña, ni corre un pedido así: te espera y se pausa. La IA marca esas preguntas con el encabezado «Personal», y qdd las reconoce también sin la marca.
 - **Menos ruido para la IA en cada mensaje** (FND-339). El aviso «Espera a la persona» trae solo lo nuevo para esa consola y cuenta lo que ya conoce; antes repetía los ⏳ viejos cada vez que entraba o salía un pedido.
 - **Una ficha se puede guardar y aprobar antes que su código** (FND-340), como pide el método. `qdd audit` sigue exigiendo que sus rutas existan al hacer commit.
 - **`qdd doctor` ya no deja un reporte en tu proyecto en cada corrida** (FND-338): lo guarda en la carpeta de QDD, los últimos 20.
