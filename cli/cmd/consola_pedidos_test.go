@@ -84,7 +84,7 @@ func TestConsolaPedirTool_NuncaEjecutaYDiceQueEsperaALaPersona_CCC_C17(t *testin
 	t.Chdir(root)
 	root, _ = os.Getwd()
 	req := mcp.CallToolRequest{}
-	req.Params.Arguments = map[string]any{"comando": "echo hola > marca.txt", "motivo": "Probar"}
+	req.Params.Arguments = map[string]any{"comando": "echo hola > marca.txt", "motivo": "Probar que escribe un archivo de marca"}
 	res, err := handleConsolaPedirTool(context.Background(), req)
 	if err != nil || res.IsError {
 		t.Fatalf("%v %+v", err, res)
@@ -149,16 +149,16 @@ func TestConsolaPedirTool_AceptaDespuesYAntes_FND080(t *testing.T) {
 	root, _ = os.Getwd()
 	consola.Pedir(root, "exit 0", "Merge #14", "", ahoraPrueba)
 	req := mcp.CallToolRequest{}
-	req.Params.Arguments = map[string]any{"comando": "exit 0; echo", "motivo": "Tag v2.6.1", "antes": "a"}
+	req.Params.Arguments = map[string]any{"comando": "exit 0; echo", "motivo": "Publicar la versión con el arreglo (v2.6.1)", "antes": "a"}
 	res, err := handleConsolaPedirTool(context.Background(), req)
 	if err != nil || res.IsError {
 		t.Fatalf("%v %+v", err, res)
 	}
 	cola := consola.Pedidos(root)
-	if len(cola) != 2 || cola[0].Motivo != "Tag v2.6.1" {
+	if len(cola) != 2 || cola[0].Motivo != "Publicar la versión con el arreglo (v2.6.1)" {
 		t.Fatalf("lo que va antes queda primero en la cola: %+v", cola)
 	}
-	req.Params.Arguments = map[string]any{"comando": "ls", "motivo": "m", "despues": "a, z"}
+	req.Params.Arguments = map[string]any{"comando": "ls", "motivo": "Listar los archivos del proyecto", "despues": "a, z"}
 	if res, _ := handleConsolaPedirTool(context.Background(), req); !res.IsError {
 		t.Fatal("una referencia que no está se rechaza")
 	}
@@ -289,5 +289,22 @@ func TestConsolaPedidos_SalidaDeUnPedidoPorSuTecla_MEJ054(t *testing.T) {
 	}
 	if codigo := salidaDePedido(root, "z", &salida, &errores); codigo != 1 {
 		t.Fatalf("una referencia que no está es un error: %d", codigo)
+	}
+}
+
+// Aprobaciones entendibles por sí solas: la tool no deja en el panel un motivo hecho solo de códigos.
+func TestConsolaPedirTool_UnMotivoSoloDeCodigosSeRechaza(t *testing.T) {
+	t.Setenv("QDD_HOME", t.TempDir())
+	root := t.TempDir()
+	t.Chdir(root)
+	root, _ = os.Getwd()
+	req := mcp.CallToolRequest{}
+	req.Params.Arguments = map[string]any{"comando": "gh pr merge 253", "motivo": "rc.69 (FND-202) #253 → tag → npm"}
+	res, err := handleConsolaPedirTool(context.Background(), req)
+	if err != nil || !res.IsError || !strings.Contains(res.Content[0].(mcp.TextContent).Text, "qué hace ni para qué") {
+		t.Fatalf("%v %+v", err, res)
+	}
+	if cola := consola.Pedidos(root); len(cola) != 0 {
+		t.Fatalf("quedó en la cola: %+v", cola)
 	}
 }

@@ -56,6 +56,9 @@ func handleConsolaPedirTool(ctx context.Context, request mcp.CallToolRequest) (*
 	if strings.TrimSpace(stringArg(request, "comando")) == "" || strings.TrimSpace(stringArg(request, "motivo")) == "" {
 		return mcp.NewToolResultError("faltan comando y motivo (o resuelto, para quitar uno que la persona resolvió en el chat)"), nil
 	}
+	if falta := consola.MotivoSinPalabras(strings.TrimSpace(stringArg(request, "motivo"))); falta != "" {
+		return mcp.NewToolResultError(falta), nil
+	}
 	if datos := stringArg(request, "preguntas"); datos != "" {
 		if _, err := preguntasDelPedido(root, strings.TrimSpace(stringArg(request, "carpeta")), stringArg(request, "comando"), []byte(datos)); err != nil {
 			return mcp.NewToolResultError(err.Error()), nil

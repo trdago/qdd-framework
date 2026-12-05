@@ -6,6 +6,12 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Changed
+- **Un pedido dice en palabras qué hace y para qué.** `qdd consola pedir` y la tool `qdd_consola_pedir` rechazan un motivo hecho solo de códigos («rc.69 (FND-202) #253 → tag → npm», «Mergear #367»): lo apruebas desde el panel o el teléfono sin el chat delante, así que el motivo trae primero el efecto en palabras simples y deja los códigos al final.
+
+### Fixed
+- **El panel no falla con Claude Code 2.1.337 si no puede leer `QDD_BIN`.** La versión nueva rechaza esa lectura en algunos casos, y el panel se quedaba sin el binario de qdd para esa lectura; ahora sigue con la ruta del binario (FND-350).
+
 ## [2.11.0-rc.2] - 2026-11-30
 
 ### Added

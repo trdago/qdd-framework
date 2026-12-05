@@ -135,6 +135,7 @@ objetivo_tecnologico:
         - "Quien lo pide de nuevo (FND-300): pedir otra vez un pedido abierto, ya sea el mismo comando o el mismo efecto, deja como Pidio a la sesión que lo pide ahora. A ella le llegan el \U0001F511 del baúl y el aviso si se retira. Si se pide sin sesión, se queda la que había."
         - 'Reemplazar un pedido (FND-301, MEJ-072): qdd consola pedir --reemplaza <tecla> (reemplaza en qdd_consola_pedir) declara que el nuevo toma el lugar de uno que falló o sigue pendiente: hereda su tecla y lo que esperaba, y lo que lo esperaba pasa a esperar al nuevo; lo armado sigue armado. No se reemplaza uno armado o en curso. antes=<tecla> acepta un pedido armado: sigue armado y espera también al nuevo.'
         - 'Preguntas antes de integrar (RFC 0028, fase 2, ficha comprension): un pedido que integra un PR con preguntas preparadas trae «comprension» (el relato y el paso, sin la correcta) y, mientras no queden entendidas, no tiene tecla, tiene bloqueo y aceptar lo rechaza; goal salta un pedido con bloqueo. El panel dibuja el relato con «Leído» y cada pregunta con un botón por alternativa, sin teclas, y responde con qdd consola comprension.'
+        - 'Aprobaciones entendibles por sí solas (elegida con la opción recomendada, 2026-11-26; hecha 2026-12-05): qdd consola pedir y qdd_consola_pedir rechazan un motivo con menos de tres palabras simples (tres letras o más, sin números y fuera de una jerga corta: rc, npm, tag, merge, pr…), porque la persona lo aprueba desde el panel o el teléfono sin el chat. Se revisa donde la IA lo escribe: los motivos que arma qdd mismo (mejoras, flujos, reportes, fichas) no pasan por ahí. Las fichas ya llevan su problema en prosa y las preguntas ⏳ siguen la regla del blueprint, así que no se tocaron.'
     invariantes:
         - 'Lo que qdd le entrega al panel nunca trae una lista ni un mapa null (FND-189, MEJ-045, MEJ-050): las salidas JSON que lee el panel pasan por listas.Marshal, y una prueba de contrato (listas.Nulas) las revisa en un proyecto vacío y en uno con datos. Un elemento null dentro de una lista sí se conserva, porque dice «esta fila no tiene» (los segmentos de una línea del dibujo).'
         - 'Pedir a propósito (qdd consola pedir, qdd_consola_pedir) el mismo comando que falló lo deja pendiente otra vez, sin su resultado ni su «s  Sí» y con su id, su tecla, su marca de persona y lo que espera por él (FND-317). Un ciclo automático que vuelve a pedir lo suyo no lo reactiva: con el modo goal repetiría el fallo sin fin.'
@@ -209,5 +210,5 @@ fuentes:
     - cli/pkg/estado/actividad.go
     - rfcs/0013-consola-remota.md
     - rfcs/0016-panel-en-go-evaluacion.md
-ultima_revision: "2026-11-29"
-revisado_en_commit: 9b874ed31662
+ultima_revision: "2026-12-05"
+revisado_en_commit: a55d04ae1bc0
