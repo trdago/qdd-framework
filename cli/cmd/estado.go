@@ -46,7 +46,7 @@ var estadoCmd = &cobra.Command{
   qdd estado [--json]                imprime la tabla (markdown o mensajería, según la ficha; --json para un panel)
   qdd estado init                    crea el archivo con las etapas de la ficha
   qdd estado nueva "<nombre>" [--objetivo …] [--depende-de …]  crea una tarea; qdd le da el id y lo imprime
-  qdd estado set <tarea> <etapa> <ok|espera|falla|na|sin-empezar> [--evidencia …] [--bloqueo … --de-quien …] [--verifica tipo:arg] [--falla …]
+  qdd estado set <tarea> <etapa> <ok|espera|falla|na|sin-empezar> [--evidencia …] [--bloqueo … --de-quien … [--pide decidir|verificar|hacer]] [--verifica tipo:arg] [--falla …]
   qdd estado verificar [--si-toca]   revisa los ⏳ que se responden solos y pasa a ✅ los cumplidos
   qdd estado cerrar <tarea> --motivo "…" [--descartado]
   qdd estado activa <tarea> [--fin]  la tarea en curso: el panel la muestra «● running» (blueprint estado-por-tareas)
@@ -124,6 +124,7 @@ func init() {
 	f.StringVar(&estadoCambio.Evidencia, "evidencia", "", "evidencia del ✅: commit, versión, n/n pruebas, id de corrida o lo que confirmó la persona")
 	f.StringVar(&estadoCambio.Bloqueo, "bloqueo", "", "qué espera el ⏳")
 	f.StringVar(&estadoCambio.DeQuien, "de-quien", "", "de quién lo espera el ⏳")
+	f.StringVar(&estadoCambio.Pide, "pide", "", "un ⏳ que le pregunta algo a la persona: decidir | verificar | hacer")
 	f.StringVar(&estadoCambio.Falla, "falla", "", "la falla del ❌, nombrada")
 	f.StringVar(&estadoCambio.RequiereAprobacion, "requiere-aprobacion", "", "quién debe aprobar antes de pasar a ✅")
 	f.BoolVar(&estadoAprobado, "aprobado", false, "pide la aprobación a la persona: deja un pedido 🔑 con qdd estado aprobar (la IA nunca aprueba)")
@@ -251,6 +252,9 @@ func etapasDeLaOpcion(opcion string) []string {
 func runEstadoSet(cmd *cobra.Command, args []string) {
 	c := estadoCambio
 	c.Frente, c.Etapa, c.Estado = args[0], args[1], args[2]
+	if falta := estado.FaltaPide(c); falta != "" {
+		salirCon("%s", falta)
+	}
 	if err := estado.Set(estadoRaiz(), c, time.Now()); err != nil {
 		salirCon("%v", err)
 	}

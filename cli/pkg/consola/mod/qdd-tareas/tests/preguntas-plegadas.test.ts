@@ -2,10 +2,11 @@ import { expect, mock, test } from 'claude-code/testing'
 
 // Pedido de la persona (2026-11-08): «deberían quedar en secciones distintas; un botón en la sección Para ti que puedo
 // expandir si quiero y si no solo veo el número con un símbolo de pregunta, pero lo que estamos trabajando siempre
-// primero». Los pedidos y las fichas (acciones) van primero en «▶ Para ti»; después «? N» con los ⏳. Lo abierto en la
+// primero». Los pedidos y las fichas (acciones) van primero en «▶ Para ti»; después «◆ Decidir · N» con los ⏳. Lo abierto en la
 // terminal va arriba, a la vista (MEJ-057, la persona eligió «Arriba con botones», 2026-11-15).
-// 2026-11-25 la persona dijo «no veo nada que me estés preguntando» con 30 ⏳ plegados: ahora llegan desplegados y «? N»
+// 2026-11-25 la persona dijo «no veo nada que me estés preguntando» con 30 ⏳ plegados: ahora llegan desplegados y «◆ Decidir · N»
 // los pliega si ella quiere (el modo goal eligió la opción recomendada «Desplegadas, sin tope», 2026-11-26).
+// Desde «Para ti» por verbo (2026-12-05) el «? N» de antes es cada sección («◆ Decidir · N», «✓ Por verificar · N»…).
 
 const PANEL = {
   plugin: 'qdd-tareas',
@@ -48,34 +49,34 @@ async function claves(ui) {
   return (await ui.findAll({ type: 'Button' })).map((b) => b.props.key ?? b.key)
 }
 
-test('las acciones primero; los ⏳ se ven desplegados bajo «? N», después de las acciones, y lo de la terminal va arriba', async ($, on) => {
+test('las acciones primero; los ⏳ se ven desplegados bajo «◆ Decidir · N», después de las acciones, y lo de la terminal va arriba', async ($, on) => {
   const ui = await montado($, on, [PEDIDO, FICHA, ESPERA, DIALOGO])
-  const boton = await ui.find({ key: 'preguntas-ver' })
-  expect(boton.props.label).toContain('? 1')
+  const boton = await ui.find({ key: 'esperas-decidir' })
+  expect(boton.props.label).toContain('◆ Decidir · 1')
   expect(boton.props.label).toContain('▾')
   expect(await ui.find({ key: 'espera-0' })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /#15 ¿Cuál prefieres\?/ })).toBeDefined()
-  const orden = (await claves(ui)).filter((k) => ['b-' + PEDIDO.id, 'b-' + FICHA.id, 'preguntas-ver'].includes(k))
-  expect(orden).toEqual(['b-' + PEDIDO.id, 'b-' + FICHA.id, 'preguntas-ver'])
+  const orden = (await claves(ui)).filter((k) => ['b-' + PEDIDO.id, 'b-' + FICHA.id, 'esperas-decidir'].includes(k))
+  expect(orden).toEqual(['b-' + PEDIDO.id, 'b-' + FICHA.id, 'esperas-decidir'])
 })
 
-test('al tocar «? N» se pliegan; otro toque las despliega, con su número y sus botones', async ($, on) => {
+test('al tocar «◆ Decidir · N» se pliegan; otro toque las despliega, con su número y sus botones', async ($, on) => {
   const ui = await montado($, on, [PEDIDO, ESPERA, DIALOGO])
-  await ui.press({ key: 'preguntas-ver' })
+  await ui.press({ key: 'esperas-decidir' })
   expect(await ui.find({ key: 'espera-0' })).toBeUndefined()
-  await ui.press({ key: 'preguntas-ver' })
+  await ui.press({ key: 'esperas-decidir' })
   expect(await ui.find({ key: 'espera-0' })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /#15 ¿Cuál prefieres\?/ })).toBeDefined()
 })
 
-test('solo preguntas: «Para ti» muestra solo el «? N»', async ($, on) => {
+test('solo preguntas: «Para ti» muestra solo el «◆ Decidir · N»', async ($, on) => {
   const ui = await montado($, on, [ESPERA])
-  expect((await ui.find({ key: 'preguntas-ver' })).props.label).toContain('? 1')
+  expect((await ui.find({ key: 'esperas-decidir' })).props.label).toContain('◆ Decidir · 1')
   expect(await ui.find({ key: 'b-' + PEDIDO.id })).toBeUndefined()
 })
 
-test('sin preguntas no hay botón «? N»', async ($, on) => {
+test('sin preguntas no hay botón «◆ Decidir · N»', async ($, on) => {
   const ui = await montado($, on, [PEDIDO], [])
   expect(await ui.find({ key: 'b-' + PEDIDO.id })).toBeDefined()
-  expect(await ui.find({ key: 'preguntas-ver' })).toBeUndefined()
+  expect(await ui.find({ key: 'esperas-decidir' })).toBeUndefined()
 })

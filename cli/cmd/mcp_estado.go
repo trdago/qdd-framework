@@ -26,18 +26,19 @@ func registerEstadoTool(s *server.MCPServer) {
 		mcp.WithString("accion", mcp.Description("ver|nueva|set|cerrar|check|activar|pulso|terminar|objetivo|tarea|ciclo")),
 		mcp.WithString("fuente", mcp.Description("agente|subagente|comando")),
 		mcp.WithString("frente", mcp.Description("Id.")),
-		mcp.WithString("nombre", mcp.Description("Al crearla.")),
+		mcp.WithString("nombre"),
 		mcp.WithString("etapa", mcp.Description("Columna (ciclo: todas, con coma).")),
 		mcp.WithString("estado", mcp.Description("ok|espera|falla|na")),
 		mcp.WithString("evidencia"),
 		mcp.WithString("bloqueo"),
 		mcp.WithString("de_quien"),
+		mcp.WithString("pide", mcp.Description("decidir|verificar|hacer")),
 		mcp.WithString("verifica"),
 		mcp.WithString("falla"),
 		mcp.WithString("requiere_aprobacion", mcp.Description("Quién aprueba el ✅.")),
 		mcp.WithBoolean("aprobado", mcp.Description("La pide a la persona; nunca tú.")),
-		mcp.WithString("motivo", mcp.Description("Del cierre.")),
-		mcp.WithBoolean("descartado", mcp.Description("En vez de cerrar.")),
+		mcp.WithString("motivo"),
+		mcp.WithBoolean("descartado"),
 		mcp.WithString("respuesta"),
 		mcp.WithString("objetivo", mcp.Description("Id.")),
 		mcp.WithString("criterio"),
@@ -61,6 +62,9 @@ func handleEstadoTool(ctx context.Context, request mcp.CallToolRequest) (*mcp.Ca
 		return resultadoEscritura(err, "tarea creada: "+id)
 	}
 	if accion == "set" {
+		if falta := estado.FaltaPide(cambioDesde(request)); falta != "" {
+			return mcp.NewToolResultError(falta), nil
+		}
 		return resultadoSet(root, cambioDesde(request), boolArg(request, "aprobado"), now)
 	}
 	if accion == "cerrar" {
@@ -124,6 +128,7 @@ func cambioDesde(request mcp.CallToolRequest) estado.Cambio {
 		Evidencia:          stringArg(request, "evidencia"),
 		Bloqueo:            stringArg(request, "bloqueo"),
 		DeQuien:            stringArg(request, "de_quien"),
+		Pide:               stringArg(request, "pide"),
 		Verifica:           stringArg(request, "verifica"),
 		Falla:              stringArg(request, "falla"),
 		RequiereAprobacion: stringArg(request, "requiere_aprobacion"),

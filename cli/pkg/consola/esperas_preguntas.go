@@ -48,6 +48,9 @@ const (
 	EsperaHecho     = "hecho"
 	EsperaTodaviaNo = "todavia_no"
 	EsperaYaNoVa    = "ya_no_va"
+	// Las de un ⏳ que pide verificar o hacer («Para ti» por verbo, 2026-11-26): pasan a la IA con lo que falló.
+	EsperaNoFunciona = "no_funciona"
+	EsperaNoPuedo    = "no_puedo"
 
 	// deQuienVerifica: un ⏳ respondido pasa a la IA, que lo verifica y lo refleja.
 	deQuienVerifica = "la IA"
@@ -55,10 +58,24 @@ const (
 	maxLineaEspera = 160
 )
 
-var opcionesEspera = []OpcionPregunta{
-	{Valor: EsperaHecho, Etiqueta: "Ya lo hice", Descripcion: "La IA lo verifica"},
-	{Valor: EsperaTodaviaNo, Etiqueta: "Todavía no", Descripcion: "Vuelve a preguntarse mañana"},
-	{Valor: EsperaYaNoVa, Etiqueta: "Ya no va", Descripcion: "La etapa queda en —"},
+var (
+	opcionTodaviaNo = OpcionPregunta{Valor: EsperaTodaviaNo, Etiqueta: "Todavía no", Descripcion: "Vuelve a preguntarse mañana"}
+	opcionYaNoVa    = OpcionPregunta{Valor: EsperaYaNoVa, Etiqueta: "Ya no va", Descripcion: "La etapa queda en —"}
+	opcionesEspera  = []OpcionPregunta{{Valor: EsperaHecho, Etiqueta: "Ya lo hice", Descripcion: "La IA lo verifica"}, opcionTodaviaNo, opcionYaNoVa}
+	// opcionesQuePide son los botones de cada verbo; uno sin pide (un ⏳ anterior) sigue con opcionesEspera.
+	opcionesQuePide = map[string][]OpcionPregunta{
+		estado.PideVerificar: {{Valor: EsperaHecho, Etiqueta: "Funciona", Descripcion: "La IA lo da por probado"}, {Valor: EsperaNoFunciona, Etiqueta: "No funciona", Descripcion: "La IA lo revisa"}, opcionTodaviaNo},
+		estado.PideHacer:     {{Valor: EsperaHecho, Etiqueta: "Listo", Descripcion: "La IA lo verifica"}, {Valor: EsperaNoPuedo, Etiqueta: "No puedo", Descripcion: "La IA busca otro camino"}, opcionTodaviaNo},
+		estado.PideDecidir:   {opcionTodaviaNo, opcionYaNoVa},
+	}
+)
+
+// opcionesDe son los botones de un ⏳ según lo que pide. «Otra» (respuesta libre) va siempre.
+func opcionesDe(pide string) []OpcionPregunta {
+	if o, ok := opcionesQuePide[pide]; ok {
+		return o
+	}
+	return opcionesEspera
 }
 
 var (
@@ -138,7 +155,7 @@ func esperasDeLaPersona(root string, now time.Time) []Pregunta {
 			if cubiertaPorPedido(bloqueo, abiertas) || sinPedidoQueLaCubra(f.ID, bloqueo, abiertas, hechas, retiradas) {
 				continue
 			}
-			out = append(out, preguntaDeEspera(f, etapa, bloqueo, now))
+			out = append(out, preguntaDeEspera(f, etapa, bloqueo, c.Pide, now))
 		}
 	}
 	return out
@@ -218,16 +235,16 @@ func esperasQueNombran(root string, now time.Time, teclas map[string]map[string]
 	return out
 }
 
-func preguntaDeEspera(f estado.Frente, etapa, bloqueo string, now time.Time) Pregunta {
+func preguntaDeEspera(f estado.Frente, etapa, bloqueo, pide string, now time.Time) Pregunta {
 	suma := sha256.Sum256([]byte(f.ID + "\x00" + etapa + "\x00" + bloqueo))
 	donde := f.Nombre + " · " + etapa
 	pregunta := preguntaDelBloqueo(bloqueo)
 	return Pregunta{
 		ID: prefijoEspera + hex.EncodeToString(suma[:6]), Origen: OrigenEstado, Estado: PreguntaPendiente,
 		Etiqueta:  recortar("⏳ "+donde+": "+pregunta, MaxMotivo),
-		Preguntas: []ItemPregunta{{ID: "q1", Encabezado: donde, Texto: pregunta, Otra: true, Opciones: opcionesEspera}},
-		SinSesion: true,
-		Creada:    now.UTC(), Vista: now.UTC(),
+		Preguntas: []ItemPregunta{{ID: "q1", Encabezado: donde, Texto: pregunta, Otra: true, Opciones: opcionesDe(pide)}},
+		SinSesion: true, Pide: pide,
+		Creada: now.UTC(), Vista: now.UTC(),
 		// El turno no depende del texto: reescribir la pregunta no la manda al final (RFC 0019).
 		claveTurno: prefijoEspera + f.ID + ":" + etapa, tareaTurno: f.ID,
 		etapa: etapa, bloqueo: bloqueo,
@@ -343,7 +360,18 @@ func aplicarAlEstado(root string, p Pregunta, now time.Time) (string, error) {
 		c.Evidencia = "La persona dice que ya no va (" + cuando + "). Era: " + p.bloqueo
 		return "la etapa queda en — (ya no va)", estado.Set(root, c, now)
 	}
+	if valor == EsperaNoFunciona {
+		c.Bloqueo = "Revisar: la persona lo probó y dice que no funciona (" + cuando + "). Era: " + p.bloqueo
+		return "el ⏳ pasa a la IA: no funciona", estado.Set(root, c, now)
+	}
+	if valor == EsperaNoPuedo {
+		c.Bloqueo = "Buscar otro camino: la persona dice que no puede hacerlo (" + cuando + "). Era: " + p.bloqueo
+		return "el ⏳ pasa a la IA: no puedes hacerlo", estado.Set(root, c, now)
+	}
 	c.Bloqueo = "Verificar: la persona dice que ya lo hizo (" + cuando + "). Era: " + p.bloqueo
+	if p.Pide == estado.PideVerificar {
+		c.Bloqueo = "Verificar: la persona lo probó y dice que funciona (" + cuando + "). Era: " + p.bloqueo
+	}
 	return "el ⏳ pasa a la IA para que lo verifique", estado.Set(root, c, now)
 }
 
@@ -373,6 +401,9 @@ type EsperaDelPanel struct {
 	Atender  string `json:"atender"`
 	Donde    string `json:"donde"`
 	Texto    string `json:"texto"`
+	// Pide y Opciones: la sección de «Para ti» y sus botones («Para ti» por verbo, 2026-11-26).
+	Pide     string           `json:"pide,omitempty"`
+	Opciones []OpcionPregunta `json:"opciones,omitempty"`
 }
 
 // EsperasDelPanel son lo que el teléfono pregunta y todavía no se respondió, en el orden de la tabla. Una nota no
@@ -389,12 +420,13 @@ func EsperasDelPanel(root string, now time.Time) []EsperaDelPanel {
 	}
 	for _, f := range e.Abiertos() {
 		for i, etapa := range e.EtapasDe(f) {
-			p := preguntaDeEspera(f, etapa, strings.TrimSpace(f.Celdas[etapa].Bloqueo), now)
+			c := f.Celdas[etapa]
+			p := preguntaDeEspera(f, etapa, strings.TrimSpace(c.Bloqueo), c.Pide, now)
 			if !pendientes[p.ID] {
 				continue
 			}
 			q := p.Preguntas[0]
-			out = append(out, EsperaDelPanel{Pregunta: prefijoPregunta + p.ID, Atender: prefijoAtender + f.ID + ":" + strconv.Itoa(i), Donde: q.Encabezado, Texto: q.Texto})
+			out = append(out, EsperaDelPanel{Pregunta: prefijoPregunta + p.ID, Atender: prefijoAtender + f.ID + ":" + strconv.Itoa(i), Donde: q.Encabezado, Texto: q.Texto, Pide: c.Pide, Opciones: q.Opciones})
 		}
 	}
 	return out
@@ -424,6 +456,12 @@ func mensajeEspera(p Pregunta) string {
 		return ""
 	}
 	que := "Quedó en el estado como un ⏳ tuyo: verifícalo y refléjalo (qdd_estado set)."
+	if valor == EsperaNoFunciona {
+		que = "Quedó en el estado como un ⏳ tuyo: revisa qué falla, pregúntale qué vio si hace falta, y refléjalo (qdd_estado set)."
+	}
+	if valor == EsperaNoPuedo {
+		que = "Quedó en el estado como un ⏳ tuyo: averigua qué se lo impide y busca otro camino (qdd_estado set)."
+	}
 	if valor == EsperaYaNoVa {
 		que = "La etapa quedó en — en el estado. Si algo dependía de eso, ajústalo."
 	}

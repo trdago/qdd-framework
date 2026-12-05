@@ -140,6 +140,7 @@ type Pregunta struct {
 	SinSesion    bool                     `json:"sin_sesion,omitempty"`   // un ⏳: se responde aunque no haya una sesión abierta
 	ResponderEn  string                   `json:"responder_en,omitempty"` // ResponderEnPC: solo la terminal la responde (MEJ-094)
 	Aplicado     string                   `json:"aplicado,omitempty"`     // qué quedó en el estado al responder un ⏳
+	Pide         string                   `json:"pide,omitempty"`         // lo que pide un ⏳ (estado/pide.go)
 	Creada       time.Time                `json:"creada"`
 	Vista        time.Time                `json:"vista"` // la última vez que su sesión la esperó
 	claveTurno   string                   // lo que identifica su turno (RFC 0019), solo de un ⏳ vivo
@@ -757,7 +758,7 @@ func accionesDePreguntas(root string, now time.Time) []Accion {
 		a := Accion{
 			ID: prefijoPregunta + p.ID, Tipo: TipoPregunta, Etiqueta: p.Etiqueta, Detalle: p.Preguntas[0].Texto,
 			Estado: p.Estado, Sesion: p.Sesion, Origen: p.Origen, RespondidaEn: p.RespondidaEn,
-			Preguntas: p.Preguntas, Permiso: p.Permiso, Confirmar: true, Resultado: p.Motivo, SinSesion: p.SinSesion, ResponderEn: p.ResponderEn,
+			Preguntas: p.Preguntas, Permiso: p.Permiso, Confirmar: true, Resultado: p.Motivo, SinSesion: p.SinSesion, ResponderEn: p.ResponderEn, Pide: p.Pide,
 			claveTurno: p.claveTurno, tareaTurno: p.tareaTurno,
 		}
 		if p.Permiso != nil {
