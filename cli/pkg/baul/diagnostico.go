@@ -38,7 +38,7 @@ func Diagnosticar(root string, ahora time.Time) []Diagnostico {
 		ds = append(ds, diagnosticarRegistro(), diagnosticarVigentes(indice, ahora), diagnosticarUso(indice, ahora))
 	}
 	for _, e := range EnvsConValores(root) {
-		ds = append(ds, Diagnostico{Nombre: ItemEnv, OK: true, Detalle: fmt.Sprintf("%s: %s · pásalos al baúl (qdd baul guardar) y bórralos del archivo", e.Archivo, strings.Join(e.Claves, ", "))})
+		ds = append(ds, Diagnostico{Nombre: ItemEnv, OK: true, Detalle: fmt.Sprintf("%s: %s · pásalos al baúl con qdd baul importar en tu terminal", e.Archivo, strings.Join(e.Claves, ", "))})
 	}
 	return ds
 }

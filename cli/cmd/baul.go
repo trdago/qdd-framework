@@ -448,6 +448,67 @@ func init() {
 	baulCmd.Flags().BoolVar(&baulJSON, "json", false, "la lista para el panel, en JSON")
 	baulUsarCmd.Flags().StringVar(&baulPara, "para", "", "el fin: para qué se usa (el permiso es por fin)")
 	_ = baulUsarCmd.MarkFlagRequired("para")
-	baulCmd.AddCommand(baulGuardarCmd, baulQuitarCmd, baulRenombrarCmd, baulEditarCmd, baulVerificarCmd, baulUsarCmd, baulPermitirCmd, baulRegistroCmd)
+	baulImportarCmd.Flags().StringVar(&baulEn, "en", baul.EnLlavero, "llavero o 1password")
+	baulCmd.AddCommand(baulImportarCmd, baulGuardarCmd, baulQuitarCmd, baulRenombrarCmd, baulEditarCmd, baulVerificarCmd, baulUsarCmd, baulPermitirCmd, baulRegistroCmd)
 	rootCmd.AddCommand(baulCmd)
+}
+
+var baulImportarCmd = &cobra.Command{
+	Use:   "importar [archivo.env…]",
+	Short: "Pasa los secretos de los .env del proyecto al baúl, cada uno con su dirección (muestra el plan; escribe solo con tu sí en tu terminal)",
+	Run: func(cmd *cobra.Command, args []string) {
+		cwd, _ := os.Getwd()
+		root := estado.ProyectoDe(cwd)
+		if root == "" {
+			root = cwd
+		}
+		var preguntar func(string) bool
+		if term.IsTerminal(int(os.Stdin.Fd())) {
+			preguntar = preguntarEnTerminal
+		}
+		if err := importarEnBaul(os.Stdout, root, args, baulEn, preguntar); err != nil {
+			salirCon("%v", err)
+		}
+	},
+}
+
+// importarEnBaul muestra el plan y, con el sí de la persona en su terminal, guarda los nuevos. Sin terminal
+// (preguntar nil) solo muestra el plan: el valor va del archivo al baúl sin pasar por nadie.
+func importarEnBaul(w io.Writer, root string, archivos []string, donde string, preguntar func(string) bool) error {
+	plan, err := baul.PlanDeImportar(root, archivos)
+	if err != nil {
+		return err
+	}
+	nuevos := mostrarPlanDeImportar(w, plan)
+	if nuevos == 0 {
+		fmt.Fprintln(w, "[✓] Nada nuevo que pasar al baúl.")
+		return nil
+	}
+	if preguntar == nil {
+		fmt.Fprintln(w, "[i] Para pasarlos, corre «qdd baul importar» en tu terminal: los valores van del archivo al baúl sin pasar por el chat.")
+		return nil
+	}
+	if !preguntar(fmt.Sprintf("¿Pasar %d al %s? El .env queda igual", nuevos, donde)) {
+		fmt.Fprintln(w, "[i] No se pasó nada.")
+		return nil
+	}
+	n, err := baul.Importar(root, plan, donde, time.Now())
+	fmt.Fprintf(w, "[✓] %d quedaron en el %s. El .env quedó igual: cuando la app los tome del baúl (qdd baul usar), puedes vaciarlo. Verifica cada uno con qdd baul verificar <nombre>.\n", n, donde)
+	return err
+}
+
+// mostrarPlanDeImportar escribe el plan, sin valores, y devuelve cuántos son nuevos.
+func mostrarPlanDeImportar(w io.Writer, plan []baul.Importe) int {
+	tw := tabwriter.NewWriter(w, 0, 2, 2, ' ', 0)
+	fmt.Fprintln(tw, "ARCHIVO\tVARIABLE\tNOMBRE\tDIRECCIÓN\tQUÉ HACE")
+	nuevos := 0
+	for _, i := range plan {
+		if i.Estado == baul.ImporteNuevo {
+			nuevos++
+		}
+		que := strings.TrimSpace(i.Estado + " " + i.Motivo)
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n", i.Archivo, i.Variable, guion(i.Nombre), guion(i.Direccion), que)
+	}
+	tw.Flush()
+	return nuevos
 }
