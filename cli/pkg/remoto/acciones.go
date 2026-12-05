@@ -366,6 +366,10 @@ func (b *Bucle) ejecutar(ctx context.Context, s Solicitud) {
 		b.rechazarPedido(ctx, s, pedido)
 		return
 	}
+	if resto, ok := strings.CutPrefix(s.AccionID, prefijoComprender); ok {
+		b.comprender(ctx, s, resto)
+		return
+	}
 	accion, err := consola.BuscarAccion(consola.Panel(p.Ruta, b.ahora()).Acciones, s.AccionID)
 	if err != nil {
 		b.cerrar(ctx, s, EstadoRechazada, "el panel ya no ofrece esa acción")
