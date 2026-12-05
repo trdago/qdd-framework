@@ -36,7 +36,11 @@ var (
 	baulDescripcion string
 	baulAmbiente    string
 	baulVence       string
-	baulNuevo       bool
+	// Del contraste con estándares (2026-11-26).
+	baulCredencial string
+	baulEnlaces    []string
+	baulEtiquetas  []string
+	baulNuevo      bool
 	// Desde Config en el panel (pedido de la persona, 2026-11-09).
 	baulPortapapeles bool
 	baulSi           bool
@@ -93,7 +97,7 @@ func listarBaulJSON(w io.Writer) {
 	}
 	slices.Sort(tipos)
 	leer, _ := portapapeles().(interface{ Disponible() bool })
-	out, err := listas.Marshal(map[string]any{"tokens": indice, "tipos": tipos, "ambientes": baul.Ambientes, "sitios": baul.Sitios, "portapapeles": leer != nil && leer.Disponible()})
+	out, err := listas.Marshal(map[string]any{"tokens": indice, "tipos": tipos, "ambientes": baul.Ambientes, "credenciales": baul.Credenciales, "sitios": baul.Sitios, "portapapeles": leer != nil && leer.Disponible()})
 	if err != nil {
 		salirCon("%v", err)
 	}
@@ -144,7 +148,8 @@ var baulGuardarCmd = &cobra.Command{
 	Args:  cobra.ExactArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		e := baul.Entrada{Nombre: args[0], Tipo: baulTipo, Donde: baulEn, Variable: baulVariable, Direccion: baulDireccion,
-			Correo: baulCorreo, URL: baulURL, Cuenta: baulCuenta, Descripcion: baulDescripcion, Ambiente: baulAmbiente}
+			Correo: baulCorreo, URL: baulURL, Cuenta: baulCuenta, Descripcion: baulDescripcion, Ambiente: baulAmbiente,
+			Credencial: baulCredencial, Enlaces: baulEnlaces, Etiquetas: baulEtiquetas}
 		vence, err := baul.FechaDeclarada(baulVence)
 		if err != nil {
 			salirCon("%v", err)
@@ -315,7 +320,7 @@ func renombrarEnBaul(w io.Writer, viejo, nuevo string) error {
 
 var baulEditarCmd = &cobra.Command{
 	Use:   "editar <nombre>",
-	Short: "Cambia el correo, la cuenta, la descripción, el ambiente o la URL de un acceso, sin pedir su valor",
+	Short: "Cambia el correo, la cuenta, la descripción, el ambiente, la URL, la credencial, los enlaces o las etiquetas de un acceso, sin pedir su valor",
 	Args:  cobra.ExactArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		if err := editarEnBaul(os.Stdout, cmd, args[0]); err != nil {
@@ -332,12 +337,22 @@ func editarEnBaul(w io.Writer, cmd *cobra.Command, nombre string) error {
 		}
 		return v
 	}
-	c := baul.Cambios{Correo: dado("correo", &baulCorreo), URL: dado("url", &baulURL), Cuenta: dado("cuenta", &baulCuenta), Descripcion: dado("descripcion", &baulDescripcion), Ambiente: dado("ambiente", &baulAmbiente), Vence: dado("vence", &baulVence)}
+	c := baul.Cambios{Correo: dado("correo", &baulCorreo), URL: dado("url", &baulURL), Cuenta: dado("cuenta", &baulCuenta), Descripcion: dado("descripcion", &baulDescripcion), Ambiente: dado("ambiente", &baulAmbiente), Vence: dado("vence", &baulVence),
+		Credencial: dado("credencial", &baulCredencial), Enlaces: listaDada(cmd, "enlace", baulEnlaces), Etiquetas: listaDada(cmd, "etiqueta", baulEtiquetas)}
 	if err := baul.Editar(nombre, c, time.Now()); err != nil {
 		return err
 	}
 	fmt.Fprintf(w, "[✓] %s quedó al día.\n", nombre)
 	return nil
+}
+
+// listaDada: nil si el flag no se dio; si se dio, sus valores sin vacíos (--etiqueta "" borra la lista).
+func listaDada(cmd *cobra.Command, flag string, valores []string) *[]string {
+	if !cmd.Flags().Changed(flag) {
+		return nil
+	}
+	lista := slices.DeleteFunc(slices.Clone(valores), func(v string) bool { return strings.TrimSpace(v) == "" })
+	return &lista
 }
 
 var baulVerificarCmd = &cobra.Command{
@@ -442,6 +457,9 @@ func init() {
 		c.Flags().StringVar(&baulDescripcion, "descripcion", "", "para qué es, en una línea")
 		c.Flags().StringVar(&baulAmbiente, "ambiente", "", "dev, qa, prod o global")
 		c.Flags().StringVar(&baulVence, "vence", "", "AAAA-MM-DD: cuándo vence, si su API no lo dice (doctor avisa antes)")
+		c.Flags().StringVar(&baulCredencial, "credencial", "", "qué es: "+strings.Join(baul.Credenciales, ", "))
+		c.Flags().StringArrayVar(&baulEnlaces, "enlace", nil, "otra URL del acceso, como la de rotar el token (se repite, hasta 5)")
+		c.Flags().StringArrayVar(&baulEtiquetas, "etiqueta", nil, "una etiqueta, como equipo-a o env:prod (se repite, hasta 10; en editar, \"\" las borra)")
 	}
 	_ = baulGuardarCmd.MarkFlagRequired("tipo")
 	baulQuitarCmd.Flags().BoolVar(&baulSi, "si", false, "sin preguntar (el panel lo pasa tras «¿Seguro?»)")
