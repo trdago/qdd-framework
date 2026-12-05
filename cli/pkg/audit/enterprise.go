@@ -102,16 +102,20 @@ func addDomainIsolationViolation(path, importPath string, line int, violations *
 	})
 }
 
+// limiteComplejidad es el máximo de CERT-031: el límite clásico de McCabe. Con 5, cada guarda sumaba 1 y una función con
+// cinco cláusulas de guarda (el estilo de salidas tempranas que pide QDD) bloqueaba el gate (la persona eligió 10, 2026-12-04).
+const limiteComplejidad = 10
+
 func checkCyclomaticComplexity(path string, node *ast.File, fset *token.FileSet, violations *[]Violation) {
 	ast.Inspect(node, func(n ast.Node) bool {
 		if fn, ok := n.(*ast.FuncDecl); ok {
 			complexity := calculateComplexity(fn)
-			if complexity > 5 {
+			if complexity > limiteComplejidad {
 				pos := fset.Position(fn.Pos())
 				*violations = append(*violations, Violation{
 					Category:    "CLEAN-CODE",
 					RuleID:      "CERT-031-CYCLOMATIC-LIMIT",
-					Description: fmt.Sprintf("Enterprise-Grade: Complejidad ciclomática extrema detectada (%d > 5) en función %s. Refactorice dividiendo la lógica.", complexity, fn.Name.Name),
+					Description: fmt.Sprintf("Enterprise-Grade: Complejidad ciclomática extrema detectada (%d > %d) en función %s. Refactorice dividiendo la lógica.", complexity, limiteComplejidad, fn.Name.Name),
 					File:        path,
 					Line:        pos.Line,
 				})
