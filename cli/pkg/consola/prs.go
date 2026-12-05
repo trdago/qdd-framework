@@ -159,10 +159,12 @@ func sinAutomaticosQueNombra(cola []Pedido, motivo, comando string) []Pedido {
 }
 
 // cederUnPR quita el pedido opcional pendiente más viejo (un PR o una versión de qdd) para que entre uno de la IA; false
-// si no hay ninguno.
+// si no hay ninguno. Uno que es parte de una cadena (espera a otro u otro lo espera) no cede: la IA lo ordenó, y sacarlo
+// rompería la cadena sin avisar (FND-354).
 func cederUnPR(cola []Pedido) ([]Pedido, bool) {
+	esperado := esperados(cola)
 	for i, p := range cola {
-		if p.Opcional() && p.Estado == EstadoPendiente {
+		if p.Opcional() && p.Estado == EstadoPendiente && len(p.Despues) == 0 && !esperado[p.ID] {
 			return append(append([]Pedido{}, cola[:i]...), cola[i+1:]...), true
 		}
 	}
