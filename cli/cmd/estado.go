@@ -251,6 +251,7 @@ func etapasDeLaOpcion(opcion string) []string {
 func runEstadoSet(cmd *cobra.Command, args []string) {
 	c := estadoCambio
 	c.Frente, c.Etapa, c.Estado = args[0], args[1], args[2]
+	c.PideAprobacion = estadoAprobado
 	if err := estado.Set(estadoRaiz(), c, time.Now()); err != nil {
 		salirCon("%v", err)
 	}
@@ -258,10 +259,11 @@ func runEstadoSet(cmd *cobra.Command, args []string) {
 	if !estadoAprobado {
 		return
 	}
-	if err := pedirAprobacion(estadoRaiz(), c.Frente, c.Etapa, time.Now()); err != nil {
+	comando, err := pedirAprobacion(estadoRaiz(), c.Frente, c.Etapa, time.Now())
+	if err != nil {
 		salirCon("%v", err)
 	}
-	fmt.Printf("[i] La aprobación la da la persona: quedó en el panel «%s».\n", comandoAprobar(c.Frente, c.Etapa))
+	fmt.Printf("[i] La aprobación la da la persona: quedó en el panel «%s».\n", comando)
 }
 
 func runEstadoCerrar(cmd *cobra.Command, args []string) {

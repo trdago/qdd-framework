@@ -135,7 +135,7 @@ var quienHerramienta = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,39}$`)
 
 // Activar deja la tarea en curso: la declara el agente al empezar a trabajarla.
 func Activar(root, id, quien string, now time.Time) error {
-	if quien != "" && (!quienHerramienta.MatchString(quien) || secretoODatoPersonal.MatchString(quien)) {
+	if quien != "" && (!quienHerramienta.MatchString(quien) || pareceSecreto(quien) != "") {
 		return fmt.Errorf("--quien nombra la herramienta que la trabaja (p. ej. claude-code), no a una persona: la actividad no guarda datos personales")
 	}
 	soltar, err := bloquearActividad(root)

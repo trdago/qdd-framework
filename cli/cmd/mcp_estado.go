@@ -168,15 +168,17 @@ func resultadoEscritura(err error, ok string) (*mcp.CallToolResult, error) {
 // resultadoSet recuerda declarar la tarea en el momento en que se la ve avanzar sin declarar (MEJ-021). No la enciende:
 // un ✅ también puede ser el último de una tarea ya terminada, y el teléfono diría «Trabajando» sin nadie trabajando.
 func resultadoSet(root string, c estado.Cambio, aprobado bool, now time.Time) (*mcp.CallToolResult, error) {
+	c.PideAprobacion = aprobado
 	if err := estado.Set(root, c, now); err != nil {
 		return resultadoEscritura(err, "")
 	}
 	hecho := "celda actualizada en " + estado.Ruta + "."
 	if aprobado {
-		if err := pedirAprobacion(root, c.Frente, c.Etapa, now); err != nil {
+		comando, err := pedirAprobacion(root, c.Frente, c.Etapa, now)
+		if err != nil {
 			return resultadoEscritura(err, "")
 		}
-		hecho += " La aprobación no la das tú: quedó en el panel el pedido 🔑 de la persona «" + comandoAprobar(c.Frente, c.Etapa) + "»."
+		hecho += " La aprobación no la das tú: quedó en el panel el pedido 🔑 de la persona «" + comando + "»."
 	}
 	if estado.NormalizarEstado(c.Estado) != estado.Hecho {
 		return mcp.NewToolResultText(hecho), nil
