@@ -42,6 +42,26 @@ func TestPreparar_GuardaElBancoBarajadoEnLaCarpetaCentral(t *testing.T) {
 	}
 }
 
+// FND-353: Barajar armaba el banco nuevo solo con el PR y los puntos, así que el registro guardaba el relato vacío y el
+// panel mostraba los títulos sin texto (#374 a #384).
+// contrato: comprension#45b60480
+func TestPreparar_GuardaElRelatoQueSeLeeAntesDeLasPreguntas(t *testing.T) {
+	raiz := t.TempDir()
+	if _, err := preparar(t, raiz, bancoDePrueba(), novedadDePrueba()); err != nil {
+		t.Fatal(err)
+	}
+	r, err := Cargar(raiz, "proyecto-a", 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Banco.Relato != relatoDePrueba() {
+		t.Fatalf("el registro guardó el relato %+v, se esperaba %+v", r.Banco.Relato, relatoDePrueba())
+	}
+	if v := r.Vista(); v.Relato.Que == "" || v.Relato.C4.Diagrama == "" {
+		t.Fatalf("la vista del panel no trae el relato: %+v", v.Relato)
+	}
+}
+
 // contrato: comprension#ccd6e80b
 func TestPreparar_UnPRSinNadaNuevoNoGuardaPreguntas(t *testing.T) {
 	raiz := t.TempDir()
