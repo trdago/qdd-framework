@@ -1,7 +1,7 @@
 # RFC 0026: `qdd remove`, quitar QDD de la máquina
 
-**Estado:** propuesto (2026-11-26). El modo goal eligió el alcance (la opción recomendada); falta que la persona lo
-confirme. El código va después de la 2.10.0: hoy hay congelamiento y solo entran arreglos.
+**Estado:** aceptado. El modo goal eligió el alcance con la opción recomendada (2026-11-26); se puede revertir. Fase 1
+hecha el 2026-12-05: `qdd remove --plan` y el grupo de doctor «Lo que QDD dejó en esta máquina» (ficha `quitar-qdd`).
 
 **Origen:** MEJ-031. La persona lo propuso el 2026-11-06 desde QDD Móvil: «quizás deberíamos tener un qdd remove que
 ayude de forma determinista a limpiar el ambiente».

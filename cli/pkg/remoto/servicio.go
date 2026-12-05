@@ -285,6 +285,20 @@ func (s Servicio) esDeEsteHome(contenido string) bool {
 	return strings.Contains(contenido, comillasSystemd("QDD_HOME="+s.QDDHome))
 }
 
+// InstaladoDeEsteHome dice dónde está el servicio instalado, si está y es de este QDD_HOME (FND-136). Lo usa el plan de
+// qdd remove (RFC 0026): un servicio de otro QDD_HOME no se cuenta ni se toca.
+func (s Servicio) InstaladoDeEsteHome() (string, bool) {
+	archivo, err := s.Archivo()
+	if err != nil {
+		return "", false
+	}
+	b, err := os.ReadFile(archivo)
+	if err != nil || !s.esDeEsteHome(string(b)) {
+		return "", false
+	}
+	return archivo, true
+}
+
 // Ejecutor corre un comando del sistema (en pruebas, uno que solo anota).
 type Ejecutor func(nombre string, args ...string) error
 
