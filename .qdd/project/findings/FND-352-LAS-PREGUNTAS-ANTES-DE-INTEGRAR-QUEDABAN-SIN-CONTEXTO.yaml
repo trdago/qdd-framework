@@ -1,0 +1,9 @@
+id: "FND-352"
+title: "Las preguntas antes de integrar quedaban sin contexto: «queda muy críptico»"
+description: "2026-12-05: la persona leyó las preguntas del #377 en «Para ti» y dijo que no se entendían; respondidas en el chat, falló las tres principales. Después de «✓ Leído» el panel mostraba solo la pregunta y sus alternativas: el relato desaparecía y nada explicaba los términos (ambiente, etiqueta, credencial) ni por qué importaba el cambio."
+impact: "La puerta de comprensión medía si la persona adivinaba detalles, no si entendía lo construido. Las nueve preguntas de la cadena #374 → #382 tienen el mismo problema."
+action_taken: "Cada pregunta trae una explicación en palabras simples que la IA escribe al prepararla; qdd comprension preparar la exige y rechaza la que nombra la correcta. En el panel, el botón «? Explícame» la abre junto al relato sin responder nada. Invariante nueva en la ficha comprension (c37ae267)."
+test_result: "revisar_test: falta de explicación y explicación que nombra la correcta se rechazan; responder_test: la vista trae la explicación; comprension.test.ts: «Explícame» abre la explicación y el relato sin llamar a qdd, y con preguntas viejas igual muestra el relato. Las dos pruebas del panel fallaron antes del arreglo."
+status: resolved
+detectado_por: persona
+date: "2026-12-05"

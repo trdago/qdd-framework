@@ -27,6 +27,7 @@ objetivo_tecnologico:
         - '«Explícamelo» todavía no es un botón: un punto sin entender deja el merge bloqueado con el texto de pedirle a la IA que lo explique y prepare las preguntas de nuevo, que empiezan de cero.'
         - 'El parámetro preguntas de qdd_consola_pedir cupo en tools/list recortando ejemplos de otras descripciones de la misma tool: el tope de 16.000 caracteres no se subió.'
         - 'FND-351 (2026-12-05): al integrar el #371, apilado sobre el #370 que traía el #369, GitHub dio por integrados los tres sin respuestas. qdd consola mergear-pr N pregunta a gh qué commits trae N solo si otro PR tiene preguntas sin responder, y espera («todavía no») si el último commit de un PR abierto así viene dentro.'
+        - '«Explícame» (FND-352, la persona, 2026-12-05: «queda muy críptico»): cada pregunta trae una explicación que la IA escribe al prepararla, y el botón la muestra con el relato, que antes desaparecía después de «Leído». Se eligió texto escrito antes y no preguntarle a la IA al hacer clic: sale al tiro, sin tokens, y llega igual al teléfono. Las preguntas preparadas antes no la traen: el botón igual muestra el relato.'
     invariantes:
         - Un PR trae algo nuevo solo si agrega una ficha, cambia el objetivo operativo o tecnológico (decisiones e invariantes incluidas) de una ficha que ya existía, o su título empieza con feat; lo decide git, no la IA.
         - 'Un PR sin nada nuevo no guarda preguntas: integra como hoy.'
@@ -43,6 +44,7 @@ objetivo_tecnologico:
         - Volver a preparar un PR reemplaza sus preguntas y empieza de cero el relato leído y las respuestas.
         - 'El relato trae un diagrama Mermaid C4 del nivel que el PR tocó (contexto, contenedores o componentes): empieza con C4Context, C4Container o C4Component según el nivel, tiene al menos una relación Rel y nombra algo del PR (una ficha nueva o cambiada, o la carpeta o el archivo de una línea cambiada).'
         - 'Un PR no se integra si trae dentro el último commit de otro PR abierto con preguntas sin responder: integrarlo integraría también ese otro.'
+        - Cada pregunta, principal o de reserva, trae una explicación en palabras simples que no nombra su correcta, y la persona la abre con «Explícame» junto al relato sin que cuente como respuesta.
 pruebas:
     comandos:
         - cd cli && go test ./pkg/comprension/
@@ -50,4 +52,4 @@ pruebas:
 adrs:
     - rfcs/0028-preguntas-antes-de-integrar.md
 ultima_revision: "2026-12-05"
-revisado_en_commit: 2cc75385e533
+revisado_en_commit: a96640b65285

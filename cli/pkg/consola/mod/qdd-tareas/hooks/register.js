@@ -2110,6 +2110,7 @@ function tarjeta(Box, Text, Button, $, a) {
 
 const PARTES_RELATO = [['que', 'Qué se construyó'], ['como', 'Cómo'], ['decidio_sola', 'Lo que la IA decidió sola'], ['descarto', 'Lo que descartó'], ['sin_verificar', 'Lo que no pudo verificar']]
 const TIPO_PUNTO = { negocio: 'negocio', tecnico: 'técnico' }
+const explicando = new Set() // pedidos con «Explícame» abierto (FND-352): solo se ve, no responde nada
 
 // comprensionDe (RFC 0028): el paso que qdd dice. El relato con «Leído», o la pregunta con un botón por alternativa y,
 // arriba, la explicación de la anterior. Sin teclas: solo un clic de la persona responde.
@@ -2123,8 +2124,9 @@ function comprensionDe(Box, Text, Button, $, a) {
       ]
     : []
   const fila = (botones) => Box({ key: 'comp-fila-' + a.id, flexDirection: 'row', flexWrap: 'wrap', columnGap: 2, paddingLeft: 3, children: botones })
+  const partesDelRelato = (pre) => PARTES_RELATO.flatMap(([clave, titulo]) => [linea(pre + 't-' + clave, titulo, { weight: 'semibold' }), linea(pre + clave, c.relato[clave] || '')])
   if (c.paso === 'relato') {
-    const partes = PARTES_RELATO.flatMap(([clave, titulo]) => [linea('comp-t-' + clave, titulo, { weight: 'semibold' }), linea('comp-' + clave, c.relato[clave] || '')])
+    const partes = partesDelRelato('comp-')
     const c4 = (c.relato.c4?.diagrama || '').split('\n').slice(0, 20).map((l, i) => Text({ key: 'comp-c4-' + i, mono: true, dimColor: true, wrap: 'truncate-end', children: ['     ' + l] }))
     return [...partes.slice(0, 4), linea('comp-c4-t', 'C4 · ' + (c.relato.c4?.nivel || ''), { dimColor: true, size: 'caption' }), ...c4, ...partes.slice(4), fila([Button({ key: 'comp-' + a.id + '-leido', label: '✓ Leído: ver las preguntas', onPress: () => responderComprension($, a, 'leido') })])]
   }
@@ -2132,7 +2134,18 @@ function comprensionDe(Box, Text, Button, $, a) {
   const q = c.pregunta
   const cual = ['Punto ' + c.punto + ' de ' + c.total, TIPO_PUNTO[q.tipo] || q.tipo, q.reserva ? 'reserva' : ''].filter(Boolean).join(' · ')
   const botones = q.alternativas.map((alt, i) => Button({ key: 'comp-' + a.id + '-' + i, label: alt, onPress: () => responderComprension($, a, String(i)) }))
-  return [...anterior, linea('comp-cual', cual, { dimColor: true, size: 'caption' }), linea('comp-texto', q.texto, { weight: 'semibold' }), fila(botones)]
+  const abierto = explicando.has(a.id)
+  const explicame = Box({ key: 'comp-fila-explicame-' + a.id, flexDirection: 'row', paddingLeft: 3, children: [Button({ key: 'comp-explicame-' + a.id, label: abierto ? '▴ Ocultar la explicación' : '? Explícame', onPress: () => alternarExplicacion($, a.id) })] })
+  const explicacion = q.explicacion ? [linea('comp-explicacion-t', 'Explicación', { weight: 'semibold', color: COLOR.espera }), linea('comp-explicacion', q.explicacion)] : []
+  const detalle = abierto ? [...explicacion, ...partesDelRelato('comp-x-')] : []
+  return [...anterior, linea('comp-cual', cual, { dimColor: true, size: 'caption' }), linea('comp-texto', q.texto, { weight: 'semibold' }), explicame, ...detalle, fila(botones)]
+}
+
+// alternarExplicacion: «Explícame» abre o cierra la explicación y el relato de la pregunta (FND-352). Solo cambia lo
+// que se ve: no llama a qdd ni cuenta como respuesta.
+function alternarExplicacion($, id) {
+  if (!explicando.delete(id)) explicando.add(id)
+  $.ui.invalidate('ui.render')
 }
 
 // responderComprension: el botón de un paso. qdd lo registra como respondido en el panel y dice qué sigue; el panel
