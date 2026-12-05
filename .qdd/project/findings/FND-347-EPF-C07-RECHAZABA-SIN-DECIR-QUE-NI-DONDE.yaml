@@ -1,0 +1,9 @@
+id: "FND-347"
+title: "EPF-C07 rechazaba sin decir qué ni dónde, y también textos sin datos"
+description: "Auditoría de las consolas, 2026-12-04 (MEJ-124): el rechazo decía solo «parece una credencial o un dato personal». Pasó en más de 20 tareas de varios proyectos, y las consolas reescribían el texto a ciegas. Además rechazaba textos sin ningún dato: el nombre de una variable en un sed (GEMINI_API_KEY=/d), «secret: hecho», una prueba TestToken=ok, un remoto git@github.com, el remitente noreply de un commit y un número de build con forma de RUT."
+impact: "Turnos perdidos adivinando qué borrar y, con los falsos positivos, tareas que no se podían anotar sin deformar la evidencia."
+action_taken: "Cada forma de EPF-C07 dice qué es (un correo, un RUT, un token…) y el rechazo nombra el campo («bloqueo», «evidencia») sin repetir el dato. Algunas formas se confirman: el valor de nombre=valor no es una referencia, algo de menos de 4 caracteres ni una palabra; antes del nombre no va una letra; el correo no es git@ ni noreply@; el RUT tiene que calzar con su dígito verificador. La lista de la decisión del blueprint no cambia."
+test_result: "rechazo_dice_que_fnd347_test.go (fallaba antes: los 9 textos inocentes eran EPF-C07 y el rechazo no decía «un correo» ni «bloqueo»); TestCheck_EPFC07_SinSecretosNiDatosPersonales sigue rechazando los 14 de la lista mínima."
+status: resolved
+detectado_por: ia
+date: "2026-12-04"

@@ -225,6 +225,21 @@ func (e Estado) idDeTarea(ref string) string {
 	return ids[0]
 }
 
+// CeldaDe devuelve el id de la tarea y el nombre de la etapa como los escribe el archivo, entendiendo lo que entiende set
+// (el nombre de la tarea, la etapa sin tildes); lo que no reconoce vuelve tal cual.
+func CeldaDe(root, tarea, etapa string) (string, string) {
+	e, err := Load(root)
+	if err != nil {
+		return tarea, etapa
+	}
+	tarea = e.idDeTarea(tarea)
+	i := e.buscar(tarea)
+	if i < 0 {
+		return tarea, etapa
+	}
+	return tarea, e.etapaDe(e.Frentes[i], etapa)
+}
+
 // etapaDe: la etapa de la tarea tal cual, o la única que calza escrita sin tildes, mayúsculas ni espacios
 // («validacion-real» es «Validación real», FND-343, MEJ-121).
 func (e Estado) etapaDe(f Frente, etapa string) string {
