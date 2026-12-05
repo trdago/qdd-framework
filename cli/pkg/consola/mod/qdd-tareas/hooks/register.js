@@ -1092,6 +1092,8 @@ function accionesDeNodo($, Box, Text, Button, Input, Select, id, s, n) {
         accion('fl-mover', 'm', 'Mover', () => cambiarModo($, id, s, 'mover')),
         accion('fl-flechas', 'f', 'Flechas', () => cambiarModo($, id, s, 'flechas')),
         accion('fl-quitar', 'x', 'Quitar', () => correrFlujo($, id, ['quitar', '--de', 'persona', '--', id, n.id])),
+        // Imagen por nodo: qdd la abre con el visor del sistema; el panel no lee el archivo.
+        ...(n.imagen ? [Button({ key: 'fl-abrir-imagen', label: '📷 Abrir imagen', plain: true, onPress: () => correrFlujo($, id, ['imagen', '--abrir', '--', id, n.id]) })] : []),
       ],
     }),
   ]
