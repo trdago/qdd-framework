@@ -1,7 +1,8 @@
 # RFC 0026: `qdd remove`, quitar QDD de la máquina
 
-**Estado:** aceptado. El modo goal eligió el alcance con la opción recomendada (2026-11-26); se puede revertir. Fase 1
-hecha el 2026-12-05: `qdd remove --plan` y el grupo de doctor «Lo que QDD dejó en esta máquina» (ficha `quitar-qdd`).
+**Estado:** aceptado. El modo goal eligió el alcance con la opción recomendada (2026-11-26); se puede revertir. Fases 1
+y 2 hechas el 2026-12-05: `qdd remove --plan`, el grupo de doctor «Lo que QDD dejó en esta máquina» y `qdd remove`,
+que quita lo instalado con el sí de la persona (ficha `quitar-qdd`).
 
 **Origen:** MEJ-031. La persona lo propuso el 2026-11-06 desde QDD Móvil: «quizás deberíamos tener un qdd remove que
 ayude de forma determinista a limpiar el ambiente».
