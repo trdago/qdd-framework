@@ -4,6 +4,7 @@ estado: aprobado
 rutas:
     - cli/cmd/doctor.go
     - cli/cmd/doctor_todos.go
+    - cli/cmd/doctor_sesion.go
 objetivo_operativo:
     problema: Quien usa QDD necesita saber, con un solo comando, si el entorno del proyecto está sano (estructura .qdd, integraciones de IA, dashboard, blueprints de la organización, consola de Claude Code) y repararlo sin conocer el detalle interno de QDD.
     usuarios: Desarrolladores al abrir un proyecto (también en otro PC), 'qdd init' (que corre doctor --fix al terminar) y las IAs que trabajan en el proyecto.
@@ -34,6 +35,7 @@ objetivo_tecnologico:
         - 'Contrato de Historial (FND-059): cognitive_history.json es un array de certificados del benchmark; uno con eventos del MCP mezclados falla, y --fix los pasa a mcp_eventos.json sin perder ninguno (los certificados se quedan).'
         - 'Herramientas MCP viejas (FND-304): si una consola abierta del proyecto corre un servidor MCP anterior al binario instalado, doctor lo informa sin fallar, con su versión y proceso; --fix no la reinicia: reconectar lo hace la persona con /mcp.'
         - 'Reporte fuera del proyecto (FND-338, 2026-12-04): cada corrida, también sin --fix, deja su reporte en <QDD_HOME>/doctor/<clave del repositorio>/ y se guardan los últimos 20. Dentro del repositorio ensuciaba git status, cambiaba la huella del último audit y nadie lo leía. Los que ya quedaron en .qdd/project/evidence/doctor/ no se tocan.'
+        - 'Consolas que no guardan su conversación (FND-349, 2026-12-04): una consola abierta desde otra sesión de Claude Code hereda CLAUDE_CODE_CHILD_SESSION=1 y Claude Code deja de guardar su transcripción. doctor lista las de la máquina con la marca y sin un claude entre sus padres (consola.ConsolasSinTranscripcion sobre la tabla de /proc; fuera de Linux, «sin medir») y dice cómo arreglarlo; no las cierra, porque lo que no guardaron se pierde al cerrarlas. Las pruebas ven una tabla vacía (tablaDeProcesos), no las consolas de la máquina.'
     invariantes:
         - Cada grupo de doctor tiene una prueba que lo hace fallar con un caso roto y que muestra que --fix lo repara o dice qué decidir.
         - 'Lo que necesita una decisión humana (preguntas de diseño, actualizar de versión, publicar en el repositorio de la organización) doctor no lo decide: dice exactamente qué decidir y con qué comando.'
@@ -51,4 +53,4 @@ fuentes:
     - rfcs/0005-reglas-como-principios.md
     - rfcs/0006-estado-por-frente-en-consola.md
 ultima_revision: "2026-12-04"
-revisado_en_commit: a55d04ae1bc0
+revisado_en_commit: 28c4f6faef33

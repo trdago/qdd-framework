@@ -19,6 +19,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 - **Pedir el merge de un PR «después de #N» ya no borra el pedido de #N** (FND-346).
 - **Cuando el tablero rechaza un dato personal, dice cuál y en qué campo** (FND-347, MEJ-124): «"bloqueo" trae lo que parece un correo», sin repetirlo. Ya no rechaza textos sin datos, como el nombre de una variable, «secret: hecho», un remoto git@github.com o un número que parece RUT pero no calza con su dígito verificador.
 - **Pedir una aprobación ya no termina en «no espera aprobación»** (FND-348, MEJ-124). El rechazo de un ✅ sin aprobar dice cómo pedirla; `--aprobado` deja la celda esperándote; `qdd estado aprobar` entiende la etapa sin tilde, y el 🔑 solo se retira si cambia la celda que apruebas, no otra de la tarea.
+- **`qdd doctor` avisa de las consolas que no guardan su conversación** (FND-349). Una consola abierta desde otra sesión de Claude Code (por ejemplo, al reabrirlas todas tras un apagón) hereda una marca de subsesión y Claude Code deja de guardarla: si se cierra, no se puede retomar. doctor dice cuáles son y cómo reabrirlas bien.
 
 ### Changed
 - **CERT-031 tolera hasta complejidad 10** (antes 5). Cada cláusula de guarda suma 1, así que una función con cinco guardas, el estilo sin `else` que pide QDD, bloqueaba el gate del perfil enterprise. 10 es el límite clásico de McCabe.
