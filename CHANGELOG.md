@@ -6,6 +6,13 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Changed
+- **«Para ti» ordena lo que te piden por lo que tienes que hacer.** Los ⏳ que te preguntan algo van en «◆ Decidir», «✓ Por verificar» o «✋ Hacer», cada sección plegable y con sus propios botones: lo que hay que probar trae Funciona y No funciona, y lo que solo tú puedes hacer fuera de qdd trae Listo y No puedo. Si dices que no funciona o que no puedes, la IA se entera con lo que pasó. El teléfono recibe los mismos botones. Para que funcione, la IA dice qué te pide cada ⏳ (`--pide` en `qdd estado set`, `pide` en `qdd_estado`), y qdd rechaza uno que te pregunta algo sin decirlo.
+- **Un pedido dice en palabras qué hace y para qué.** `qdd consola pedir` y la tool `qdd_consola_pedir` rechazan un motivo hecho solo de códigos («rc.69 (FND-202) #253 → tag → npm», «Mergear #367»): lo apruebas desde el panel o el teléfono sin el chat delante, así que el motivo trae primero el efecto en palabras simples y deja los códigos al final.
+
+### Fixed
+- **El panel no falla con Claude Code 2.1.337 si no puede leer `QDD_BIN`.** La versión nueva rechaza esa lectura en algunos casos, y el panel se quedaba sin el binario de qdd para esa lectura; ahora sigue con la ruta del binario (FND-350).
+
 ## [2.11.0-rc.2] - 2026-11-30
 
 ### Added

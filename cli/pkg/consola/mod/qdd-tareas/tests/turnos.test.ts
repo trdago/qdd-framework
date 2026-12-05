@@ -2,7 +2,7 @@ import { expect, mock, test } from 'claude-code/testing'
 
 // RFC 0019: «no puedo estar adivinando cuál debería contestar primero». Para ti es una sola lista en el orden que da qdd,
 // con el número de cada cosa, lo que sigue y lo que espera. Desde el 2026-11-08 (pedido de la persona) las acciones van
-// primero y las preguntas quedan plegadas en «? N», sin perder su número.
+// primero y las preguntas quedan plegadas en «◆ Decidir · N», sin perder su número.
 
 const PANEL = {
   plugin: 'qdd-tareas',
@@ -60,7 +60,7 @@ test('las acciones en el orden de qdd y después las preguntas, todo con su núm
   for (const n of ['#12', '#13', '#14', '#15', '#16']) expect(texto).toContain(n)
   expect(texto).not.toContain('Vieja')
   const botones = (await ui.findAll({ type: 'Button' })).map((b) => b.props.key ?? b.key)
-  const enLista = ['b-' + PEDIDO.id, 'b-' + FICHA.id, 'b-' + ATADO.id, 'preguntas-ver', 'espera-0']
+  const enLista = ['b-' + PEDIDO.id, 'b-' + FICHA.id, 'b-' + ATADO.id, 'esperas-decidir', 'espera-0']
   expect(botones.filter((k) => enLista.includes(k))).toEqual(enLista)
 })
 

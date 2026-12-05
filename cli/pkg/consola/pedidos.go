@@ -393,7 +393,7 @@ func PedirEnOrden(root, comando, motivo, carpeta string, orden Orden, now time.T
 		return Pedido{}, errors.New("falta el motivo: la persona lo lee en el panel antes de confirmar")
 	}
 	if n := len([]rune(motivo)); n > MaxMotivo {
-		return Pedido{}, fmt.Errorf("el motivo mide %d caracteres (tope %d): déjalo en un resumen estilo chat, con símbolos y sin relleno (p. ej. «Publicar v2.8.0-rc.6 → npm preview»)", n, MaxMotivo)
+		return Pedido{}, fmt.Errorf("el motivo mide %d caracteres (tope %d): déjalo en un resumen estilo chat, con el efecto primero y los códigos al final (p. ej. «Publicar arreglo: un token ya no se duplica (rc.69)»)", n, MaxMotivo)
 	}
 	dir, err := carpetaDe(root, carpeta)
 	if err != nil {

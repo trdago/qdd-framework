@@ -55,6 +55,8 @@ type Celda struct {
 	Aprobado           bool   `yaml:"aprobado,omitempty"`
 	// Verifica es la verificación tipada con que un ⏳ se responde solo (verificar.go); vacía si no.
 	Verifica string `yaml:"verifica,omitempty"`
+	// Pide es lo que un ⏳ de la persona le pide (pide.go): decidir, verificar o hacer; vacío en uno anterior.
+	Pide string `yaml:"pide,omitempty"`
 }
 
 // Frente es una fila de la tabla.

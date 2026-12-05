@@ -26,6 +26,8 @@ type Cambio struct {
 	RequiereAprobacion string
 	// Verifica: un ⏳ que qdd revisa solo (verificar.go), p. ej. «npm:qdd-framework@2.10.0-rc.43».
 	Verifica string
+	// Pide: qué le pide a la persona un ⏳ suyo (pide.go).
+	Pide string
 	// AunqueExista crea la tarea aunque su nombre repita el de una abierta (FND-109).
 	AunqueExista bool
 }
@@ -72,6 +74,9 @@ func Set(root string, c Cambio, now time.Time) error {
 	if !e.tieneEtapa(destino, c.Etapa) {
 		return errEtapaAjena(e, destino, c.Etapa)
 	}
+	if !PideValido(c.Pide) {
+		return errors.New(FaltaPide(c))
+	}
 	estado := NormalizarEstado(c.Estado)
 	if estado == "" {
 		return fmt.Errorf("estado %q: usa ✅ ⏳ ❌ — · (o ok, espera, falla, na, sin-empezar)", c.Estado)
@@ -90,7 +95,7 @@ func Set(root string, c Cambio, now time.Time) error {
 	}
 	anterior := e.Frentes[i].Celdas[c.Etapa]
 	celda := Celda{Estado: estado, Evidencia: c.Evidencia, Bloqueo: bloqueo, DeQuien: c.DeQuien, Falla: c.Falla,
-		RequiereAprobacion: anterior.RequiereAprobacion, Aprobado: aprobacionVigente(anterior, estado, c.Evidencia), Verifica: verifica}
+		RequiereAprobacion: anterior.RequiereAprobacion, Aprobado: aprobacionVigente(anterior, estado, c.Evidencia), Verifica: verifica, Pide: pideDe(c, estado)}
 	if c.RequiereAprobacion != "" {
 		celda.RequiereAprobacion = c.RequiereAprobacion
 	}
