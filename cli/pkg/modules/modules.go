@@ -84,8 +84,19 @@ func Parse(data []byte) (Module, error) {
 	return m, nil
 }
 
-// Validate devuelve los problemas de la ficha; vacío significa ficha válida.
+// Validate devuelve los problemas de la ficha; vacío significa ficha válida. Exige que cada ruta exista: lo usa qdd audit
+// (HEART-01), que corre cuando el código ya tiene que estar.
 func (m Module) Validate(root string) []string {
+	return append(m.validarCampos(), m.validateRutas(root, true)...)
+}
+
+// validarParaGuardar es Validate sin exigir que las rutas existan todavía (FND-340): el método pide la ficha y las
+// pruebas antes del código, así que guardar y aprobar aceptan una ruta futura.
+func (m Module) validarParaGuardar(root string) []string {
+	return append(m.validarCampos(), m.validateRutas(root, false)...)
+}
+
+func (m Module) validarCampos() []string {
 	var problems []string
 	if !idPattern.MatchString(m.ID) {
 		problems = append(problems, "id: obligatorio, en minúsculas, solo letras, números, '-' y '_' (p. ej. 'validador-ofertas')")
@@ -108,7 +119,7 @@ func (m Module) Validate(root string) []string {
 	if len(m.Pruebas.Comandos) == 0 && len(m.Pruebas.Goldensets) == 0 {
 		problems = append(problems, "pruebas: declara al menos un comando o un goldenset (cómo se verifica el módulo)")
 	}
-	return append(problems, m.validateRutas(root)...)
+	return problems
 }
 
 // DatosDeQDD son los archivos de .qdd que pertenecen a un módulo del proyecto porque QDD los escribe por él: el estado
@@ -136,7 +147,7 @@ func EsDatoDeQDD(ruta string) bool {
 	return false
 }
 
-func (m Module) validateRutas(root string) []string {
+func (m Module) validateRutas(root string, exigirQueExistan bool) []string {
 	if len(m.Rutas) == 0 {
 		return []string{"rutas: declara al menos una carpeta o archivo del módulo"}
 	}
@@ -147,7 +158,10 @@ func (m Module) validateRutas(root string) []string {
 			problems = append(problems, fmt.Sprintf("rutas: '%s' debe ser relativa a la raíz del proyecto", r))
 			continue
 		}
-		if _, err := os.Stat(filepath.Join(root, clean)); err != nil && !EsDatoDeQDD(clean) {
+		if !exigirQueExistan || EsDatoDeQDD(clean) {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(root, clean)); err != nil {
 			problems = append(problems, fmt.Sprintf("rutas: '%s' no existe en el proyecto", r))
 		}
 	}
@@ -185,7 +199,7 @@ func Save(root string, m Module) (string, []string) {
 	m.Estado = EstadoBorrador
 	m.UltimaRevision = ""
 	m.RevisadoEnCommit = ""
-	if problems := m.Validate(root); len(problems) > 0 {
+	if problems := m.validarParaGuardar(root); len(problems) > 0 {
 		return "", problems
 	}
 	return write(root, m)
@@ -209,7 +223,7 @@ func Approve(root, id string) (Module, []string) {
 	m.Estado = EstadoAprobado
 	m.UltimaRevision = time.Now().Format("2006-01-02")
 	m.RevisadoEnCommit = headCommit(root)
-	if problems := m.Validate(root); len(problems) > 0 {
+	if problems := m.validarParaGuardar(root); len(problems) > 0 {
 		return Module{}, problems
 	}
 	if _, problems := write(root, m); len(problems) > 0 {

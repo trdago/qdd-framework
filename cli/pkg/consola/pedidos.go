@@ -275,7 +275,7 @@ func recienLanzado(p Pedido, now time.Time) bool {
 // salió ya no espera: una dependencia que no está en la cola no cuenta.
 func normalizar(cola []Pedido, now, ciclo time.Time, huella func(string) string) []Pedido {
 	out := make([]Pedido, 0, len(cola))
-	usadas, esperado := map[string]bool{}, esperados(cola)
+	usadas, esperado, reaccion := map[string]bool{}, esperados(cola), terminaronTras(cola, ciclo)
 	for _, p := range cola {
 		if p.Estado == "" {
 			p.Estado = EstadoPendiente
@@ -289,7 +289,7 @@ func normalizar(cola []Pedido, now, ciclo time.Time, huella func(string) string)
 		if p.Estado == EstadoRetirado && p.Fin != nil && now.Sub(*p.Fin) > VidaRetirado {
 			continue
 		}
-		if ahora := huella(p.Tarea); p.Ejecutable() && p.Confirmado == nil && p.Tarea != "" && p.Huella != "" && ahora != "" && ahora != p.Huella {
+		if ahora := huella(p.Tarea); p.Ejecutable() && p.Confirmado == nil && p.Tarea != "" && p.Huella != "" && ahora != "" && ahora != p.Huella && !reaccion[p.Tarea] {
 			retirado := now
 			p.Estado, p.Fin, p.Huella = EstadoRetirado, &retirado, ""
 		}
@@ -317,6 +317,18 @@ func normalizar(cola []Pedido, now, ciclo time.Time, huella func(string) string)
 		}
 	}
 	return out
+}
+
+// terminaronTras son las tareas con un pedido que terminó después del último mensaje de la persona: lo que la IA anote
+// en ellas es lo que dio ese pedido, no que la persona prefiriera seguir trabajando, y no retira los demás (FND-345).
+func terminaronTras(cola []Pedido, ciclo time.Time) map[string]bool {
+	tareas := map[string]bool{}
+	for _, p := range cola {
+		if p.Tarea != "" && (p.Estado == EstadoHecho || p.Estado == EstadoFallo) && p.Fin != nil && p.Fin.After(ciclo) {
+			tareas[p.Tarea] = true
+		}
+	}
+	return tareas
 }
 
 // teclasAbiertas son las teclas de los pedidos abiertos de la cola.

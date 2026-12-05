@@ -69,6 +69,7 @@ func Set(root string, c Cambio, now time.Time) error {
 	if err := e.puedeNombrar(c.Frente, c.Nombre, c.AunqueExista); err != nil {
 		return err
 	}
+	c.Etapa = e.etapaDe(destino, c.Etapa)
 	if !e.tieneEtapa(destino, c.Etapa) {
 		return errEtapaAjena(e, destino, c.Etapa)
 	}

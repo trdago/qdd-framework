@@ -6,6 +6,18 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Fixed
+- **El modo goal ya no decide por ti lo personal, la plata ni lo irreversible** (FND-337). Encendido, no responde una pregunta que manda un mensaje a otra persona, toca dinero, borra algo, no se puede deshacer o pide una contraseña, ni corre un pedido así: te espera y se pausa. La IA marca esas preguntas con el encabezado «Personal», y qdd las reconoce también sin la marca.
+- **Menos ruido para la IA en cada mensaje** (FND-339). El aviso «Espera a la persona» trae solo lo nuevo para esa consola y cuenta lo que ya conoce; antes repetía los ⏳ viejos cada vez que entraba o salía un pedido.
+- **Una ficha se puede guardar y aprobar antes que su código** (FND-340), como pide el método. `qdd audit` sigue exigiendo que sus rutas existan al hacer commit.
+- **`qdd doctor` ya no deja un reporte en tu proyecto en cada corrida** (FND-338): lo guarda en la carpeta de QDD, los últimos 20.
+- **El aviso de fin de turno no confunde un hash de commit, una variable o una cita con algo que te pide la IA** (FND-341).
+- **El runner que crea `qdd bug` sale con gofmt** y ya no bloquea el gate con FMT-01 (FND-342, MEJ-076, MEJ-131).
+- **`qdd estado` entiende lo que ve la IA en el tablero** (FND-343): `activa` acepta el nombre de la tarea, `set` acepta la etapa sin tildes ni mayúsculas, y la herramienta `qdd_estado` acepta `tarea` igual que la terminal.
+- **Un comando largo ya no apaga la tarea en curso** (FND-344): mientras corre, el panel la sigue marcando «● running».
+- **Un pedido que espera a otro ya no desaparece** cuando la IA anota el resultado del primero (FND-345).
+- **Pedir el merge de un PR «después de #N» ya no borra el pedido de #N** (FND-346).
+
 ## [2.11.0-rc.2] - 2026-11-30
 
 ### Added

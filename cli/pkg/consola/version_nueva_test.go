@@ -155,7 +155,7 @@ func TestVersion_NoLaLanzaElModoGoal(t *testing.T) {
 	if err := OfrecerVersion(root, "2.9.7", enCola); err != nil {
 		t.Fatal(err)
 	}
-	if elegidas := correrPedidos(root, "/no/existe", "s1", enCola); len(elegidas) != 0 {
+	if elegidas, _ := correrPedidos(root, "/no/existe", "s1", enCola); len(elegidas) != 0 {
 		t.Fatalf("actualizar qdd lo decide la persona, también con el modo goal: %+v", elegidas)
 	}
 }
