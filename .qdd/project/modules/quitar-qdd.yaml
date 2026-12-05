@@ -7,7 +7,7 @@ rutas:
 objetivo_operativo:
     problema: QDD deja fuera de los proyectos al menos 23 piezas; algunas se quitan con un comando propio y otras con ninguno, y npm uninstall -g deja varias. Nadie puede saber qué quedó en la máquina ni dejarla limpia de forma repetible (MEJ-031).
     usuarios: La persona, que quiere saber qué dejó QDD y dejar la máquina limpia; qdd doctor, que dice qué queda.
-    criterio_de_exito: qdd remove --plan y qdd doctor dicen, pieza por pieza, qué dejó QDD en la máquina, si se vuelve a instalar o es dato de la persona, cuánto pesa y con qué se quita, sin tocar nada. Fases 2 y 3 (RFC 0026) quitan lo instalado y, con confirmación, los datos.
+    criterio_de_exito: qdd remove --plan y qdd doctor dicen, pieza por pieza, qué dejó QDD en la máquina, si se vuelve a instalar o es dato de la persona, cuánto pesa y con qué se quita, sin tocar nada. qdd remove, con el sí de la persona, quita lo instalado y deja sus datos; la fase 3 (RFC 0026) borra los datos que ella confirme.
     caso_real: 'La persona, desde QDD Móvil el 2026-11-06: «quizás deberíamos tener un qdd remove que ayude de forma determinista a limpiar el ambiente».'
 objetivo_tecnologico:
     arquitectura: 'pkg/quitar arma el plan (Plan(Entorno) []Pieza) mirando solo el disco: <QDD_HOME>, la carpeta de Claude Code, las extensiones de los IDE, el servicio de qdd remoto (remoto.Servicio.InstaladoDeEsteHome) y el TMPDIR. El Entorno se inyecta, así que las pruebas usan carpetas falsas. cmd/remove.go muestra el plan con --plan y doctor lo resume en el grupo «Lo que QDD dejó en esta máquina».'
@@ -15,13 +15,18 @@ objetivo_tecnologico:
         - 'Alcance del RFC 0026 (el modo goal eligió la opción recomendada el 2026-11-26): qdd remove quita lo instalado y solo lista los datos; --datos los borra con la confirmación de la persona. Se construye por fases: esta es la 1, el plan, sin borrar nada.'
         - 'Todo lo que hay en <QDD_HOME> cae en una pieza: lo que el plan no reconoce va en «Otros en QDD_HOME» como dato, para que nada quede sin nombrar.'
         - Las colas de los proyectos son lo de <QDD_HOME>/claude que no es del panel (plugins, .claude-plugin, activo.json), como en Desactivar desde FND-332.
-        - qdd remove sin --plan se niega en esta fase y dice que quitar llega en la fase 2, en vez de no hacer nada en silencio.
+        - 'Fase 2 (2026-12-05): qdd remove sin banderas muestra el plan, pide el sí y quita lo instalado: el panel con consola.Desactivar (una vez para panel, barra, OpenCode e IDE), el servicio con remoto.Servicio.Quitar, y los respaldos .qdd.bak, la caché y los binarios por las rutas exactas del plan (no tienen comando propio). Sigue aunque una pieza falle y las nombra al final. Después lista los datos que quedan y el comando de npm.'
+        - 'El sí lo da la persona en su terminal, o un pedido suyo ya confirmado (--de-persona, comando «qdd remove», como qdd baul permitir). Con CLAUDECODE o sin terminal se niega y dice cómo pedirlo: una IA no puede, igual que con el modo goal.'
+        - 'qdd remove corre desde cualquier carpeta, sin el gatekeeper de proyecto: es de la máquina.'
         - doctor lo resume en dos líneas (instalado y tus datos), con el detalle en qdd remove --plan, para no sumar una línea por pieza a cada corrida.
     invariantes:
         - Armar el plan no cambia ningún archivo, y armarlo dos veces da lo mismo.
         - Un servicio de qdd remoto de otro QDD_HOME no entra en el plan (FND-136).
         - Solo cuenta una extensión de IDE con el id de QDD (qdd.qdd-panel-*), no otra que se le parece.
         - Las pruebas usan HOME, QDD_HOME, carpeta de Claude y TMPDIR falsos, nunca la máquina real.
+        - 'Sin --datos no se borra ningún dato de la persona: solo lo instalado, que se vuelve a instalar.'
+        - qdd remove no quita nada sin el sí de la persona en su terminal o en un pedido suyo confirmado.
+        - Correrlo dos veces deja lo mismo, y la segunda vez no falla.
 pruebas:
     comandos:
         - cd cli && go test ./pkg/quitar/
@@ -31,4 +36,4 @@ fuentes:
     - cli/pkg/consola/consola.go
     - cli/pkg/remoto/servicio.go
 ultima_revision: "2026-12-05"
-revisado_en_commit: 50cd23458036
+revisado_en_commit: f6fb66566ef8
