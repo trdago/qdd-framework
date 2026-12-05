@@ -7,7 +7,7 @@ rutas:
 objetivo_operativo:
     problema: QDD deja fuera de los proyectos al menos 23 piezas; algunas se quitan con un comando propio y otras con ninguno, y npm uninstall -g deja varias. Nadie puede saber qué quedó en la máquina ni dejarla limpia de forma repetible (MEJ-031).
     usuarios: La persona, que quiere saber qué dejó QDD y dejar la máquina limpia; qdd doctor, que dice qué queda.
-    criterio_de_exito: qdd remove --plan y qdd doctor dicen, pieza por pieza, qué dejó QDD en la máquina, si se vuelve a instalar o es dato de la persona, cuánto pesa y con qué se quita, sin tocar nada. qdd remove, con el sí de la persona, quita lo instalado y deja sus datos; la fase 3 (RFC 0026) borra los datos que ella confirme.
+    criterio_de_exito: qdd remove --plan y qdd doctor dicen, pieza por pieza, qué dejó QDD en la máquina, si se vuelve a instalar o es dato de la persona, cuánto pesa y con qué se quita, sin tocar nada. qdd remove, con el sí de la persona, quita lo instalado y deja sus datos; qdd remove --datos borra los que ella confirme.
     caso_real: 'La persona, desde QDD Móvil el 2026-11-06: «quizás deberíamos tener un qdd remove que ayude de forma determinista a limpiar el ambiente».'
 objetivo_tecnologico:
     arquitectura: 'pkg/quitar arma el plan (Plan(Entorno) []Pieza) mirando solo el disco: <QDD_HOME>, la carpeta de Claude Code, las extensiones de los IDE, el servicio de qdd remoto (remoto.Servicio.InstaladoDeEsteHome) y el TMPDIR. El Entorno se inyecta, así que las pruebas usan carpetas falsas. cmd/remove.go muestra el plan con --plan y doctor lo resume en el grupo «Lo que QDD dejó en esta máquina».'
@@ -19,6 +19,7 @@ objetivo_tecnologico:
         - 'El sí lo da la persona en su terminal, o un pedido suyo ya confirmado (--de-persona, comando «qdd remove», como qdd baul permitir). Con CLAUDECODE o sin terminal se niega y dice cómo pedirlo: una IA no puede, igual que con el modo goal.'
         - 'qdd remove corre desde cualquier carpeta, sin el gatekeeper de proyecto: es de la máquina.'
         - doctor lo resume en dos líneas (instalado y tus datos), con el detalle en qdd remove --plan, para no sumar una línea por pieza a cada corrida.
+        - 'Fase 3 (2026-12-05): qdd remove --datos lista los datos, pregunta si todos juntos y, si no, uno por uno; borra solo los que la persona confirma. El baúl sale con baul.Quitar por cada acceso (su valor deja el llavero o 1Password) y las credenciales del teléfono con qdd remoto desactivar; si ese comando falla o falta, la carpeta queda para volver a intentarlo. Lo demás sale por sus rutas. --datos pregunta solo en la terminal de la persona: un pedido no basta, porque cada dato se confirma en ese momento.'
     invariantes:
         - Armar el plan no cambia ningún archivo, y armarlo dos veces da lo mismo.
         - Un servicio de qdd remoto de otro QDD_HOME no entra en el plan (FND-136).
@@ -27,6 +28,7 @@ objetivo_tecnologico:
         - 'Sin --datos no se borra ningún dato de la persona: solo lo instalado, que se vuelve a instalar.'
         - qdd remove no quita nada sin el sí de la persona en su terminal o en un pedido suyo confirmado.
         - Correrlo dos veces deja lo mismo, y la segunda vez no falla.
+        - Un dato de la persona se borra solo con su sí en su terminal en ese momento; el baúl y las credenciales del teléfono, solo con su propio comando.
 pruebas:
     comandos:
         - cd cli && go test ./pkg/quitar/
@@ -36,4 +38,4 @@ fuentes:
     - cli/pkg/consola/consola.go
     - cli/pkg/remoto/servicio.go
 ultima_revision: "2026-12-05"
-revisado_en_commit: f6fb66566ef8
+revisado_en_commit: c506f4e95156

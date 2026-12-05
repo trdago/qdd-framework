@@ -1,6 +1,7 @@
 package quitar
 
 import (
+	"errors"
 	"os"
 	"slices"
 )
@@ -68,4 +69,30 @@ func hechoSi(err error, hecho string) []string {
 		return nil
 	}
 	return []string{hecho}
+}
+
+// HerramientasDeDatos quitan los datos que tienen su propio comando; las pruebas dan unas falsas.
+type HerramientasDeDatos struct {
+	// QuitarBaul borra cada acceso con qdd baul quitar: su valor sale del llavero o de 1Password.
+	QuitarBaul func() error
+	// Desemparejar saca el PC del relay y borra las credenciales del teléfono, como qdd remoto desactivar.
+	Desemparejar func() error
+}
+
+// QuitarDato borra un dato de la persona: primero con su comando, si lo tiene, y después sus rutas. Si el comando
+// falla, las rutas quedan para volver a intentarlo.
+func QuitarDato(p Pieza, h HerramientasDeDatos) Resultado {
+	if !p.Dato {
+		return Resultado{Pieza: p.Nombre, Err: errors.New("no es un dato de la persona: sale con qdd remove")}
+	}
+	antes, conComando := map[string]func() error{"Baúl": h.QuitarBaul, "Credenciales del teléfono": h.Desemparejar}[p.Nombre]
+	if conComando && antes == nil {
+		return Resultado{Pieza: p.Nombre, Err: errors.New("falta su comando: borrar solo la carpeta dejaría sus valores afuera")}
+	}
+	if conComando {
+		if err := antes(); err != nil {
+			return Resultado{Pieza: p.Nombre, Err: err}
+		}
+	}
+	return borrar(p)
 }
