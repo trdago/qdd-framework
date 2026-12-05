@@ -1,0 +1,97 @@
+package remoto
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/qdd-framework/qdd/pkg/blueprints"
+	"github.com/qdd-framework/qdd/pkg/comprension"
+	"github.com/qdd-framework/qdd/pkg/consola"
+	"github.com/qdd-framework/qdd/pkg/remoto/registro"
+)
+
+// Rule: Prohibido usar 'else'
+// RFC 0028, fase 3 (la persona, 2026-12-05: «todo en tu panel no lo puedo aceptar» desde el teléfono): el relato y las
+// preguntas de un merge viajan al teléfono con la acción del pedido, y la respuesta vuelve como la acción
+// comprender:<pedido>:<leido|índice>, que cuenta como un clic de la persona. Lo que se muestra nunca trae la correcta.
+
+func pedidoDeMergeConPreguntas(t *testing.T) (string, string, consola.Pedido) {
+	t.Helper()
+	homeTemporal(t)
+	root := proyecto(t, "web", true)
+	registro.Anotar(root, time.Now())
+	clave, _ := registro.ClaveDe(root)
+	home, err := blueprints.Home()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pregunta := func(texto string) comprension.Pregunta {
+		return comprension.Pregunta{Texto: texto, Alternativas: []string{"Bien", "Mal uno", "Mal dos", "Mal tres"}, Correcta: 0, PorQue: "Porque sí.", Evidencia: "mod-a#aaaaaaaa"}
+	}
+	r := comprension.Registro{Proyecto: comprension.ClaveDelRepositorio(root), Preparado: time.Now(), Banco: comprension.Banco{
+		PR:     69,
+		Relato: comprension.Relato{Que: "Algo nuevo.", Como: "Así.", DecidioSola: "Esto.", Descarto: "Aquello.", SinVerificar: "Nada.", C4: comprension.C4{Nivel: "componentes", Diagrama: "C4Component\nRel(a, b, \"x\")"}},
+		Puntos: []comprension.Punto{{Tipo: comprension.TipoNegocio, Principal: pregunta("¿Qué pasa?"), Reserva: pregunta("¿Y ahora?")}},
+	}}
+	if err := comprension.Guardar(home, r); err != nil {
+		t.Fatal(err)
+	}
+	p, err := consola.Pedir(root, consola.ComandoMergearPR(69), "Integrar #69", "", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return root, clave, p
+}
+
+// final espera la respuesta que cierra la acción (la primera dice «recibida»).
+func final(t *testing.T, tr *transporteFalso) AccionEstado {
+	t.Helper()
+	got := estadoDe(t, tr, time.Second)
+	for got.Estado == EstadoRecibida {
+		got = estadoDe(t, tr, time.Second)
+	}
+	return got
+}
+
+// contrato: comprension#d5737e7f
+func TestComprension_ElTelefonoRecibeElRelatoYResponde(t *testing.T) {
+	root, clave, p := pedidoDeMergeConPreguntas(t)
+	_, tr, _ := bucleConFirma(t)
+	tr.eventos <- telefono("d1", "")
+	e := tr.esperar(t, time.Second, "estado")
+	if !strings.Contains(string(e.Payload), "Algo nuevo.") || !strings.Contains(string(e.Payload), `"comprension"`) {
+		t.Fatalf("el pedido llega al teléfono con su relato: %s", e.Payload)
+	}
+	mandarAccion(tr, firmada("sol-l", clave, prefijoComprender+"pedido:"+p.ID+":leido", "d1", ahoraEn()))
+	if got := final(t, tr); got.Estado != EstadoHecha {
+		t.Fatalf("leer el relato desde el teléfono: %+v", got)
+	}
+	mandarAccion(tr, firmada("sol-p", clave, prefijoComprender+"pedido:"+p.ID+":0", "d1", ahoraEn()))
+	if got := final(t, tr); got.Estado != EstadoHecha {
+		t.Fatalf("responder desde el teléfono: %+v", got)
+	}
+	home, _ := blueprints.Home()
+	r, err := comprension.Cargar(home, comprension.ClaveDelRepositorio(root), 69)
+	if err != nil || !r.Entendido() {
+		t.Fatalf("respondido bien desde el teléfono, el PR queda entendido: %+v %v", r.Respuestas, err)
+	}
+	if len(r.Respuestas) == 0 || r.Respuestas[0].Dispositivo != comprension.DispositivoTelefono {
+		t.Fatalf("la respuesta dice que vino del teléfono: %+v", r.Respuestas)
+	}
+}
+
+func TestComprension_UnaEleccionRaraSeRechazaSinTocarNada(t *testing.T) {
+	root, clave, p := pedidoDeMergeConPreguntas(t)
+	_, tr, _ := bucleConFirma(t)
+	tr.eventos <- telefono("d1", "")
+	tr.esperar(t, time.Second, "estado")
+	mandarAccion(tr, firmada("sol-x", clave, prefijoComprender+"pedido:"+p.ID+":7", "d1", ahoraEn()))
+	if got := final(t, tr); got.Estado != EstadoRechazada {
+		t.Fatalf("sin leer el relato, una respuesta se rechaza: %+v", got)
+	}
+	home, _ := blueprints.Home()
+	if r, _ := comprension.Cargar(home, comprension.ClaveDelRepositorio(root), 69); r.RelatoLeido != nil || len(r.Respuestas) != 0 {
+		t.Fatalf("lo rechazado no anota nada: %+v", r)
+	}
+}
