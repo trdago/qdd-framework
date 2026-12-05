@@ -372,7 +372,7 @@ func normalizar(s string) string {
 // Barajar devuelve una copia con las alternativas de cada pregunta en otro orden: la posición de la correcta no la
 // decide la IA.
 func Barajar(b Banco, r *rand.Rand) Banco {
-	out := Banco{PR: b.PR, Puntos: make([]Punto, len(b.Puntos))}
+	out := Banco{PR: b.PR, Relato: b.Relato, Puntos: make([]Punto, len(b.Puntos))}
 	for i, p := range b.Puntos {
 		p.Principal = barajarPregunta(p.Principal, r)
 		p.Reserva = barajarPregunta(p.Reserva, r)

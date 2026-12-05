@@ -15,6 +15,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/qdd-framework/qdd/pkg/blueprints"
+	"github.com/qdd-framework/qdd/pkg/comprension"
 	"github.com/qdd-framework/qdd/pkg/gitenv"
 )
 
@@ -375,6 +377,10 @@ func mergearPRCon(correr gh, root string, n int, salida io.Writer) int {
 		fmt.Fprintf(salida, "Todavía no: %s.\n", bloqueoComprension(r))
 		return CodigoTodaviaNo
 	}
+	if dice := apiladoSinEntender(correr, root, n); dice != "" {
+		fmt.Fprintf(salida, "Todavía no: %s.\n", dice)
+		return CodigoTodaviaNo
+	}
 	if tienePreguntas {
 		merge = append(merge, "--body", cuerpoDelMerge(r))
 	}
@@ -389,4 +395,66 @@ func mergearPRCon(correr gh, root string, n int, salida io.Writer) int {
 func exists(p string) bool {
 	_, err := os.Stat(p)
 	return err == nil
+}
+
+// apiladoSinEntender: integrar N integra también todo PR abierto cuyo último commit viene dentro de N (un PR apilado).
+// Si alguno tiene preguntas sin responder, dice por qué todavía no (FND-351); "" si no hay ninguno. Si gh no responde,
+// no se integra: no se puede saber.
+func apiladoSinEntender(correr gh, root string, n int) string {
+	pendientes := pendientesDeEntender(root, n)
+	if len(pendientes) == 0 {
+		return ""
+	}
+	b, err := correr(root, "pr", "view", strconv.Itoa(n), "--json", "commits")
+	var v struct {
+		Commits []struct {
+			Oid string `json:"oid"`
+		} `json:"commits"`
+	}
+	if err != nil || json.Unmarshal(b, &v) != nil {
+		return fmt.Sprintf("no se pudo ver con gh qué commits trae el #%d, y otros PR tienen preguntas sin responder", n)
+	}
+	dentro := map[string]bool{}
+	for _, c := range v.Commits {
+		dentro[c.Oid] = true
+	}
+	for _, r := range pendientes {
+		if dice := apiladoDentro(correr, root, n, r, dentro); dice != "" {
+			return dice
+		}
+	}
+	return ""
+}
+
+func pendientesDeEntender(root string, n int) []comprension.Registro {
+	home, err := blueprints.Home()
+	if err != nil {
+		return nil
+	}
+	registros, err := comprension.Listar(home, comprension.ClaveDelRepositorio(root))
+	if err != nil {
+		return nil
+	}
+	var out []comprension.Registro
+	for _, r := range registros {
+		if r.Banco.PR != n && !r.Entendido() {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+func apiladoDentro(correr gh, root string, n int, r comprension.Registro, dentro map[string]bool) string {
+	b, err := correr(root, "pr", "view", strconv.Itoa(r.Banco.PR), "--json", "state,headRefOid")
+	var v struct {
+		State      string `json:"state"`
+		HeadRefOid string `json:"headRefOid"`
+	}
+	if err != nil || json.Unmarshal(b, &v) != nil {
+		return fmt.Sprintf("no se pudo ver con gh si el #%d viene dentro del #%d", r.Banco.PR, n)
+	}
+	if v.State != "OPEN" || !dentro[v.HeadRefOid] {
+		return ""
+	}
+	return fmt.Sprintf("el #%d trae dentro al #%d, y al integrarlo se integra también. %s", n, r.Banco.PR, bloqueoComprension(r))
 }
