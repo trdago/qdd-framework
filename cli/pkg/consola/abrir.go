@@ -65,9 +65,20 @@ func nombrePrograma(ruta string) string {
 	return ruta
 }
 
+// AbrirArchivo abre un archivo (la imagen de un nodo) con la aplicación predeterminada del sistema.
+func AbrirArchivo(ruta string, salida io.Writer) int {
+	ab, ok := buscarAbridor()
+	if !ok {
+		fmt.Fprintln(salida, "[!] No hay xdg-open, open ni explorer para abrirla: ábrela a mano en "+ruta)
+		return 1
+	}
+	a := Accion{Detalle: nombrePrograma(ab.Programa) + " " + ruta, Args: append(append([]string{}, ab.Args...), ruta), programa: ab.Programa}
+	return abrir(a, salida, "Abierta")
+}
+
 // abrir lanza el abridor desprendido (sesión propia: sobrevive a qdd y al tope del panel). Si termina con error dentro
 // de esperaAbridor, lo informa; si sigue abriendo, lo deja seguir.
-func abrir(a Accion, salida io.Writer) int {
+func abrir(a Accion, salida io.Writer, hecho string) int {
 	c := exec.Command(a.programa, a.Args...)
 	desprender(c)
 	if err := c.Start(); err != nil {
@@ -84,6 +95,6 @@ func abrir(a Accion, salida io.Writer) int {
 		}
 	case <-time.After(esperaAbridor):
 	}
-	fmt.Fprintf(salida, "[+] Carpeta abierta: %s\n", a.Detalle)
+	fmt.Fprintf(salida, "[+] %s: %s\n", hecho, a.Detalle)
 	return 0
 }

@@ -417,6 +417,9 @@ func (d *dibujante) nodo(n Nodo, ancho int) bloque {
 	if n.Tarea != "" {
 		leidos = append(leidos, textoDeNodo{texto: d.estadoDe(n.Tarea), rol: RolEstado})
 	}
+	if n.Imagen != "" {
+		leidos = append(leidos, conRol(partir(marcaImagen+n.Imagen, interior), RolImagen)...)
+	}
 	textos := make([]string, len(leidos))
 	for i, l := range leidos {
 		textos[i] = l.texto
