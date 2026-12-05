@@ -29,7 +29,8 @@ const pedido = (comprension, extra = {}) => ({
 const EN_RELATO = pedido({ pr: 365, paso: 'relato', relato: RELATO, punto: 1, total: 3, constancia: 'sin responder' })
 const EN_PREGUNTA = pedido({
   pr: 365, paso: 'pregunta', relato: RELATO, punto: 2, total: 3, constancia: 'respondiendo: punto 2 de 3',
-  pregunta: { tipo: 'tecnico', texto: '¿Dónde quedan las respuestas?', alternativas: ['En el repo', 'En la carpeta de qdd', 'En el relay', 'En el PR'], reserva: true },
+  pregunta: { tipo: 'tecnico', texto: '¿Dónde quedan las respuestas?', alternativas: ['En el repo', 'En la carpeta de qdd', 'En el relay', 'En el PR'], reserva: true,
+    explicacion: 'Lo que respondes es tuyo, no del código: piensa dónde guarda qdd lo que no va a git.' },
   anterior: { correcta: false, la_correcta: 'Integra como hoy', por_que: 'Un fix no es nuevo.', evidencia: 'comprension#2b0eb042' },
 })
 const ENTENDIDO = pedido({ pr: 365, paso: 'entendido', relato: RELATO, punto: 1, total: 3, constancia: 'Entendido: 3 de 3 (1 con reserva)' }, { tecla: 'a', bloqueo: undefined })
@@ -106,4 +107,40 @@ test('entendido, el merge se confirma como siempre y dice la constancia', async 
   const { ui } = await montado($, on, [ENTENDIDO])
   expect((await botones(ui)).map((p) => p.key)).toContain('b-pedido:7')
   expect(await ui.find({ type: 'Text', text: /✓ Entendido: 3 de 3 \(1 con reserva\)/ })).toBeDefined()
+})
+
+// FND-352 (la persona, 2026-12-05: «debería tener un botón que me explique con más detalles, queda muy críptico»):
+// después de «Leído» la pregunta quedaba sola, sin el relato ni contexto. «Explícame» abre la explicación de la
+// pregunta y vuelve a mostrar el relato; abrirlo no responde nada.
+// contrato: comprension#c37ae267
+test('«Explícame» abre la explicación de la pregunta y el relato, sin responder', async ($, on) => {
+  const { r, ui } = await montado($, on, [EN_PREGUNTA])
+  const explicacion = { type: 'Text', text: /piensa dónde guarda qdd lo que no va a git/ }
+  const relato = { type: 'Text', text: /Un paquete que revisa el banco\./ }
+  expect(await ui.find(explicacion)).toBeUndefined()
+  expect(await ui.find(relato)).toBeUndefined()
+
+  const boton = (await botones(ui)).find((p) => p.key === 'comp-explicame-pedido:7')
+  expect(boton.label).toContain('Explícame')
+  expect(boton.hotkey).toBeUndefined()
+
+  await ui.press({ key: 'comp-explicame-pedido:7' })
+  await pausa()
+  expect(await ui.find(explicacion)).toBeDefined()
+  expect(await ui.find(relato)).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /¿Dónde quedan las respuestas\?/ })).toBeDefined()
+  expect(r.llamadas.filter((a) => a[2] === 'comprension')).toEqual([])
+
+  expect((await botones(ui)).find((p) => p.key === 'comp-explicame-pedido:7').label).toContain('Ocultar')
+  await ui.press({ key: 'comp-explicame-pedido:7' })
+  await pausa()
+  expect(await ui.find(explicacion)).toBeUndefined()
+})
+
+test('una pregunta preparada antes de «Explícame», sin explicación, igual vuelve a mostrar el relato', async ($, on) => {
+  const sinExplicacion = pedido({ ...EN_PREGUNTA.comprension, pregunta: { ...EN_PREGUNTA.comprension.pregunta, explicacion: undefined } })
+  const { ui } = await montado($, on, [sinExplicacion])
+  await ui.press({ key: 'comp-explicame-pedido:7' })
+  await pausa()
+  expect(await ui.find({ type: 'Text', text: /Un paquete que revisa el banco\./ })).toBeDefined()
 })

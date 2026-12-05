@@ -44,8 +44,10 @@ var comprensionPrepararCmd = &cobra.Command{
 	Use:   "preparar --pr N <archivo>",
 	Short: "Revisa y guarda las preguntas de un PR (YAML o JSON); corre en la rama del PR",
 	Long: `El archivo trae los puntos del PR: cada uno con su tipo (negocio o tecnico), la ficha de la que habla y dos
-preguntas (principal y reserva). Cada pregunta tiene texto, 4 alternativas, la correcta (0 a 3), su porqué y su
-evidencia: una invariante o decisión de una ficha (ficha#id) o una línea que el PR agregó o cambió (ruta:línea).
+preguntas (principal y reserva). Cada pregunta tiene texto, 4 alternativas, la correcta (0 a 3), su porqué, su
+evidencia (una invariante o decisión de una ficha, ficha#id, o una línea que el PR agregó o cambió, ruta:línea) y su
+explicacion: el contexto en palabras simples que la persona abre con «Explícame» antes de responder (qué cambió, qué
+significan los términos y por qué importa), sin nombrar la correcta.
 
 Sin --base y --titulo, los lee del PR con gh y comprueba que HEAD sea su último commit. QDD baraja las alternativas y
 lo guarda en su carpeta central, fuera del repositorio. Sale con 1 si las preguntas no sirven, con cada motivo.`,

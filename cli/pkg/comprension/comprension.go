@@ -31,6 +31,9 @@ type Pregunta struct {
 	Correcta     int      `json:"correcta" yaml:"correcta"`
 	PorQue       string   `json:"por_que" yaml:"por_que"`
 	Evidencia    string   `json:"evidencia" yaml:"evidencia"`
+	// Explicacion es el contexto en palabras simples que la persona abre con «Explícame» antes de responder: qué
+	// cambió, qué significan los términos y por qué importa, sin nombrar la correcta.
+	Explicacion string `json:"explicacion" yaml:"explicacion"`
 }
 
 // Punto es una idea que la persona tiene que entender: si falla la principal, recibe la reserva sin esperar a la IA.
@@ -266,11 +269,26 @@ func revisarPregunta(donde string, q Pregunta, n Novedad) []string {
 	if strings.TrimSpace(q.PorQue) == "" {
 		motivos = append(motivos, donde+": falta el porqué que se muestra después de responder")
 	}
+	motivos = append(motivos, revisarExplicacion(donde, q)...)
 	motivos = append(motivos, revisarAlternativas(donde, q)...)
 	if m := revisarEvidencia(q.Evidencia, n); m != "" {
 		motivos = append(motivos, donde+": "+m)
 	}
 	return motivos
+}
+
+// revisarExplicacion: «Explícame» da contexto antes de responder, así que existe y no nombra la correcta.
+func revisarExplicacion(donde string, q Pregunta) []string {
+	if strings.TrimSpace(q.Explicacion) == "" {
+		return []string{donde + ": falta la explicación que la persona abre con «Explícame» (contexto en palabras simples, sin la correcta)"}
+	}
+	if q.Correcta < 0 || q.Correcta >= len(q.Alternativas) {
+		return nil
+	}
+	if regalaLaRespuesta(q.Alternativas[q.Correcta], q.Explicacion) {
+		return []string{donde + ": la explicación nombra la correcta: da contexto, no la respuesta"}
+	}
+	return nil
 }
 
 func revisarAlternativas(donde string, q Pregunta) []string {

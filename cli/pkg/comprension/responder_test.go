@@ -145,6 +145,9 @@ func TestVista_NoTraeLaCorrectaHastaResponder(t *testing.T) {
 
 	responder(t, &r, 1)
 	v = r.Vista()
+	if v.Pregunta == nil || !strings.Contains(v.Pregunta.Explicacion, "la conexión se corta") {
+		t.Fatalf("la pregunta pendiente no trae su explicación: %+v", v.Pregunta)
+	}
 	if v.Anterior == nil || v.Anterior.Correcta || v.Anterior.LaCorrecta != "Se reintenta solo" || v.Anterior.PorQue == "" {
 		t.Fatalf("después de responder la vista no explica: %+v", v.Anterior)
 	}

@@ -52,6 +52,7 @@ type VistaPregunta struct {
 	Texto        string   `json:"texto"`
 	Alternativas []string `json:"alternativas"`
 	Reserva      bool     `json:"reserva,omitempty"`
+	Explicacion  string   `json:"explicacion,omitempty"`
 }
 
 // Vista es lo que el panel y el teléfono dibujan de un PR.
@@ -187,7 +188,7 @@ func (r Registro) Vista() Vista {
 		return v
 	}
 	q := r.pregunta(p)
-	v.Pregunta = &VistaPregunta{Tipo: r.Banco.Puntos[p.Punto].Tipo, Texto: q.Texto, Alternativas: q.Alternativas, Reserva: p.Reserva}
+	v.Pregunta = &VistaPregunta{Tipo: r.Banco.Puntos[p.Punto].Tipo, Texto: q.Texto, Alternativas: q.Alternativas, Reserva: p.Reserva, Explicacion: q.Explicacion}
 	return v
 }
 

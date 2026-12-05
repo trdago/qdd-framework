@@ -81,6 +81,8 @@ Un `fix`, `chore`, `docs` o `test` que no toca fichas integra como hoy. Cada pro
   - 4 alternativas y cuál es la correcta;
   - el porqué, que se muestra después de responder;
   - la evidencia: una invariante o decisión de la ficha, o un `archivo:línea` del diff.
+  - la explicación, que la persona abre con «Explícame» antes de responder: qué cambió, qué significan los términos y
+    por qué importa, en palabras simples y sin nombrar la correcta (la persona, 2026-12-05: «queda muy críptico»).
 - **Sobre el relato:** al menos un punto pregunta por algo de «lo que decidió sola», con una decisión de la ficha como
   evidencia.
 - **Socráticas, no de memoria:** las preguntas piden razonar sobre una consecuencia («si el teléfono manda con una clave
@@ -92,6 +94,7 @@ Un `fix`, `chore`, `docs` o `test` que no toca fichas integra como hoy. Cada pro
 - 4 alternativas distintas, una sola correcta, y ninguna de dos o más palabras escrita tal cual en el texto de la
   pregunta (una de una palabra, como «Sí», aparece por azar);
 - la reserva no repite el texto de la principal;
+- cada pregunta trae su explicación, y la explicación no nombra la correcta;
 - la evidencia existe: la invariante está en la ficha del PR o la línea está en el diff;
 - la correcta no es la más larga en más de la mitad de las preguntas (la pista más común de una pregunta mal hecha).
 
@@ -102,6 +105,8 @@ responde.
 
 - **En el panel:** el pedido de merge muestra «Antes de integrar: 4 preguntas» y, al abrirlo, las preguntas una a una
   con botones. Al terminar, el botón de ejecutar se habilita.
+- **«Explícame»:** junto a cada pregunta, un botón abre su explicación y vuelve a mostrar el relato, que antes
+  desaparecía después de «Leído». Abrirlo no cuenta como respuesta.
 - **En el teléfono:** las mismas preguntas, con las mismas alternativas, viajan como las del pedido (fase 3).
 - **Al fallar:** se muestra la correcta, el porqué y la evidencia, y llega la pregunta de reserva del mismo punto. Si
   también falla, el punto queda «sin entender» y el merge no corre. El botón «Explícamelo» le pide a la consola que lo
