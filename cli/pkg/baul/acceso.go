@@ -67,6 +67,10 @@ func normalizarAcceso(e Entrada) (Entrada, error) {
 	if e.Ambiente != "" && !slices.Contains(Ambientes, e.Ambiente) {
 		return e, fmt.Errorf("ambiente %q: %s", e.Ambiente, strings.Join(Ambientes, ", "))
 	}
+	e, err := normalizarEstandares(e)
+	if err != nil {
+		return e, err
+	}
 	if strings.TrimSpace(e.URL) == "" {
 		e.URL = ""
 		return e, nil
@@ -112,11 +116,18 @@ func variableDeHost(host string) string {
 }
 
 // conservarAcceso: modificar el token sin decir correo, URL, cuenta, descripción, ambiente o dirección los conserva,
-// y la variable de «otro» también.
+// y la variable de «otro» también. La credencial, los enlaces y las etiquetas, igual.
 func conservarAcceso(e *Entrada, anterior Entrada) {
 	campos := []struct{ nuevo, viejo *string }{
 		{&e.Correo, &anterior.Correo}, {&e.URL, &anterior.URL}, {&e.Cuenta, &anterior.Cuenta},
 		{&e.Descripcion, &anterior.Descripcion}, {&e.Ambiente, &anterior.Ambiente}, {&e.Direccion, &anterior.Direccion},
+		{&e.Credencial, &anterior.Credencial},
+	}
+	if len(e.Enlaces) == 0 {
+		e.Enlaces = anterior.Enlaces
+	}
+	if len(e.Etiquetas) == 0 {
+		e.Etiquetas = anterior.Etiquetas
 	}
 	if e.Tipo == "otro" && anterior.Tipo == "otro" {
 		campos = append(campos, struct{ nuevo, viejo *string }{&e.Variable, &anterior.Variable})
@@ -128,9 +139,10 @@ func conservarAcceso(e *Entrada, anterior Entrada) {
 	}
 }
 
-// Cambios son los datos que Editar cambia; nil no se toca y "" lo borra. Vence va como AAAA-MM-DD.
+// Cambios son los datos que Editar cambia; nil no se toca y "" (o una lista vacía) lo borra. Vence va como AAAA-MM-DD.
 type Cambios struct {
-	Correo, URL, Cuenta, Descripcion, Ambiente, Vence *string
+	Correo, URL, Cuenta, Descripcion, Ambiente, Vence, Credencial *string
+	Enlaces, Etiquetas                                            *[]string
 }
 
 // FechaDeclarada lee la fecha de vencimiento que escribe la persona (AAAA-MM-DD). Vacía es ninguna.
@@ -164,10 +176,16 @@ func Editar(nombre string, c Cambios, ahora time.Time) error {
 	for _, p := range []struct {
 		desde *string
 		hacia *string
-	}{{c.Correo, &e.Correo}, {c.URL, &e.URL}, {c.Cuenta, &e.Cuenta}, {c.Descripcion, &e.Descripcion}, {c.Ambiente, &e.Ambiente}} {
+	}{{c.Correo, &e.Correo}, {c.URL, &e.URL}, {c.Cuenta, &e.Cuenta}, {c.Descripcion, &e.Descripcion}, {c.Ambiente, &e.Ambiente}, {c.Credencial, &e.Credencial}} {
 		if p.desde != nil {
 			*p.hacia = *p.desde
 		}
+	}
+	if c.Enlaces != nil {
+		e.Enlaces = *c.Enlaces
+	}
+	if c.Etiquetas != nil {
+		e.Etiquetas = *c.Etiquetas
 	}
 	if c.Vence != nil {
 		vence, err := FechaDeclarada(*c.Vence)

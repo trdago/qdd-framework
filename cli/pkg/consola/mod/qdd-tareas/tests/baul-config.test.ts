@@ -338,7 +338,7 @@ test('modificar abre el resumen con todo respondido; cambiar un dato y «Guardar
   await responder(ui, 'correo', 'otra@x.cl')
   await ui.press({ key: 'b-guardar' })
   await esperar()
-  expect(guardados(r)).toEqual([['qdd', 'baul', 'editar', 'cloudflare-trdago', '--correo', 'otra@x.cl', '--cuenta', 'trdago', '--descripcion', '', '--ambiente', 'global', '--vence', '']])
+  expect(guardados(r)).toEqual([['qdd', 'baul', 'editar', 'cloudflare-trdago', '--correo', 'otra@x.cl', '--cuenta', 'trdago', '--descripcion', '', '--ambiente', 'global', '--vence', '', '--credencial', '', '--enlace', '', '--etiqueta', '']])
   expect(await ui.find({ key: 'b-guardar' })).toBeUndefined()
 })
 
@@ -364,7 +364,7 @@ test('modificar: cambiar el nombre lo renombra y después guarda los datos', asy
   await esperar()
   expect(guardados(r)).toEqual([
     ['qdd', 'baul', 'renombrar', 'cloudflare-trdago', 'cf-dns'],
-    ['qdd', 'baul', 'editar', 'cf-dns', '--correo', 'yo@x.cl', '--cuenta', 'trdago', '--descripcion', 'DNS', '--ambiente', 'global', '--vence', ''],
+    ['qdd', 'baul', 'editar', 'cf-dns', '--correo', 'yo@x.cl', '--cuenta', 'trdago', '--descripcion', 'DNS', '--ambiente', 'global', '--vence', '', '--credencial', '', '--enlace', '', '--etiqueta', ''],
   ])
 })
 
@@ -399,7 +399,7 @@ test('modificar: «Pegar token nuevo» reemplaza el valor sin --nuevo, y cambiar
   await ui.select({ key: 'b-en', value: 'llavero' })
   await ui.press({ key: 'b-pegar' })
   await esperar()
-  expect(guardados(r)).toEqual([['qdd', 'baul', 'guardar', 'gh-viejo', '--tipo', 'github', '--en', 'llavero', '--portapapeles', '--ambiente', 'global']])
+  expect(guardados(r)).toEqual([['qdd', 'baul', 'guardar', 'gh-viejo', '--tipo', 'github', '--en', 'llavero', '--portapapeles']])
 })
 
 test('quitar pregunta antes y borra con --si; verificar prueba el token', async ($, on) => {
@@ -459,7 +459,7 @@ test('el vencimiento que declaró la persona se ve en la fila y vuelve al modifi
   await ui.press({ key: 'b-modificar-mi-api' })
   await ui.press({ key: 'b-guardar' })
   await esperar()
-  expect(guardados(r)).toEqual([['qdd', 'baul', 'editar', 'mi-api', '--correo', '', '--cuenta', 'yo', '--descripcion', '', '--ambiente', 'global', '--vence', '2027-01-31', '--url', 'https://mi-api.cl']])
+  expect(guardados(r)).toEqual([['qdd', 'baul', 'editar', 'mi-api', '--correo', '', '--cuenta', 'yo', '--descripcion', '', '--ambiente', '', '--vence', '2027-01-31', '--credencial', '', '--url', 'https://mi-api.cl', '--enlace', '', '--etiqueta', '']])
 })
 
 test('una entrada con la dirección de antes la sigue mostrando', async ($, on) => {
@@ -467,4 +467,41 @@ test('una entrada con la dirección de antes la sigue mostrando', async ($, on) 
   const r = nuevo([PG])
   const ui = await abrirConfig($, on, r)
   expect(await ui.find({ type: 'Text', text: /prod\/db-prod-01\/proyecto-b\/postgres\/app_user · llavero/ })).toBeDefined()
+})
+
+// Contraste con estándares (FIDO CXF, 1Password, Bitwarden, KeePass; el modo goal eligió la opción recomendada el
+// 2026-11-26): el ambiente no viene marcado, para que un token de producción no quede «global» sin querer, y Más
+// opciones suma qué credencial es, otras direcciones (la de rotar el token) y etiquetas.
+test('el ambiente no viene marcado: hay que elegirlo', async ($, on) => {
+  const r = nuevo([])
+  const ui = await abrirConfig($, on, r)
+  await ui.press({ key: 'b-agregar' })
+  await ui.select({ key: 'b-tipo', value: 'cloudflare' })
+  await responder(ui, 'correo', 'yo@x.cl')
+  await responder(ui, 'cuenta', 'trdago')
+  await responder(ui, 'descripcion', '')
+  expect((await ui.find({ key: 'b-ambiente' })).props.value).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /global solo si de verdad sirve en todos/ })).toBeDefined()
+})
+
+test('más opciones: credencial, enlaces y etiquetas van como un flag cada uno, y en la fila se ven', async ($, on) => {
+  const r = nuevo([])
+  const ui = await abrirConfig($, on, r)
+  await hastaElFinal(ui, 'yo@x.cl', 'trdago')
+  await ui.press({ key: 'b-mas' })
+  await ui.press({ key: 'b-ir-credencial' })
+  await ui.select({ key: 'b-credencial', value: 'token' })
+  await ui.press({ key: 'b-ir-enlaces' })
+  await responder(ui, 'enlaces', 'dash.cloudflare.com/profile/api-tokens')
+  await ui.press({ key: 'b-ir-etiquetas' })
+  await responder(ui, 'etiquetas', 'dns, env:prod')
+  await ui.press({ key: 'b-pegar' })
+  await esperar()
+  expect(guardados(r)).toEqual([['qdd', 'baul', 'guardar', 'cloudflare-trdago', '--tipo', 'cloudflare', '--en', 'llavero', '--portapapeles', '--nuevo', '--correo', 'yo@x.cl', '--cuenta', 'trdago', '--ambiente', 'global', '--credencial', 'token', '--enlace', 'dash.cloudflare.com/profile/api-tokens', '--etiqueta', 'dns', '--etiqueta', 'env:prod']])
+})
+
+test('la fila muestra la credencial y las etiquetas', async ($, on) => {
+  const r = nuevo([{ ...CF, credencial: 'token', etiquetas: ['dns', 'env:prod'] }])
+  const ui = await abrirConfig($, on, r)
+  expect(await ui.find({ type: 'Text', text: /token · #dns · #env:prod/ })).toBeDefined()
 })
