@@ -1,0 +1,9 @@
+id: "FND-357"
+title: "Una cadena de PR apilados se integró en ramas ya integradas, no en la rama de la versión"
+description: "2026-12-06: la cadena #374 → #387 estaba apilada, cada PR sobre la rama del anterior. Al integrarse uno, GitHub no movió la base del siguiente (solo lo hace si la rama se borra), y qdd consola mergear-pr integró del #376 al #382 cada uno en la rama del PR anterior, que ya estaba integrada. A feat/panel-flujo llegaron solo el #374 y el #375. No se perdió código: todo quedó en las ramas de esos PR."
+impact: "Siete PR figuraban como integrados en GitHub y en el estado, pero su código no estaba en la rama de la versión: la rc los habría dejado fuera sin aviso."
+action_taken: "mergear-pr N lee la base de N y, si es la rama de un PR ya integrado, la mueve a la base de ese PR siguiendo la cadena y dice «todavía no», porque el CI tiene que correr contra la base nueva. Si gh no responde, no integra. En el momento se movió la base de #384, #385, #386, #383 y #387 a feat/panel-flujo: al integrar el #384 entra lo que faltó del #376 al #382."
+test_result: "prs_base_integrada_fnd357_test.go (3) falló antes (mergear-pr integraba en la rama muerta) y pasa después; las pruebas de mergear-pr siguen igual."
+status: resolved
+detectado_por: ia
+date: "2026-12-06"
