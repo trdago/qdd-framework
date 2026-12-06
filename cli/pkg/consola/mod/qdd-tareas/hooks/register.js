@@ -2123,7 +2123,7 @@ const PARTES_RELATO = [['que', 'Qué se construyó'], ['como', 'Cómo'], ['decid
 const TIPO_PUNTO = { negocio: 'negocio', tecnico: 'técnico' }
 const explicando = new Set() // pedidos con «Explícame» abierto (FND-352): solo se ve, no responde nada
 
-// comprensionDe (RFC 0028): el paso que qdd dice. La tarjeta (para qué es, la pregunta y qué se espera de la persona)
+// comprensionDe (RFC 0028): el paso que qdd dice. La tarjeta (qué cambia, antes y ahora; para qué; la pregunta)
 // con un botón por alternativa y, arriba, la explicación de la anterior; el relato, detrás de «Explícame». Sin teclas:
 // solo un clic de la persona responde. Un qdd anterior a la tarjeta todavía puede mandar el relato con «Leído».
 function comprensionDe(Box, Text, Button, $, a) {
@@ -2153,9 +2153,10 @@ function comprensionDe(Box, Text, Button, $, a) {
   const explicacion = q.explicacion ? [linea('comp-explicacion-t', 'Explicación', { weight: 'semibold', color: COLOR.espera }), linea('comp-explicacion', q.explicacion)] : []
   const detalle = abierto ? [...explicacion, ...partesDelRelato('comp-x-')] : []
   const seccion = (clave, titulo, texto, extra = {}) => texto ? [linea('comp-' + clave + '-t', titulo, { dimColor: true, size: 'caption', weight: 'semibold' }), linea('comp-' + clave, texto, extra)] : []
-  const tarjeta = q.para_que
-    ? [...seccion('para-que', 'Para qué es', q.para_que), ...seccion('texto', 'La pregunta', q.texto, { weight: 'semibold' }), ...seccion('espero', 'Qué espero de ti', q.espero)]
-    : [linea('comp-texto', q.texto, { weight: 'semibold' })]
+  const cambia = q.antes || q.ahora
+    ? [linea('comp-cambia-t', 'Qué cambia', { dimColor: true, size: 'caption', weight: 'semibold' }), ...(q.antes ? [linea('comp-antes', 'Antes: ' + q.antes)] : []), ...(q.ahora ? [linea('comp-ahora', 'Ahora: ' + q.ahora)] : [])]
+    : []
+  const tarjeta = [...cambia, ...seccion('para-que', 'Para qué', q.para_que), ...(q.para_que || cambia.length ? seccion('texto', 'La pregunta', q.texto, { weight: 'semibold' }) : [linea('comp-texto', q.texto, { weight: 'semibold' })])]
   const encabezado = cual ? [linea('comp-cual', cual, { dimColor: true, size: 'caption' })] : []
   return [...anterior, ...encabezado, ...tarjeta, explicame, ...detalle, fila(botones)]
 }

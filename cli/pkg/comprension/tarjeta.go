@@ -10,13 +10,15 @@ import (
 
 // Rule: Prohibido usar 'else'
 // La tarjeta (la persona, 2026-12-06: «deberían ser autoexplicativas con un formato definido… que pueda entender
-// cualquier persona, si lo ve hoy o en 3 meses más»): tres secciones fijas (para qué es, la pregunta, qué se espera) y
-// nada que dependa de la conversación o del día en que se escribió. QDD no juzga si se entiende: rechaza lo que con
+// cualquier persona, si lo ve hoy o en 3 meses más»). Viendo la misma tarjeta escrita de tres formas, eligió «antes y
+// ahora»: qué cambia (antes y ahora, con un ejemplo), para qué y la pregunta; nada que dependa de la conversación o del
+// día en que se escribió. QDD no juzga si se entiende: rechaza lo que con
 // seguridad no se entiende solo (el día, el chat, un código) y lo que no cabe de un vistazo.
 
 const (
-	maxParaQue  = 280
-	maxEspero   = 160
+	maxAntes    = 160
+	maxAhora    = 200
+	maxParaQue  = 160
 	maxPregunta = 200
 )
 
@@ -42,13 +44,14 @@ var (
 func revisarTarjeta(i int, p Punto) []string {
 	donde := fmt.Sprintf("punto %d", i)
 	var motivos []string
-	for _, s := range []struct{ nombre, texto string }{{"«Para qué es»", p.ParaQue}, {"«Qué espero de ti»", p.Espero}} {
+	for _, s := range []struct{ nombre, texto string }{{"«Antes»", p.Antes}, {"«Ahora»", p.Ahora}, {"«Para qué»", p.ParaQue}} {
 		if strings.TrimSpace(s.texto) == "" {
 			motivos = append(motivos, fmt.Sprintf("%s: falta %s, una de las tres secciones de la tarjeta", donde, s.nombre))
 		}
 	}
-	motivos = append(motivos, revisarLargo(donde, "«Para qué es»", p.ParaQue, maxParaQue)...)
-	motivos = append(motivos, revisarLargo(donde, "«Qué espero de ti»", p.Espero, maxEspero)...)
+	motivos = append(motivos, revisarLargo(donde, "«Antes»", p.Antes, maxAntes)...)
+	motivos = append(motivos, revisarLargo(donde, "«Ahora»", p.Ahora, maxAhora)...)
+	motivos = append(motivos, revisarLargo(donde, "«Para qué»", p.ParaQue, maxParaQue)...)
 	motivos = append(motivos, revisarLargo(donde, "la pregunta", p.Principal.Texto, maxPregunta)...)
 	motivos = append(motivos, revisarLargo(donde, "la pregunta de la reserva", p.Reserva.Texto, maxPregunta)...)
 	for _, s := range partesDeLaTarjeta(p) {
@@ -70,7 +73,7 @@ func revisarLargo(donde, nombre, texto string, max int) []string {
 type parteDeTarjeta struct{ nombre, texto string }
 
 func partesDeLaTarjeta(p Punto) []parteDeTarjeta {
-	partes := []parteDeTarjeta{{"«Para qué es»", p.ParaQue}, {"«Qué espero de ti»", p.Espero},
+	partes := []parteDeTarjeta{{"«Antes»", p.Antes}, {"«Ahora»", p.Ahora}, {"«Para qué»", p.ParaQue},
 		{"la pregunta", p.Principal.Texto}, {"la pregunta de la reserva", p.Reserva.Texto},
 		{"la explicación", p.Principal.Explicacion}, {"la explicación de la reserva", p.Reserva.Explicacion}}
 	for _, q := range []Pregunta{p.Principal, p.Reserva} {

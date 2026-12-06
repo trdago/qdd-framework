@@ -71,7 +71,7 @@ func preguntaComprension(texto, evidencia string) string {
 
 func bancoComprension() string {
 	decision := "mod-a#" + modules.IDInvariante("Sin red.")
-	punto := fmt.Sprintf(`{"tipo": "negocio", "ficha": "mod-a", "para_que": "Una copia cortada a la mitad ya no deja el dato a medias.", "espero": "Que sepas qué ves cuando una copia falla.", "principal": %s, "reserva": %s}`,
+	punto := fmt.Sprintf(`{"tipo": "negocio", "ficha": "mod-a", "antes": "Una copia cortada dejaba el dato a medias.", "ahora": "Una copia cortada se reintenta sola.", "para_que": "Para no perder datos.", "principal": %s, "reserva": %s}`,
 		preguntaComprension("¿Qué pasa si falla la red?", decision), preguntaComprension("¿Y si falla el disco?", "cli/a.go:1"))
 	return `{"relato": {"que": "Un comando.", "como": "Un paquete.", "decidio_sola": "Sin red.", "descarto": "Nada.", "sin_verificar": "Nada.", "c4": {"nivel": "componentes", "diagrama": "C4Component\n  Component(a, \"cli/a.go\", \"Go\")\n  Rel(a, a, \"se llama\")"}}, "puntos": [` + punto + `]}`
 }

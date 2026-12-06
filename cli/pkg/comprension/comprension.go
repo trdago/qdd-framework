@@ -37,14 +37,15 @@ type Pregunta struct {
 	Explicacion string `json:"explicacion" yaml:"explicacion"`
 }
 
-// Punto es la tarjeta de un PR: la idea que la persona tiene que entender. ParaQue dice qué cambia y para qué, y Espero
-// qué se espera de ella al responder; las dos valen para la principal y la reserva, que recibe sin esperar a la IA si
-// falla la principal.
+// Punto es la tarjeta de un PR: la idea que la persona tiene que entender. Antes y Ahora dicen qué cambia, con un
+// ejemplo, y ParaQue qué gana ella; valen para la principal y la reserva, que recibe sin esperar a la IA si falla la
+// principal.
 type Punto struct {
 	Tipo      string   `json:"tipo" yaml:"tipo"`
 	Ficha     string   `json:"ficha,omitempty" yaml:"ficha,omitempty"`
+	Antes     string   `json:"antes" yaml:"antes"`
+	Ahora     string   `json:"ahora" yaml:"ahora"`
 	ParaQue   string   `json:"para_que" yaml:"para_que"`
-	Espero    string   `json:"espero" yaml:"espero"`
 	Principal Pregunta `json:"principal" yaml:"principal"`
 	Reserva   Pregunta `json:"reserva" yaml:"reserva"`
 }

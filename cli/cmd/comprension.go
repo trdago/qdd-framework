@@ -33,7 +33,7 @@ var comprensionCmd = &cobra.Command{
 	Use:   "comprension",
 	Short: "Preguntas para la persona antes de integrar algo nuevo (RFC 0028)",
 	Long: `Antes de integrar a main un PR que trae algo nuevo (una ficha nueva, una ficha con otro objetivo, decisiones o
-invariantes, o un título feat), la persona responde una tarjeta: para qué es, la pregunta y qué se espera de ella.
+invariantes, o un título feat), la persona responde una tarjeta: qué cambia (antes y ahora), para qué y la pregunta.
 
   qdd comprension preparar --pr N <archivo>   revisa y guarda las preguntas que escribió la IA («-» las lee de stdin)
   qdd comprension estado                      los PR de este proyecto con preguntas, sin mostrarlas`,
@@ -43,8 +43,8 @@ var comprensionPrepararCmd = &cobra.Command{
 	Use:   "preparar --pr N <archivo>",
 	Short: "Revisa y guarda las preguntas de un PR (YAML o JSON); corre en la rama del PR",
 	Long: `El archivo trae el relato y una tarjeta (puntos, con un solo punto): tipo negocio, la ficha del PR de la que
-habla, para_que (qué cambia y para qué, hasta 280 caracteres), espero (qué se espera de la persona, hasta 160) y dos
-preguntas (principal y reserva). La tarjeta se entiende sola en 3 meses: sin «hoy», «ayer» ni «en el chat», y sin
+habla, antes y ahora (qué cambia, con un ejemplo; hasta 160 y 200 caracteres), para_que (qué gana la persona, hasta
+160) y dos preguntas (principal y reserva), sobre lo que la persona ve o hace. La tarjeta se entiende sola en 3 meses: sin «hoy», «ayer» ni «en el chat», y sin
 códigos (#N, FND-N, rutas, hashes) fuera de lo citado entre «» o ` + "``" + `; los códigos van en la evidencia.
 Cada pregunta tiene texto (hasta 200), 4 alternativas, la correcta (0 a 3), su porqué, su evidencia (una invariante o decisión de una ficha, ficha#id, o una línea que el PR agregó o cambió, ruta:línea) y su
 explicacion: el contexto en palabras simples que la persona abre con «Explícame» antes de responder (qué cambió, qué
