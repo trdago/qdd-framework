@@ -1,0 +1,9 @@
+id: "FND-358"
+title: "El pedido de la IA con el mismo comando que el automático de un PR quedaba automático, y el modo goal no lo corría"
+description: "2026-12-06: la IA pidió «qdd consola mergear-pr 389» para la versión 2.11.0-rc.3. qdd ya había dejado el pedido automático «🔀 Mergear #389» con ese mismo comando, y pedir lo reactivó tal cual, sin el motivo ni la tarea de la IA. El modo goal no ejecuta los pedidos automáticos de un PR, así que el merge quedó parado 30 minutos con su CI verde, y con él la publicación y la instalación que lo esperaban."
+impact: "Una cadena que la IA dejó para que corriera sola se detenía sin aviso en el primer merge cuyo pedido automático ya existía."
+action_taken: "Pedir quita el automático del PR que la IA nombra antes de buscar un pedido igual (FND-132 ya lo hacía, pero después de esa búsqueda). En el momento se descartó el automático y se pidió de nuevo: el #389 se integró enseguida."
+test_result: "pedido_ia_sobre_automatico_fnd358_test.go falló antes (quedaba el automático, con PR 69) y pasa después. La de FND-354 ahora encuentra al #102 como pedido de la IA; su intención no cambia."
+status: resolved
+detectado_por: ia
+date: "2026-12-06"

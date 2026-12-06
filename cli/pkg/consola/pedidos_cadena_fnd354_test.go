@@ -18,8 +18,9 @@ func TestPRs_UnPRDeUnaCadenaNoCedeSuLugar_FND354(t *testing.T) {
 		t.Fatal(err)
 	}
 	prs := pedidosDePR(t, root)
-	// La IA encadena el 102 después del 101: los dos son parte de una cadena; el 103 no.
-	mustPedirEnOrden(t, root, prs[102].Comando, Orden{Despues: []string{prs[101].ID}})
+	// La IA encadena el 102 después del 101: los dos son parte de una cadena; el 103 no. Su pedido reemplaza al
+	// automático del 102 (FND-358).
+	merge102 := mustPedirEnOrden(t, root, prs[102].Comando, Orden{Despues: []string{prs[101].ID}})
 	for i := 0; i < MaxPedidos-MaxPRs; i++ {
 		mustPedir(t, root, "echo "+string(rune('a'+i)), "pedido de la IA", "")
 	}
@@ -34,14 +35,14 @@ func TestPRs_UnPRDeUnaCadenaNoCedeSuLugar_FND354(t *testing.T) {
 	if _, ok := quedan[101]; !ok {
 		t.Fatal("el 101 no cede: el 102 lo espera")
 	}
-	if _, ok := quedan[102]; !ok {
+	if !abierto(root, merge102.ID) {
 		t.Fatal("el 102 no cede: la IA lo puso en una cadena")
 	}
 
 	if _, err := Pedir(root, "echo otro más", "otro más de la IA", "", enCola); err == nil {
 		t.Fatal("sin un PR suelto que ceda, la fila llena se dice, no rompe la cadena")
 	}
-	if len(pedidosDePR(t, root)) != 2 {
+	if _, ok := pedidosDePR(t, root)[101]; !ok || !abierto(root, merge102.ID) {
 		t.Fatal("la cadena sigue entera")
 	}
 }
@@ -85,4 +86,8 @@ func TestPedido_LoQueEsperabaAUnRetiradoQuedaBloqueadoYSeReengancha_FND354(t *te
 	if !slices.Contains(got.Despues, nuevo.ID) || len(got.Descartados) > 0 {
 		t.Fatalf("pedido de nuevo el 41, el 42 vuelve a esperarlo: %+v", got)
 	}
+}
+
+func abierto(root, id string) bool {
+	return slices.ContainsFunc(PedidosA(root, enCola), func(p Pedido) bool { return p.ID == id && p.Abierto() })
 }
