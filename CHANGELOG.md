@@ -6,6 +6,9 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Fixed
+- **Un finding con un status que no existe ya no dice «no dice su estado» (FND-366, MEJ-113).** El gate nombra el valor, por ejemplo «verified», y lista los válidos.
+
 ## [2.11.0-rc.7] - 2026-12-06
 
 ### Added
