@@ -1,0 +1,24 @@
+id: reglas-enterprise
+nombre: Reglas enterprise del gate en Go (CERT-031, CERT-032)
+estado: aprobado
+rutas:
+    - cli/pkg/audit/enterprise.go
+objetivo_operativo:
+    problema: Una función espagueti o un dominio que importa la infraestructura hacen el código difícil de leer y de probar, y hay que detectarlo antes del commit sin bloquear código que sigue el método.
+    usuarios: Las personas y las IAs que corren qdd audit en un proyecto Go con el perfil enterprise.
+    criterio_de_exito: qdd audit bloquea una función con complejidad ciclomática mayor que 10 o un import de infraestructura en la capa de dominio, y no bloquea una función recta con varias cláusulas de guarda.
+    caso_real: '2026-12-04, auditoría de las consolas: con el límite en 5, una función con cinco cláusulas de guarda, el estilo sin else que pide QDD, bloqueaba el gate.'
+objetivo_tecnologico:
+    arquitectura: RunEnterpriseCheck recorre los .go del proyecto con go/parser. checkCyclomaticComplexity suma 1 por if, for, range, case, select y cada && o ||; checkDomainIsolation revisa los imports de la capa de dominio.
+    decisiones:
+        - 'Límite de complejidad 10 (CERT-031, la persona, 2026-12-04): el clásico de McCabe. Con 5, cada guarda sumaba 1 y el estilo de guardas que pide el método chocaba con la regla. La constante limiteComplejidad es la única fuente: el mensaje la nombra, y la certificación y docs/command-reference.md dicen lo mismo.'
+    invariantes:
+        - Una función con complejidad ciclomática 10 o menos nunca bloquea por CERT-031; con 11 o más, sí.
+pruebas:
+    comandos:
+        - cd cli && go test ./pkg/audit/ -run 'Cert031'
+fuentes:
+    - cli/pkg/audit/enterprise.go
+    - docs/command-reference.md
+ultima_revision: "2026-12-04"
+revisado_en_commit: 28fd50deea99

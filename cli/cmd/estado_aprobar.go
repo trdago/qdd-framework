@@ -54,9 +54,12 @@ func autorizarAprobacion(comando, pedido string, preguntar func(string) bool, co
 	return errors.New("una aprobación la da la persona: con «s  Sí» en su pedido 🔑 del panel, o en su terminal")
 }
 
-// pedirAprobacion deja en el panel el pedido 🔑 de la persona que aprueba esa celda.
-func pedirAprobacion(root, frente, etapa string, now time.Time) error {
+// pedirAprobacion deja en el panel el pedido 🔑 de la persona que aprueba esa celda, con los nombres del archivo y atado
+// a esa celda: solo un cambio de ella lo retira (FND-348). Devuelve el comando que quedó.
+func pedirAprobacion(root, frente, etapa string, now time.Time) (string, error) {
+	frente, etapa = estado.CeldaDe(root, frente, etapa)
 	motivo := []rune("🔑 Aprobar " + frente + " › " + etapa)
-	_, err := consola.PedirEnOrden(root, comandoAprobar(frente, etapa), string(motivo[:min(len(motivo), 60)]), "", consola.Orden{DePersona: true}, now)
-	return err
+	comando := comandoAprobar(frente, etapa)
+	_, err := consola.PedirEnOrden(root, comando, string(motivo[:min(len(motivo), 60)]), "", consola.Orden{DePersona: true, Tarea: frente, Etapa: etapa}, now)
+	return comando, err
 }
