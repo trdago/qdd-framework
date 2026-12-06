@@ -3358,6 +3358,8 @@ let baulDeConfig = { lista: null, falla: '', form: null, quitando: '', aviso: ''
 const LUGARES_BAUL = [{ value: 'llavero', label: 'llavero del sistema' }, { value: '1password', label: '1Password' }]
 // AMBIENTES_BAUL y SITIOS_BAUL: los de un qdd anterior a «ambientes» y «sitios» en baul --json.
 const AMBIENTES_BAUL = ['dev', 'qa', 'prod', 'global']
+// CREDENCIALES_BAUL: las de un qdd anterior a «credenciales» en baul --json (contraste con estándares, 2026-11-26).
+const CREDENCIALES_BAUL = ['token', 'password', 'ssh-key', 'oauth-client', 'certificate']
 const SITIOS_BAUL = [
   { tipo: 'cloudflare', etiqueta: 'Cloudflare', host: 'cloudflare.com' },
   { tipo: 'github', etiqueta: 'GitHub', host: 'github.com' },
@@ -3376,7 +3378,7 @@ async function leerBaul($) {
       return
     }
     const d = JSON.parse(r.stdout)
-    const lista = { tokens: d.tokens || [], tipos: d.tipos || [], ambientes: d.ambientes || AMBIENTES_BAUL, sitios: d.sitios || SITIOS_BAUL, portapapeles: Boolean(d.portapapeles) }
+    const lista = { tokens: d.tokens || [], tipos: d.tipos || [], ambientes: d.ambientes || AMBIENTES_BAUL, credenciales: d.credenciales || CREDENCIALES_BAUL, sitios: d.sitios || SITIOS_BAUL, portapapeles: Boolean(d.portapapeles) }
     baulDeConfig = { ...baulDeConfig, lista, falla: '' }
   } catch (err) {
     baulDeConfig = { ...baulDeConfig, lista: null, falla: 'No pude leer el baúl: ' + String(err?.message ?? err) }
@@ -3441,6 +3443,7 @@ function faltaEnForm(f) {
   const nombre = nombreDelForm(f)
   if (f.tipo === 'otro' && !hostDeUrl(f.url)) return 'falta la URL del sitio'
   if (f.modo === 'agregar' && !f.cuenta && !f.correo) return 'falta el usuario o el correo de la cuenta'
+  if (f.modo === 'agregar' && !f.ambiente) return 'falta el ambiente: elige global solo si sirve en todos'
   if (f.vence && !/^\d{4}-\d{2}-\d{2}$/.test(String(f.vence).trim())) return 'la fecha de vencimiento va como AAAA-MM-DD (2027-01-31)'
   if (!NOMBRE_BAUL.test(nombre)) return 'el nombre «' + nombre + '» no vale: usa minúsculas, números, - y _ (en Más opciones)'
   if (f.modo === 'agregar' && baulDeConfig.lista.tokens.some((t) => t.nombre === nombre)) return 'ya tienes un acceso llamado «' + nombre + '»: para cambiar su token usa Modificar, o dale otro nombre en Más opciones'
@@ -3450,8 +3453,17 @@ function faltaEnForm(f) {
 // datosDelForm: los flags de lo que la persona escribió. En modificar van todos, también vacíos, para que borrar un
 // dato lo borre.
 function datosDelForm(f) {
-  const campos = [['correo', f.correo], ['cuenta', f.cuenta], ['descripcion', f.descripcion], ['ambiente', f.ambiente], ['vence', f.vence], ...(f.tipo === 'otro' ? [['url', f.url]] : [])]
-  return campos.filter(([, v]) => f.modo === 'modificar' || v).flatMap(([k, v]) => ['--' + k, String(v || '').trim()])
+  const campos = [['correo', f.correo], ['cuenta', f.cuenta], ['descripcion', f.descripcion], ['ambiente', f.ambiente], ['vence', f.vence], ['credencial', f.credencial], ...(f.tipo === 'otro' ? [['url', f.url]] : [])]
+  const datos = campos.filter(([, v]) => f.modo === 'modificar' || v).flatMap(([k, v]) => ['--' + k, String(v || '').trim()])
+  return [...datos, ...listaDelForm(f, 'enlace', f.enlaces), ...listaDelForm(f, 'etiqueta', f.etiquetas)]
+}
+
+// listaDelForm: enlaces y etiquetas se escriben separados por espacios o comas y van como un flag cada uno. En
+// modificar, una lista vaciada va como --etiqueta "" para que se borre.
+function listaDelForm(f, flag, texto) {
+  const valores = String(texto || '').split(/[\s,]+/).filter(Boolean)
+  if (!valores.length) return f.modo === 'modificar' ? ['--' + flag, ''] : []
+  return valores.flatMap((v) => ['--' + flag, v])
 }
 
 // renombrarSiCambio corre qdd baul renombrar si el nombre cambió. Devuelve si se puede seguir.
@@ -3486,7 +3498,7 @@ async function guardarCambios($) {
 }
 
 function formAgregar() {
-  return { modo: 'agregar', paso: 'tipo', vistos: [], aviso: '', correo: '', tipo: 'cloudflare', url: '', cuenta: '', descripcion: '', ambiente: 'global', vence: '', nombre: '', nombreEditado: false, en: 'llavero', variable: '', mas: false }
+  return { modo: 'agregar', paso: 'tipo', vistos: [], aviso: '', correo: '', tipo: 'cloudflare', url: '', cuenta: '', descripcion: '', ambiente: '', vence: '', credencial: '', enlaces: '', etiquetas: '', nombre: '', nombreEditado: false, en: 'llavero', variable: '', mas: false }
 }
 
 // formModificar abre en el resumen: todo respondido, y un clic en una respuesta vuelve a su pregunta. La URL cuenta
@@ -3506,7 +3518,10 @@ function formModificar(t) {
     url: t.url || '',
     cuenta: t.cuenta || '',
     descripcion: t.descripcion || '',
-    ambiente: t.ambiente || 'global',
+    ambiente: t.ambiente || '',
+    credencial: t.credencial || '',
+    enlaces: (t.enlaces || []).join(' '),
+    etiquetas: (t.etiquetas || []).join(' '),
     vence: fechaCorta(t.vence_declarado),
     en: t.donde,
     enOriginal: t.donde,
@@ -3537,7 +3552,7 @@ const fechaCorta = (iso) => (iso ? String(iso).slice(0, 10) : '')
 function detalleDeToken(t, sitios) {
   const ambiente = t.ambiente && t.ambiente !== 'global' ? t.ambiente : ''
   const vence = t.vence || t.vence_declarado
-  const partes = [sitioDe(t, sitios), pareceId(t.cuenta) ? String(t.cuenta).slice(0, 8) + '…' : t.cuenta, t.correo, ambiente, t.descripcion, t.direccion, t.donde, vence ? 'vence ' + fechaCorta(vence) : '', t.usado ? 'usado ' + fechaCorta(t.usado) : 'sin usar']
+  const partes = [sitioDe(t, sitios), pareceId(t.cuenta) ? String(t.cuenta).slice(0, 8) + '…' : t.cuenta, t.correo, ambiente, t.descripcion, t.credencial, ...(t.etiquetas || []).map((e) => '#' + e), t.direccion, t.donde, vence ? 'vence ' + fechaCorta(vence) : '', t.usado ? 'usado ' + fechaCorta(t.usado) : 'sin usar']
   return partes.filter(Boolean).join(' · ')
 }
 
@@ -3603,6 +3618,7 @@ const sitioDelForm = (f) => (f.tipo === 'otro' ? hostDeUrl(f.url) || 'el sitio' 
 function pasosBaul() {
   const sitios = baulDeConfig.lista?.sitios || SITIOS_BAUL
   const ambientes = baulDeConfig.lista?.ambientes || AMBIENTES_BAUL
+  const credenciales = baulDeConfig.lista?.credenciales || CREDENCIALES_BAUL
   return [
     {
       id: 'tipo',
@@ -3643,7 +3659,15 @@ function pasosBaul() {
       valida: (v, f) => (v || f.correo || f.modo === 'modificar' ? '' : 'Falta el usuario o el correo: escribe al menos uno.'),
     },
     { id: 'descripcion', etiqueta: 'Descripción', tipo: 'texto', pregunta: '¿Para qué es? (opcional)', ejemplo: 'DNS de los proyectos', ayuda: 'Vacío y Enter para saltarla.' },
-    { id: 'ambiente', etiqueta: 'Ambiente', tipo: 'opciones', pregunta: '¿En qué ambiente se usa?', opciones: () => ambientes.map((a) => ({ value: a, label: a === 'global' ? 'global (todos)' : a })) },
+    // Sin ambiente marcado (contraste con estándares, 2026-11-26): un token de producción no queda «global» sin querer.
+    {
+      id: 'ambiente',
+      etiqueta: 'Ambiente',
+      tipo: 'opciones',
+      pregunta: '¿En qué ambiente se usa?',
+      opciones: () => ambientes.map((a) => ({ value: a, label: a === 'global' ? 'global (todos)' : a })),
+      ayuda: 'Elige global solo si de verdad sirve en todos.',
+    },
     // Más opciones: fuera del recorrido, se abren con un clic desde el final.
     {
       id: 'nombre',
@@ -3667,6 +3691,9 @@ function pasosBaul() {
       ayuda: 'Si el sitio no lo informa: qdd doctor te avisa dos semanas antes. Vacío y Enter lo borra.',
       valida: (v) => (!v || /^\d{4}-\d{2}-\d{2}$/.test(v) ? '' : 'La fecha va como AAAA-MM-DD (2027-01-31).'),
     },
+    { id: 'credencial', etiqueta: 'Credencial', tipo: 'opciones', aparte: true, pregunta: '¿Qué es?', opciones: () => credenciales.map((c) => ({ value: c, label: c })) },
+    { id: 'enlaces', etiqueta: 'Enlaces', tipo: 'texto', aparte: true, pregunta: '¿Otras direcciones del acceso? (opcional)', ejemplo: 'dash.cloudflare.com/profile/api-tokens', ayuda: 'Como la de rotar el token. Varias, separadas por espacios; vacío y Enter las borra.' },
+    { id: 'etiquetas', etiqueta: 'Etiquetas', tipo: 'texto', aparte: true, pregunta: '¿Etiquetas? (opcional)', ejemplo: 'equipo-a env:prod', ayuda: 'Separadas por espacios; vacío y Enter las borra.' },
     { id: 'variable', etiqueta: 'Variable', tipo: 'texto', aparte: true, visible: (f) => f.tipo === 'otro', pregunta: '¿En qué variable de entorno va?', ejemplo: 'SENDGRID_TOKEN', ayuda: 'Vacío: sale del sitio.' },
     { id: 'fin', tipo: 'fin' },
   ]
@@ -3726,7 +3753,7 @@ function finBaul($, c, b) {
   const donde = f.en === '1password' ? '1Password' : 'llavero del sistema'
   const queda = Text({ key: 'b-nombre-auto', color: COLOR.secundario, wrap: 'wrap', children: [(f.modo === 'agregar' ? 'Se guarda como «' : 'Queda como «') + (nombre || '…') + '» en el ' + donde + '.'] })
   const mas = f.mas ? [asistente.filasAparte(c, f, pasosBaul(), { prefijo: 'b-', onIr: (id) => avanzarBaul($, asistente.irA(baulDeConfig.form, id)) })] : []
-  const masOpciones = Button({ key: 'b-mas', label: f.mas ? 'Menos opciones' : 'Más opciones (nombre, dónde, vence)', plain: true, dimColor: true, onPress: () => cambiarBaul($, { form: { ...f, mas: !f.mas } }) })
+  const masOpciones = Button({ key: 'b-mas', label: f.mas ? 'Menos opciones' : 'Más opciones (nombre, dónde, vence, etiquetas…)', plain: true, dimColor: true, onPress: () => cambiarBaul($, { form: { ...f, mas: !f.mas } }) })
   const guardar = f.modo === 'modificar' ? [Button({ key: 'b-guardar', label: 'Guardar cambios', variant: 'primary', onPress: () => guardarCambios($) })] : []
   const acciones = (botones) => Box({ key: 'b-acciones', flexDirection: 'column', rowGap: 1, children: [...botones, masOpciones, ...mas] })
   if (!b.lista.portapapeles) {

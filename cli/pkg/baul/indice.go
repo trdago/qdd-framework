@@ -48,6 +48,11 @@ type Entrada struct {
 	Cuenta      string `json:"cuenta,omitempty"`
 	Descripcion string `json:"descripcion,omitempty"`
 	Ambiente    string `json:"ambiente,omitempty"`
+	// Del contraste con estándares (FIDO CXF, 1Password, Bitwarden, KeePass; estandares.go): qué credencial es, otras
+	// URLs (rotar el token, la consola) y etiquetas.
+	Credencial string   `json:"credencial,omitempty"`
+	Enlaces    []string `json:"enlaces,omitempty"`
+	Etiquetas  []string `json:"etiquetas,omitempty"`
 	// VenceDeclarado es el que dijo la persona, para una API que no lo informa (CXF expiryDate).
 	VenceDeclarado *time.Time `json:"vence_declarado,omitempty"`
 	Alcance        string     `json:"alcance,omitempty"`
