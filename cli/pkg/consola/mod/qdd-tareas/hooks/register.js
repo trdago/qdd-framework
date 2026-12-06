@@ -2156,7 +2156,7 @@ function comprensionDe(Box, Text, Button, $, a) {
   const cambia = q.antes || q.ahora
     ? [linea('comp-cambia-t', 'Qué cambia', { dimColor: true, size: 'caption', weight: 'semibold' }), ...(q.antes ? [linea('comp-antes', 'Antes: ' + q.antes)] : []), ...(q.ahora ? [linea('comp-ahora', 'Ahora: ' + q.ahora)] : [])]
     : []
-  const tarjeta = [...cambia, ...seccion('para-que', 'Para qué', q.para_que), ...(q.para_que || cambia.length ? seccion('texto', 'La pregunta', q.texto, { weight: 'semibold' }) : [linea('comp-texto', q.texto, { weight: 'semibold' })])]
+  const tarjeta = [...seccion('espero', 'Qué espero de ti', q.espero), ...cambia, ...seccion('para-que', 'Para qué', q.para_que), ...(q.para_que || cambia.length ? seccion('texto', 'La pregunta', q.texto, { weight: 'semibold' }) : [linea('comp-texto', q.texto, { weight: 'semibold' })])]
   const encabezado = cual ? [linea('comp-cual', cual, { dimColor: true, size: 'caption' })] : []
   return [...anterior, ...encabezado, ...tarjeta, explicame, ...detalle, fila(botones)]
 }

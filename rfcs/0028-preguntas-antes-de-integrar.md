@@ -203,6 +203,9 @@ PR.
 - **El estilo lo eligió la persona:** la primera versión («Para qué es», «La pregunta», «Qué espero de ti») no la
   entendió; viendo la misma tarjeta escrita de tres formas eligió «antes y ahora». En ese estilo, «Ahora» explica lo
   que la pregunta comprueba: la pregunta confirma que se entendió el cambio, no busca pillar.
+- **«Qué espero de ti» arriba, fijo:** la persona no sabía que la pregunta era para mostrar que entendió. qdd pone
+  arriba de toda tarjeta el mismo texto: confirmar que se entiende qué cambia, la respuesta está en «Qué cambia» y no
+  es un examen. Con eso y una pregunta sobre qué cambia, respondió 9 de 9.
 - **Sin «Leído»:** la tarjeta se responde de entrada; el relato se abre con «Explícame», junto a la explicación. Un
   cliente que todavía manda «leído» no falla.
 - **La regla de los 3 meses** es determinista: QDD no juzga si se entiende, rechaza lo que con seguridad no se entiende

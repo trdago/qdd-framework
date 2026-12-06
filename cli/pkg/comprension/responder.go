@@ -45,10 +45,15 @@ type Resultado struct {
 	Evidencia  string `json:"evidencia"`
 }
 
-// VistaPregunta es la tarjeta pendiente tal como se muestra: qué cambia (antes y ahora), para qué y la pregunta, sin la
-// correcta, el porqué ni la evidencia.
+// EsperoDeTi encabeza toda tarjeta. Sin él la persona no sabía que la pregunta era para mostrar que entendió
+// (2026-12-06); con él respondió 9 de 9. Es igual en toda tarjeta, así que lo pone qdd y no la IA.
+const EsperoDeTi = "Que confirmes que entiendes qué cambia antes de integrarlo. La respuesta está en «Qué cambia»; no es un examen."
+
+// VistaPregunta es la tarjeta pendiente tal como se muestra: qué se espera de la persona, qué cambia (antes y ahora),
+// para qué y la pregunta, sin la correcta, el porqué ni la evidencia.
 type VistaPregunta struct {
 	Tipo         string   `json:"tipo"`
+	Espero       string   `json:"espero,omitempty"`
 	Antes        string   `json:"antes,omitempty"`
 	Ahora        string   `json:"ahora,omitempty"`
 	ParaQue      string   `json:"para_que,omitempty"`
@@ -186,7 +191,7 @@ func (r Registro) Vista() Vista {
 		return v
 	}
 	q, punto := r.pregunta(p), r.Banco.Puntos[p.Punto]
-	v.Pregunta = &VistaPregunta{Tipo: punto.Tipo, Antes: punto.Antes, Ahora: punto.Ahora, ParaQue: punto.ParaQue, Texto: q.Texto, Alternativas: q.Alternativas, Reserva: p.Reserva, Explicacion: q.Explicacion}
+	v.Pregunta = &VistaPregunta{Tipo: punto.Tipo, Espero: EsperoDeTi, Antes: punto.Antes, Ahora: punto.Ahora, ParaQue: punto.ParaQue, Texto: q.Texto, Alternativas: q.Alternativas, Reserva: p.Reserva, Explicacion: q.Explicacion}
 	return v
 }
 

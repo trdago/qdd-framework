@@ -18,6 +18,7 @@ objetivo_tecnologico:
         - 'Al integrar a main y con alternativas, no antes de cada commit ni con respuesta abierta juzgada por una IA: lo eligió la persona (2026-11-29). La IA hace muchos commits al día y la respuesta abierta no es determinista.'
         - La IA que deja el merge escribe las preguntas, porque tiene el contexto; QDD no gasta tokens propios y solo revisa la forma y la evidencia.
         - Cada punto trae una pregunta de reserva, para que un error tenga otra pregunta sin esperar a la IA.
+        - '«Qué espero de ti» encabeza toda tarjeta con un texto fijo que pone qdd: confirmar que se entiende qué cambia, la respuesta está en «Qué cambia» y no es un examen. Sin él la persona no sabía para qué era la pregunta (2026-12-06); con él y una pregunta sobre qué cambia respondió 9 de 9.'
         - 'Sin tool MCP propia: tools/list estaba a 19 caracteres de su tope de 16.000. En la fase 2 el banco viaja como parámetro del pedido de merge.'
         - 'El relato de qué se construyó y cómo (qué, cómo, lo que la IA decidió sola, lo descartado, lo no verificado) va en la descripción del PR y en el commit de merge, para que viaje con el código y se lea sin QDD: lo eligió la persona (2026-11-29). Las preguntas y respuestas no se versionan porque regalarían las respuestas. Llega en la fase 2.'
         - 'La carpeta es la del repositorio (git common dir), no la del checkout: la IA prepara en un worktree y el panel busca desde el principal. La primera prueba con un PR real (#365) guardó por worktree.'

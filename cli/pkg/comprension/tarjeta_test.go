@@ -96,3 +96,18 @@ func TestVista_TraeLasTresSeccionesDeLaTarjeta(t *testing.T) {
 		t.Fatal("el relato sigue en la vista, para «Explícame»")
 	}
 }
+
+// La persona no sabía que la pregunta era para mostrar que entendió (2026-12-06): con «Qué espero de ti» arriba
+// respondió 9 de 9. Es el mismo texto en toda tarjeta, así que lo pone qdd y no la IA.
+// contrato: comprension#b7b84904
+func TestVista_DiceQueSeEsperaDeLaPersona(t *testing.T) {
+	v := registroDePrueba().Vista()
+	if v.Pregunta == nil || v.Pregunta.Espero != EsperoDeTi {
+		t.Fatalf("la tarjeta dice qué se espera de la persona: %+v", v.Pregunta)
+	}
+	for _, palabra := range []string{"entiendes qué cambia", "«Qué cambia»", "no es un examen"} {
+		if !strings.Contains(EsperoDeTi, palabra) {
+			t.Fatalf("«Qué espero de ti» dice %q: %q", palabra, EsperoDeTi)
+		}
+	}
+}
