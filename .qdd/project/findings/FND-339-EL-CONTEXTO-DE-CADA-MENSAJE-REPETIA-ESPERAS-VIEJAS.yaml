@@ -1,0 +1,9 @@
+id: "FND-339"
+title: "El contexto de cada mensaje repetía las esperas viejas de la persona"
+description: "Auditoría de las consolas del 2026-12-04: «[qdd · panel] Espera a la persona: …» se mandaba solo cuando la lista cambiaba, pero entera. Cada pedido que entraba o salía volvía a mandar los ⏳ viejos: el mismo bloque llegó 60 de 71 veces en una consola (~93 mil caracteres), 48 en otra y 39 en una tercera."
+impact: "Contexto y tokens gastados en cada turno en lo que la IA ya sabía, en conversaciones sin relación."
+action_taken: "Cada sesión recibe solo las esperas nuevas para ella, y las que ya conoce se cuentan («más N que ya conoces»). Lo dicho se guarda por sesión, así que otra sesión del proyecto recibe la lista entera la primera vez."
+test_result: "sincronia_test.go TestContextoCiclo_SoloLoNuevoYLoYaDichoSeCuenta_FND339 (fallaba antes) y las pruebas de ContextoCiclo previas pasan."
+status: resolved
+detectado_por: ia
+date: "2026-12-04"

@@ -207,6 +207,62 @@ func (e Estado) buscar(id string) int {
 	return -1
 }
 
+// idDeTarea: el id tal cual si existe; si no, el de la única tarea abierta con ese nombre, sin tildes ni mayúsculas
+// (FND-343).
+func (e Estado) idDeTarea(ref string) string {
+	if e.buscar(ref) >= 0 {
+		return ref
+	}
+	var ids []string
+	for _, f := range e.Abiertos() {
+		if mismaClave(f.Nombre, ref) {
+			ids = append(ids, f.ID)
+		}
+	}
+	if len(ids) != 1 {
+		return ref
+	}
+	return ids[0]
+}
+
+// CeldaDe devuelve el id de la tarea y el nombre de la etapa como los escribe el archivo, entendiendo lo que entiende set
+// (el nombre de la tarea, la etapa sin tildes); lo que no reconoce vuelve tal cual.
+func CeldaDe(root, tarea, etapa string) (string, string) {
+	e, err := Load(root)
+	if err != nil {
+		return tarea, etapa
+	}
+	tarea = e.idDeTarea(tarea)
+	i := e.buscar(tarea)
+	if i < 0 {
+		return tarea, etapa
+	}
+	return tarea, e.etapaDe(e.Frentes[i], etapa)
+}
+
+// etapaDe: la etapa de la tarea tal cual, o la única que calza escrita sin tildes, mayúsculas ni espacios
+// («validacion-real» es «Validación real», FND-343, MEJ-121).
+func (e Estado) etapaDe(f Frente, etapa string) string {
+	if e.tieneEtapa(f, etapa) {
+		return etapa
+	}
+	var calzan []string
+	for _, et := range e.EtapasDe(f) {
+		if mismaClave(et, etapa) {
+			calzan = append(calzan, et)
+		}
+	}
+	if len(calzan) != 1 {
+		return etapa
+	}
+	return calzan[0]
+}
+
+func mismaClave(a, b string) bool {
+	ka := strings.Join(palabras(a), "-")
+	return ka != "" && ka == strings.Join(palabras(b), "-")
+}
+
 // tieneEtapa: la etapa es de las de la tarea (las de su ciclo).
 func (e Estado) tieneEtapa(f Frente, etapa string) bool {
 	return contiene(e.EtapasDe(f), etapa)

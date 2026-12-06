@@ -37,8 +37,10 @@ var (
 	reComandoParaLaPersona = regexp.MustCompile("(?im)(?:^|[.:;!?]\\s+)(?:[-*]\\s+|\\d+[.)]\\s+)?(?:corre|ejecuta|escribe|lanza|pega|run|execute|type)\\b[^`\\n]{0,40}`([^`/\\n][^`\\n]*)`")
 	// «! comando»: la forma de Claude Code de pedirle a la persona que corra algo en la sesión.
 	reComandoConBang = regexp.MustCompile("`(!\\s*[^`\\n]+)`")
-	rePedirPorCLI    = regexp.MustCompile(`\bqdd\S*\s+consola\s+pedir\b`)
-	reEsperaPorCLI   = regexp.MustCompile(`\bqdd\S*\s+estado\s+set\b[^\n]*(?:\bespera\b|⏳)`)
+	// Entre comillas invertidas también van un hash de commit o el nombre de una variable: no son comandos (FND-341).
+	reNoEsComando  = regexp.MustCompile(`^(?:[0-9a-f]{7,40}|[A-Z][A-Z0-9_]*)$`)
+	rePedirPorCLI  = regexp.MustCompile(`\bqdd\S*\s+consola\s+pedir\b`)
+	reEsperaPorCLI = regexp.MustCompile(`\bqdd\S*\s+estado\s+set\b[^\n]*(?:\bespera\b|⏳)`)
 )
 
 // QueFaltaAlTerminar dice qué tiene que dejar la IA en el panel antes de terminar, o "" si nada.
@@ -66,6 +68,9 @@ func preguntaFinal(mensaje string) string {
 		return ""
 	}
 	linea := texto[strings.LastIndex(texto, "\n")+1:]
+	if strings.HasPrefix(strings.TrimSpace(linea), ">") {
+		return "" // una cita de otro (FND-341), no una pregunta de la IA
+	}
 	desde := strings.LastIndex(linea, "¿")
 	if desde < 0 {
 		desde = inicioDeOracion(linea)
@@ -87,8 +92,10 @@ func comandoParaLaPersona(mensaje string) string {
 	if m := reComandoConBang.FindStringSubmatch(mensaje); m != nil {
 		return recortar(m[1], topePregunta)
 	}
-	if m := reComandoParaLaPersona.FindStringSubmatch(mensaje); m != nil {
-		return recortar(m[1], topePregunta)
+	for _, m := range reComandoParaLaPersona.FindAllStringSubmatch(mensaje, -1) {
+		if !reNoEsComando.MatchString(strings.TrimSpace(m[1])) {
+			return recortar(m[1], topePregunta)
+		}
 	}
 	return ""
 }

@@ -25,7 +25,8 @@ func registerEstadoTool(s *server.MCPServer) {
 		mcp.WithDescription(descripcionEstadoMCP),
 		mcp.WithString("accion", mcp.Description("ver|nueva|set|cerrar|check|activar|pulso|terminar|objetivo|tarea|ciclo")),
 		mcp.WithString("fuente", mcp.Description("agente|subagente|comando")),
-		mcp.WithString("frente", mcp.Description("Id.")),
+		mcp.WithString("frente", mcp.Description("Id (o tarea).")),
+		mcp.WithString("tarea"),
 		mcp.WithString("nombre", mcp.Description("Al crearla.")),
 		mcp.WithString("etapa", mcp.Description("Columna (ciclo: todas, con coma).")),
 		mcp.WithString("estado", mcp.Description("ok|espera|falla|na")),
@@ -36,7 +37,7 @@ func registerEstadoTool(s *server.MCPServer) {
 		mcp.WithString("falla"),
 		mcp.WithString("requiere_aprobacion", mcp.Description("Quién aprueba el ✅.")),
 		mcp.WithBoolean("aprobado", mcp.Description("La pide a la persona; nunca tú.")),
-		mcp.WithString("motivo", mcp.Description("Del cierre.")),
+		mcp.WithString("motivo"),
 		mcp.WithBoolean("descartado", mcp.Description("En vez de cerrar.")),
 		mcp.WithString("respuesta"),
 		mcp.WithString("objetivo", mcp.Description("Id.")),
@@ -64,7 +65,7 @@ func handleEstadoTool(ctx context.Context, request mcp.CallToolRequest) (*mcp.Ca
 		return resultadoSet(root, cambioDesde(request), boolArg(request, "aprobado"), now)
 	}
 	if accion == "cerrar" {
-		err := estado.Cerrar(root, stringArg(request, "frente"), stringArg(request, "motivo"), boolArg(request, "descartado"), now)
+		err := estado.Cerrar(root, frenteDe(request), stringArg(request, "motivo"), boolArg(request, "descartado"), now)
 		return resultadoEscritura(err, "tarea cerrada")
 	}
 	if accion == "ciclo" {
@@ -83,17 +84,17 @@ func handleEstadoTool(ctx context.Context, request mcp.CallToolRequest) (*mcp.Ca
 		return resultadoEscritura(estado.GuardarTarea(root, cambioTareaDesde(request), now), "tarea actualizada")
 	}
 	if accion == "activar" {
-		return resultadoEscritura(estado.Activar(root, stringArg(request, "frente"), "mcp", now), "tarea en curso: el panel la muestra «● running» y se apaga sola a los 120 s sin pulsos")
+		return resultadoEscritura(estado.Activar(root, frenteDe(request), "mcp", now), "tarea en curso: el panel la muestra «● running» y se apaga sola a los 120 s sin pulsos")
 	}
 	if accion == "terminar" {
-		return resultadoEscritura(estado.Terminar(root, stringArg(request, "frente")), "tarea fuera de curso")
+		return resultadoEscritura(estado.Terminar(root, frenteDe(request)), "tarea fuera de curso")
 	}
 	if accion == "pulso" {
 		fuente := strings.TrimSpace(stringArg(request, "fuente"))
 		if fuente == "" {
 			fuente = estado.FuenteAgente
 		}
-		id, err := estado.Pulsar(root, stringArg(request, "frente"), fuente, now)
+		id, err := estado.Pulsar(root, frenteDe(request), fuente, now)
 		if err == nil && id == "" {
 			return mcp.NewToolResultText("sin tarea en curso: el pulso no hizo nada (declárala con accion=activar)"), nil
 		}
@@ -115,9 +116,17 @@ func handleEstadoTool(ctx context.Context, request mcp.CallToolRequest) (*mcp.Ca
 	return mcp.NewToolResultText(estado.Markdown(e, now, estado.AlcanceAbiertos)), nil
 }
 
+// frenteDe: la tarea va en «frente»; «tarea», como en el CLI, vale igual si falta (FND-343, MEJ-110).
+func frenteDe(request mcp.CallToolRequest) string {
+	if f := stringArg(request, "frente"); strings.TrimSpace(f) != "" {
+		return f
+	}
+	return stringArg(request, "tarea")
+}
+
 func cambioDesde(request mcp.CallToolRequest) estado.Cambio {
 	return estado.Cambio{
-		Frente:             stringArg(request, "frente"),
+		Frente:             frenteDe(request),
 		Nombre:             stringArg(request, "nombre"),
 		Etapa:              stringArg(request, "etapa"),
 		Estado:             stringArg(request, "estado"),
@@ -133,7 +142,7 @@ func cambioDesde(request mcp.CallToolRequest) estado.Cambio {
 
 // cambioTareaDesde: un argumento ausente no cambia nada; «-» lo deja vacío.
 func cambioTareaDesde(request mcp.CallToolRequest) estado.CambioTarea {
-	c := estado.CambioTarea{ID: stringArg(request, "frente"), Nombre: stringArg(request, "nombre"), AunqueExista: boolArg(request, "aunque_exista")}
+	c := estado.CambioTarea{ID: frenteDe(request), Nombre: stringArg(request, "nombre"), AunqueExista: boolArg(request, "aunque_exista")}
 	if o := strings.TrimSpace(stringArg(request, "objetivo")); o != "" {
 		c.CambiaObjetivo = true
 		c.Objetivo = strings.TrimPrefix(o, "-")
@@ -159,15 +168,17 @@ func resultadoEscritura(err error, ok string) (*mcp.CallToolResult, error) {
 // resultadoSet recuerda declarar la tarea en el momento en que se la ve avanzar sin declarar (MEJ-021). No la enciende:
 // un ✅ también puede ser el último de una tarea ya terminada, y el teléfono diría «Trabajando» sin nadie trabajando.
 func resultadoSet(root string, c estado.Cambio, aprobado bool, now time.Time) (*mcp.CallToolResult, error) {
+	c.PideAprobacion = aprobado
 	if err := estado.Set(root, c, now); err != nil {
 		return resultadoEscritura(err, "")
 	}
 	hecho := "celda actualizada en " + estado.Ruta + "."
 	if aprobado {
-		if err := pedirAprobacion(root, c.Frente, c.Etapa, now); err != nil {
+		comando, err := pedirAprobacion(root, c.Frente, c.Etapa, now)
+		if err != nil {
 			return resultadoEscritura(err, "")
 		}
-		hecho += " La aprobación no la das tú: quedó en el panel el pedido 🔑 de la persona «" + comandoAprobar(c.Frente, c.Etapa) + "»."
+		hecho += " La aprobación no la das tú: quedó en el panel el pedido 🔑 de la persona «" + comando + "»."
 	}
 	if estado.NormalizarEstado(c.Estado) != estado.Hecho {
 		return mcp.NewToolResultText(hecho), nil

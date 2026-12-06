@@ -82,7 +82,7 @@ func TestSave_RejectsIncompleteOrUnsafeRecords(t *testing.T) {
 	m := Module{ID: "../escape", Rutas: []string{"../otro-repo", "no/existe"}}
 	_, problems := Save(root, m)
 	joined := strings.Join(problems, "\n")
-	for _, want := range []string{"id:", "nombre:", "objetivo_operativo.problema", "criterio_de_exito", "arquitectura", "pruebas:", "'../otro-repo' debe ser relativa", "'no/existe' no existe"} {
+	for _, want := range []string{"id:", "nombre:", "objetivo_operativo.problema", "criterio_de_exito", "arquitectura", "pruebas:", "'../otro-repo' debe ser relativa"} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("faltó el problema %q en:\n%s", want, joined)
 		}
@@ -207,7 +207,7 @@ func TestTextoAprobada_SinCommitLoDice(t *testing.T) {
 // archivo ya exista. Solo los datos que escribe QDD (DatosDeQDD) quedan exentos.
 func TestValidateRutas_LosDatosDelTutorNoTienenQueExistirTodavia_FND108(t *testing.T) {
 	m := Module{Rutas: []string{".qdd/project/tutor/plan.yaml", ".qdd/project/tutor/artefactos/"}}
-	if problems := m.validateRutas(t.TempDir()); len(problems) != 0 {
+	if problems := m.validateRutas(t.TempDir(), true); len(problems) != 0 {
 		t.Fatalf("el tutor los escribe al aplicar la receta: %v", problems)
 	}
 }
@@ -215,11 +215,11 @@ func TestValidateRutas_LosDatosDelTutorNoTienenQueExistirTodavia_FND108(t *testi
 func TestValidateRutas_ElEstadoDeQDDNoTieneQueExistirTodavia_FND084(t *testing.T) {
 	root := t.TempDir()
 	m := Module{Rutas: []string{".qdd/project/estado.yaml"}}
-	if problems := m.validateRutas(root); len(problems) != 0 {
+	if problems := m.validateRutas(root, true); len(problems) != 0 {
 		t.Fatalf("el archivo de estado lo crea su comando después: %v", problems)
 	}
 	m.Rutas = []string{"internal/estado"}
-	if problems := m.validateRutas(root); len(problems) == 0 {
+	if problems := m.validateRutas(root, true); len(problems) == 0 {
 		t.Fatal("cualquier otra ruta tiene que existir")
 	}
 }
