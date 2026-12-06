@@ -1,0 +1,9 @@
+id: "FND-361"
+title: "mergear-pr movió un PR a main porque tomó por muerta una rama integrada que seguía viva"
+description: "2026-12-06: el arreglo del FND-357 (#388, en la 2.11.0-rc.3) daba por muerta toda rama que alguna vez se integró con un PR. feat/panel-flujo se integró a main en noviembre (#362) y siguió siendo la rama de la 2.11; al integrar el #391 (base feat/panel-flujo), mergear-pr lo movió a main y lo integró ahí (b997f92d), arrastrando 87 commits de la 2.11 a main. El #391 no llegó a feat/panel-flujo."
+impact: "main en GitHub quedó con el trabajo de la 2.11, que todavía no sale a latest (npm no cambió: latest se publica desde el tag v2.10.0). Con la rc.3 instalada, todo mergear-pr hacia feat/panel-flujo iba a ir a main."
+action_taken: "Una rama integrada solo está muerta si su punta sigue siendo la del PR que la integró (gh api …/git/ref/heads/<rama> contra headRefOid); si recibió commits después, está viva y el PR se integra ahí. En una cadena se detiene en la primera viva. El #391 se trajo a feat/panel-flujo en este mismo PR. Mientras la rc.3 esté instalada, el merge se pide con el binario de esta rama."
+test_result: "prs_base_integrada_fnd357_test.go: los dos casos de FND-361 fallaron antes y pasan después; los de FND-357 siguen pasando. Contra GitHub real: feat/panel-flujo sale viva (punta aa0bc370 ≠ #362 1bd3f9e9); feat/comprension-tarjeta y fix/estado-ver-una-tarea salen muertas."
+status: resolved
+detectado_por: ia
+date: "2026-12-06"
