@@ -49,6 +49,8 @@ type Nodo struct {
 
 	Comentarios []Comentario `yaml:"comentarios,omitempty" json:"comentarios,omitempty"`
 	Items       []Item       `yaml:"items,omitempty" json:"items,omitempty"`
+	// Imagen es el archivo de su imagen en CarpetaImagenes/<flujo>/ (imagenes.go); vacío si no tiene.
+	Imagen string `yaml:"imagen,omitempty" json:"imagen,omitempty"`
 }
 
 // Flujo empieza en su primer nodo; todos los demás tienen que poder alcanzarse desde ahí.
@@ -166,6 +168,7 @@ func problemasDeNodo(n Nodo, plantilla Plantilla, vistos map[string]bool) []stri
 		problemas = append(problemas, problemasDeComentario(fmt.Sprintf("el nodo %q", n.ID), c)...)
 	}
 	problemas = append(problemas, problemasDeItems(n.ID, n.Items)...)
+	problemas = append(problemas, problemasDeImagen(n)...)
 	return problemas
 }
 

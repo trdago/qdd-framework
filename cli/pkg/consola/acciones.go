@@ -326,7 +326,7 @@ func (a Accion) Ejecutar(root, bin string, salida io.Writer) int {
 		return ejecutarPedido(root, a, salida)
 	}
 	if a.Tipo == TipoAbrir {
-		return abrir(a, salida)
+		return abrir(a, salida, "Carpeta abierta")
 	}
 	if a.Tipo == TipoDescartar {
 		return descartar(root, a, salida)
