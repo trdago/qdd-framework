@@ -29,6 +29,7 @@ objetivo_tecnologico:
         - 'Hooks (2026-11-20): pre-commit corre qdd puertas hook pre-commit (puerta audit) y commit-msg la finding (sin las líneas # del editor). Solo el 2 de qdd corta el commit (|| [ $? -ne 2 ] || exit 1, que sirve con sh -e de husky): sin qdd, con uno viejo o si falla, pasa. Dentro de Claude Code (CLAUDECODE) el hook decide pero no anota: el panel ya anotó ese commit. Con husky (core.hooksPath que termina en .husky/_, también absoluto) van en el .husky/ versionado del worktree; husky corre el del checkout principal, así que rigen cuando la rama llega a él. doctor --fix activa puertas: {} e instala los hooks; sin policies.yaml escribe las políticas por defecto, que son las que ya regían, junto con las puertas (FND-325, la persona eligió «Sí, ambas», 2026-11-26), y en una carpeta sin .qdd/config.yaml no crea nada y manda a qdd init; init las deja activas en un proyecto nuevo. Los hooks son de todo el repositorio: se resuelven en su raíz y init y doctor --fix los instalan solo si el proyecto es esa raíz (un proyecto en una subcarpeta, o una prueba como TestPipelineExecution que corre init en cli/cmd, no los toca); en una subcarpeta doctor revisa solo la política, no los hooks (FND-245).'
         - 'Tope (FND-277, 2026-11-21): los hechos de una puerta (git) se esperan hasta 1,5 s, menos que los 2 s del panel, para que la anote qdd; pasado eso qdd puertas revisar y qdd puertas hook dejan pasar y anotan «error». El hook de git no tiene otro tope.'
         - 'Carpetas locales (FND-305, 2026-11-24): .qdd/working y .qdd/cache quedan fuera de la huella, como el tablero y los registros del MCP: las escribe qdd al correr, hasta el propio hook, y un proyecto nuevo no las ignora en git.'
+        - 'Cachés de Python (FND-363, MEJ-109, 2026-12-06): __pycache__ y los .pyc quedan fuera de la huella aunque estén versionados: cada corrida de pytest los regenera y no son código. Las citas de contrato tampoco se buscan en __pycache__ ni en archivos binarios (un byte NUL en los primeros 8 KB, como git).'
         - 'Restos de la huella (FND-293, 2026-11-22): un corte por el tope deja la huella a medias (qdd sale sin su defer y el git abandonado sigue); cada huella borra los .git/qdd-huella-* de más de 1 min (RestoHuella) y no toca uno reciente, que puede ser de otra huella en curso.'
         - 'Puerta persona (RFC 0028, 2026-11-29): qdd consola comprension lo corre solo el panel con el clic de la persona; si lo corre la IA se rechaza siempre, sin hechos que leer. qdd comprension preparar y estado no pasan por ella.'
     invariantes:
@@ -46,5 +47,5 @@ fuentes:
     - cli/pkg/uso/uso.go
     - cli/cmd/audit.go
     - cli/pkg/consola/mod/qdd-tareas/hooks/register.js
-ultima_revision: "2026-11-29"
-revisado_en_commit: 9b874ed31662
+ultima_revision: "2026-12-06"
+revisado_en_commit: 49f7afbc6e6f

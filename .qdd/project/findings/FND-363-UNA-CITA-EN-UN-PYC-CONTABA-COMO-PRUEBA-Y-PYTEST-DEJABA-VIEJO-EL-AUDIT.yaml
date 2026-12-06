@@ -1,0 +1,9 @@
+id: "FND-363"
+title: "Una cita en un .pyc contaba como prueba, y pytest dejaba viejo el audit en un repo con .pyc versionados"
+description: "MEJ-109 (encuesta a las consolas, 2026-11-28): qdd modules context dijo «probado en tests/__pycache__/test_x.cpython-314-pytest-9.1.1.pyc:115». Además, en un repositorio con .pyc versionados, correr pytest los regeneraba y la puerta del commit pedía otro audit. Verificado el 2026-12-06 leyendo el código: CitasDePruebas toma como prueba todo archivo bajo tests/ y lo lee como texto, y la huella de la puerta cuenta todo lo que git sigue."
+impact: "Un invariante podía figurar como probado sin una prueba real. Y en un proyecto Python cada corrida de pruebas obligaba a otro audit antes de commitear, aunque el código no cambiara."
+action_taken: "Las citas no se buscan en __pycache__ ni en archivos binarios (un byte NUL en los primeros 8 KB, como git). __pycache__ y los .pyc quedan fuera de la huella. Decisión nueva en la ficha puertas."
+test_result: "contrato_binarios_mej109_test.go y huella_pycache_mej109_test.go fallaron antes (la cita salía en el .pyc y en un .bin; la huella cambiaba) y pasan después; go test ./pkg/modules ./pkg/puertas en verde."
+status: resolved
+detectado_por: ia
+date: "2026-12-06"
