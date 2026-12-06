@@ -120,6 +120,26 @@ un registro repetido se rechazan. `qdd ambiente levantar <ambiente>` lee la zona
 hay hoy, o igual. Solo hace GET. Lo que la zona tiene sin declarar no aparece: levantar nunca borra lo que el archivo
 no nombra. Aplicar, y los otros proveedores (Supabase, AWS, Resend), quedan para lo que sigue, siempre tras el clic.
 
+## Importar los .env (2026-12-05)
+
+Propuesto el 2026-11-13; el modo goal eligió las opciones recomendadas el 2026-11-26. `qdd baul importar` pasa al baúl
+los secretos de los `.env` del proyecto, cada uno con su dirección estándar, para que doctor deje de encontrarlos
+regados:
+
+- **Quién:** la persona, en su terminal. El plan (archivo, variable, nombre, dirección y qué hará) se muestra siempre,
+  sin valores; escribir pide su sí. Sin terminal, como una IA o un pedido, solo muestra el plan. Cada valor se lee del
+  archivo justo antes de guardarlo: no pasa por el plan, la salida ni el chat.
+- **Dirección:** el ambiente sale del sufijo (sin sufijo y `.local` son dev; `staging` y `qa`, qa; `production`, prod;
+  otro sufijo se salta); el servidor y la cuenta, del host y el usuario de una URL con clave o del proveedor conocido
+  por el prefijo; el servicio es el proyecto; la clase, del esquema de la URL o del nombre.
+- **Variable:** la entrada guarda el nombre original y `usar` la entrega igual. Una variable de un tipo conocido
+  (`GITHUB_TOKEN`) entra con ese tipo, y `verificar` la prueba.
+- **Sin duplicar:** una dirección que ya está en el baúl, o que un archivo más específico ya da (`.env.local` antes que
+  `.env`), no se vuelve a guardar.
+- **El `.env` queda intacto** en esta fase. Vaciarlo es de la persona cuando la app ya tome los valores del baúl.
+- **Después:** otros archivos comunes (`appsettings.json`, `application.properties`, el `environment` de
+  docker-compose).
+
 ## Lo que el baúl no protege
 
 Es honesto decirlo: en Linux, el llavero abierto lo lee cualquier proceso del mismo usuario, incluida una IA que llame

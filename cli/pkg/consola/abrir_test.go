@@ -93,3 +93,25 @@ func TestPanel_TraeLaCarpetaDelProyecto(t *testing.T) {
 		t.Fatalf("el panel recibe la raíz para el enlace: %s", out)
 	}
 }
+
+// Imagen por nodo: «Abrir imagen» del panel la abre con el visor del sistema, igual que la carpeta.
+func TestAbrirArchivo_PasaLaRutaAlAbridor(t *testing.T) {
+	anotado := abridorFalso(t, 0)
+	ruta := filepath.Join(t.TempDir(), "inicio.png")
+	var salida bytes.Buffer
+	if codigo := AbrirArchivo(ruta, &salida); codigo != 0 {
+		t.Fatalf("código %d: %s", codigo, salida.String())
+	}
+	var abierta []byte
+	for i := 0; i < 50 && len(abierta) == 0; i++ {
+		abierta, _ = os.ReadFile(anotado)
+		time.Sleep(20 * time.Millisecond)
+	}
+	if string(abierta) != ruta || !strings.Contains(salida.String(), "Abierta") {
+		t.Fatalf("el abridor recibe la imagen: %q · %q", abierta, salida.String())
+	}
+	buscarAbridor = func() (Abridor, bool) { return Abridor{}, false }
+	if codigo := AbrirArchivo(ruta, &salida); codigo == 0 {
+		t.Fatal("sin abridor lo dice y sale con error")
+	}
+}

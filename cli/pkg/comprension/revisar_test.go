@@ -26,6 +26,7 @@ func pregunta(texto, evidencia string) Pregunta {
 		Correcta:     0,
 		PorQue:       "Lo dice la invariante.",
 		Evidencia:    evidencia,
+		Explicacion:  "Piensa en una copia que va a otro equipo y la conexión se corta a la mitad.",
 	}
 }
 
@@ -267,5 +268,25 @@ func TestRevisar_ElComoTraeUnC4DelNivelTocado(t *testing.T) {
 	b.Relato.C4 = C4{Nivel: NivelContexto, Diagrama: "\n%% el sistema\nC4Context\n  System(q, \"QDD\")\n  System_Ext(g, \"GitHub\")\n  Rel(q, g, \"lee x.go del PR\")"}
 	if motivos := Revisar(b, novedadDePrueba()); len(motivos) > 0 {
 		t.Fatalf("un C4 de contexto que nombra un archivo del PR se acepta: %q", motivos)
+	}
+}
+
+// contrato: comprension#c37ae267
+func TestRevisar_CadaPreguntaTraeSuExplicacion(t *testing.T) {
+	b := bancoDePrueba()
+	b.Puntos[1].Reserva.Explicacion = "  "
+	motivosConTexto(t, Revisar(b, novedadDePrueba()), "punto 2, reserva: falta la explicación")
+}
+
+// contrato: comprension#c37ae267
+func TestRevisar_LaExplicacionNoNombraLaCorrecta(t *testing.T) {
+	b := bancoDePrueba()
+	b.Puntos[0].Principal.Explicacion = "Cuando la red falla, se reintenta solo hasta que vuelve."
+	motivosConTexto(t, Revisar(b, novedadDePrueba()), "punto 1, principal: la explicación nombra la correcta")
+
+	b = bancoDePrueba()
+	b.Puntos[0].Principal.Explicacion = "Cuando la red falla, ¿se pierde el dato? Piensa en la copia a medias."
+	if motivos := Revisar(b, novedadDePrueba()); len(motivos) > 0 {
+		t.Fatalf("nombrar una alternativa equivocada no regala la respuesta: %q", motivos)
 	}
 }

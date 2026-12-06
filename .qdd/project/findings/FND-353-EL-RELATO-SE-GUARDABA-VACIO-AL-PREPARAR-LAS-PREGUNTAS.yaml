@@ -1,0 +1,9 @@
+id: "FND-353"
+title: "El relato se guardaba vacío al preparar las preguntas: el panel mostraba solo los títulos"
+description: "2026-12-05: la persona mandó una captura del pedido del #378 con «Qué se construyó», «Cómo», «C4», «Lo que la IA decidió sola», «Lo que descartó» y «Lo que no pudo verificar» sin texto, y preguntó qué esperaba el panel de ella. Barajar armaba el banco barajado solo con el PR y los puntos, sin el relato, y Preparar guardaba ese banco. Revisar sí había comprobado el relato, antes de barajar."
+impact: "Los diez PR con preguntas de #374 a #384 se guardaron con el relato vacío: la persona tenía que apretar «Leído» sin nada que leer, y el commit de merge iba a salir sin el relato. La descripción del PR en GitHub sí lo traía."
+action_taken: "Barajar conserva el relato. Se vuelven a preparar las preguntas de los PR pendientes con el binario arreglado (empiezan de cero: ninguna estaba respondida)."
+test_result: "registro_test.go: TestPreparar_GuardaElRelatoQueSeLeeAntesDeLasPreguntas falló antes del arreglo (relato vacío en el registro) y pasa después; go test ./pkg/comprension ./cmd ./pkg/consola pasa."
+status: resolved
+detectado_por: persona
+date: "2026-12-05"

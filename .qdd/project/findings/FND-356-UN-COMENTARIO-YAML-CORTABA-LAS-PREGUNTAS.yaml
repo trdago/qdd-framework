@@ -1,0 +1,9 @@
+id: "FND-356"
+title: "Un « #» sin comillas en el YAML de las preguntas las cortaba sin avisar"
+description: "2026-12-05, al preguntarle a la persona las del #374 por el chat: la pregunta 1 llegó al panel como «La IA intenta dejarte un pedido con el motivo «Mergear», sin el «#367». ¿Qué pasa?». En YAML, « #» sin comillas abre un comentario, y qdd comprension preparar aceptaba el banco cortado. Pasó en cinco preguntas de los #374, #382 y #384, y en un porqué del #385."
+impact: "La persona veía preguntas sin sentido («El», «¿Por qué el») antes de integrar, justo en el paso que existe para que entienda lo que aprueba."
+action_taken: "comprension.LeerBanco lee el banco como nodos YAML y rechaza uno con comentarios, diciendo la línea y que el texto va entre comillas. preparar lo usa. Los bancos cortados se prepararon de nuevo."
+test_result: "leer_fnd356_test.go falló antes (LeerBanco no existía y el texto llegaba cortado) y pasa después; el JSON se sigue leyendo igual."
+status: resolved
+detectado_por: ia
+date: "2026-12-05"

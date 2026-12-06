@@ -66,7 +66,7 @@ func escribirEnPR(t *testing.T, dir, ruta, contenido string) {
 }
 
 func preguntaComprension(texto, evidencia string) string {
-	return fmt.Sprintf(`{"texto": %q, "alternativas": ["Se reintenta solo", "Se pierde el dato", "Avisa a la persona", "Corta el proceso"], "correcta": 0, "por_que": "Lo dice la ficha.", "evidencia": %q}`, texto, evidencia)
+	return fmt.Sprintf(`{"texto": %q, "alternativas": ["Se reintenta solo", "Se pierde el dato", "Avisa a la persona", "Corta el proceso"], "correcta": 0, "por_que": "Lo dice la ficha.", "evidencia": %q, "explicacion": "Piensa en una copia que va a otro equipo y la conexión se corta a la mitad."}`, texto, evidencia)
 }
 
 func bancoComprension() string {
