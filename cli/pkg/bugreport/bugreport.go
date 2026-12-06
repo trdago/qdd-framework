@@ -12,6 +12,7 @@ package bugreport
 
 import (
 	"fmt"
+	"go/format"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -263,7 +264,12 @@ func Test%s(t *testing.T) {
 }
 `, "`", "`", "`", "`", strings.ReplaceAll(id, "-", ""), id, id)
 
-	os.WriteFile(path, []byte(testFile), 0644)
+	// Sale con gofmt (FND-342): si no, la regla FMT-01 del gate lo rechaza en cada hallazgo nuevo.
+	codigo, err := format.Source([]byte(testFile))
+	if err != nil {
+		codigo = []byte(testFile)
+	}
+	os.WriteFile(path, codigo, 0644)
 }
 
 // nextFindingID scans dir for existing FND-NNN[-slug].yaml files and returns
