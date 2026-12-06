@@ -15,6 +15,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/qdd-framework/qdd/pkg/blueprints"
+	"github.com/qdd-framework/qdd/pkg/comprension"
 	"github.com/qdd-framework/qdd/pkg/gitenv"
 )
 
@@ -131,14 +133,15 @@ func loNombraOtroPedido(cola []Pedido, n int) bool {
 var reMergeaEnComando = regexp.MustCompile(`\b(?:pr merge|mergear-pr) #?(\d+)\b`)
 
 // nombraPR: el motivo o el comando hablan del PR n («#69», «gh pr merge 69», «gh pr view 69», «mergear-pr 69»). Si el
-// comando mergea otros PR, consultar el n es solo esperarlo: no lo cubre (FND-319).
+// comando mergea otros PR, consultar o nombrar el n, también en el motivo («después de #69»), es solo esperarlo: no lo
+// cubre (FND-319, FND-346).
 func nombraPR(n int, motivo, comando string) bool {
 	num := strconv.Itoa(n)
-	if regexp.MustCompile(`#` + num + `\b`).MatchString(motivo) {
-		return true
-	}
 	if mergea := reMergeaEnComando.FindAllStringSubmatch(comando, -1); len(mergea) > 0 {
 		return slices.ContainsFunc(mergea, func(m []string) bool { return m[1] == num })
+	}
+	if regexp.MustCompile(`#` + num + `\b`).MatchString(motivo) {
+		return true
 	}
 	return regexp.MustCompile(`#` + num + `\b|\bpr view ` + num + `\b`).MatchString(comando)
 }
@@ -157,10 +160,12 @@ func sinAutomaticosQueNombra(cola []Pedido, motivo, comando string) []Pedido {
 }
 
 // cederUnPR quita el pedido opcional pendiente más viejo (un PR o una versión de qdd) para que entre uno de la IA; false
-// si no hay ninguno.
+// si no hay ninguno. Uno que es parte de una cadena (espera a otro u otro lo espera) no cede: la IA lo ordenó, y sacarlo
+// rompería la cadena sin avisar (FND-354).
 func cederUnPR(cola []Pedido) ([]Pedido, bool) {
+	esperado := esperados(cola)
 	for i, p := range cola {
-		if p.Opcional() && p.Estado == EstadoPendiente {
+		if p.Opcional() && p.Estado == EstadoPendiente && len(p.Despues) == 0 && !esperado[p.ID] {
 			return append(append([]Pedido{}, cola[:i]...), cola[i+1:]...), true
 		}
 	}
@@ -316,6 +321,7 @@ type CheckPR struct {
 type VistaPR struct {
 	Estado       string    `json:"state"`
 	Borrador     bool      `json:"isDraft"`
+	Base         string    `json:"baseRefName"`
 	Checks       []CheckPR `json:"statusCheckRollup"`
 	ConWorkflows bool      `json:"-"`
 }
@@ -354,7 +360,7 @@ func MergearPR(root string, n int, salida io.Writer) int {
 
 func mergearPRCon(correr gh, root string, n int, salida io.Writer) int {
 	num := strconv.Itoa(n)
-	b, err := correr(root, "pr", "view", num, "--json", "state,isDraft,statusCheckRollup")
+	b, err := correr(root, "pr", "view", num, "--json", "state,isDraft,baseRefName,statusCheckRollup")
 	if err != nil {
 		fmt.Fprintf(salida, "No se pudo leer el #%d con gh: %v\n", n, err)
 		return 1
@@ -369,7 +375,24 @@ func mergearPRCon(correr gh, root string, n int, salida io.Writer) int {
 		fmt.Fprintln(salida, dice)
 		return codigo
 	}
-	if _, err := correr(root, "pr", "merge", num, "--merge"); err != nil {
+	if codigo, dice := moverDeBaseIntegrada(correr, root, n, v.Base); codigo >= 0 {
+		fmt.Fprintln(salida, dice)
+		return codigo
+	}
+	merge := []string{"pr", "merge", num, "--merge"}
+	r, tienePreguntas := registroDeMerge(root, ComandoMergearPR(n))
+	if tienePreguntas && !r.Entendido() {
+		fmt.Fprintf(salida, "Todavía no: %s.\n", bloqueoComprension(r))
+		return CodigoTodaviaNo
+	}
+	if dice := apiladoSinEntender(correr, root, n); dice != "" {
+		fmt.Fprintf(salida, "Todavía no: %s.\n", dice)
+		return CodigoTodaviaNo
+	}
+	if tienePreguntas {
+		merge = append(merge, "--body", cuerpoDelMerge(r))
+	}
+	if _, err := correr(root, merge...); err != nil {
 		fmt.Fprintf(salida, "No se pudo mergear el #%d: %v\n", n, err)
 		return 1
 	}
@@ -377,7 +400,106 @@ func mergearPRCon(correr gh, root string, n int, salida io.Writer) int {
 	return 0
 }
 
+// maxCadenaDeBases corta una cadena de bases integradas que no termina (un ciclo de ramas).
+const maxCadenaDeBases = 30
+
+// moverDeBaseIntegrada (FND-357): si la base de N es la rama de un PR ya integrado, GitHub no la movió (solo lo hace si
+// la rama se borra) e integrar N lo dejaría en esa rama muerta. Mueve N a la base de ese PR, siguiendo la cadena, y
+// dice «todavía no»: el CI tiene que correr contra la base nueva. -1 si la base sigue vigente; 1 si no se puede saber.
+func moverDeBaseIntegrada(correr gh, root string, n int, base string) (int, string) {
+	if base == "" {
+		return -1, ""
+	}
+	destino, integrado := base, 0
+	for range maxCadenaDeBases {
+		b, err := correr(root, "pr", "list", "--state", "merged", "--head", destino, "--json", "number,baseRefName", "--limit", "1")
+		var prs []struct {
+			Numero int    `json:"number"`
+			Base   string `json:"baseRefName"`
+		}
+		if err != nil || json.Unmarshal(b, &prs) != nil {
+			return 1, fmt.Sprintf("No se pudo ver con gh si la base del #%d (%s) sigue vigente: no se mergea.", n, destino)
+		}
+		if len(prs) == 0 || prs[0].Base == "" {
+			break
+		}
+		if integrado == 0 {
+			integrado = prs[0].Numero
+		}
+		destino = prs[0].Base
+	}
+	if destino == base {
+		return -1, ""
+	}
+	if _, err := correr(root, "pr", "edit", strconv.Itoa(n), "--base", destino); err != nil {
+		return 1, fmt.Sprintf("El #%d apunta a %s, la rama del #%d ya integrado, y no se pudo mover a %s: %v", n, base, integrado, destino, err)
+	}
+	return CodigoTodaviaNo, fmt.Sprintf("Todavía no: el #%d apuntaba a %s, la rama del #%d ya integrado; ahora apunta a %s y espera su CI.", n, base, integrado, destino)
+}
+
 func exists(p string) bool {
 	_, err := os.Stat(p)
 	return err == nil
+}
+
+// apiladoSinEntender: integrar N integra también todo PR abierto cuyo último commit viene dentro de N (un PR apilado).
+// Si alguno tiene preguntas sin responder, dice por qué todavía no (FND-351); "" si no hay ninguno. Si gh no responde,
+// no se integra: no se puede saber.
+func apiladoSinEntender(correr gh, root string, n int) string {
+	pendientes := pendientesDeEntender(root, n)
+	if len(pendientes) == 0 {
+		return ""
+	}
+	b, err := correr(root, "pr", "view", strconv.Itoa(n), "--json", "commits")
+	var v struct {
+		Commits []struct {
+			Oid string `json:"oid"`
+		} `json:"commits"`
+	}
+	if err != nil || json.Unmarshal(b, &v) != nil {
+		return fmt.Sprintf("no se pudo ver con gh qué commits trae el #%d, y otros PR tienen preguntas sin responder", n)
+	}
+	dentro := map[string]bool{}
+	for _, c := range v.Commits {
+		dentro[c.Oid] = true
+	}
+	for _, r := range pendientes {
+		if dice := apiladoDentro(correr, root, n, r, dentro); dice != "" {
+			return dice
+		}
+	}
+	return ""
+}
+
+func pendientesDeEntender(root string, n int) []comprension.Registro {
+	home, err := blueprints.Home()
+	if err != nil {
+		return nil
+	}
+	registros, err := comprension.Listar(home, comprension.ClaveDelRepositorio(root))
+	if err != nil {
+		return nil
+	}
+	var out []comprension.Registro
+	for _, r := range registros {
+		if r.Banco.PR != n && !r.Entendido() {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+func apiladoDentro(correr gh, root string, n int, r comprension.Registro, dentro map[string]bool) string {
+	b, err := correr(root, "pr", "view", strconv.Itoa(r.Banco.PR), "--json", "state,headRefOid")
+	var v struct {
+		State      string `json:"state"`
+		HeadRefOid string `json:"headRefOid"`
+	}
+	if err != nil || json.Unmarshal(b, &v) != nil {
+		return fmt.Sprintf("no se pudo ver con gh si el #%d viene dentro del #%d", r.Banco.PR, n)
+	}
+	if v.State != "OPEN" || !dentro[v.HeadRefOid] {
+		return ""
+	}
+	return fmt.Sprintf("el #%d trae dentro al #%d, y al integrarlo se integra también. %s", n, r.Banco.PR, bloqueoComprension(r))
 }

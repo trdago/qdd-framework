@@ -1,0 +1,9 @@
+id: "FND-359"
+title: "qdd estado ver <tarea> ignoraba la tarea e imprimía todo el tablero"
+description: "MEJ-107 (encuesta a las consolas, 2026-11-28, con 2.11.0-rc.1): qdd estado ver <id> imprimía 28-43 KB de tabla sin avisar que el argumento sobraba, porque estadoVerCmd no validaba argumentos. Verificado el 2026-12-06 con 2.11.0-rc.3: «qdd estado ver mej-107» imprimía los mismos 22 242 bytes que «qdd estado ver»."
+impact: "Una IA que pedía ver una tarea recibía el tablero entero en su contexto (miles de tokens) y tenía que buscarla a mano."
+action_taken: "qdd estado ver [tarea]: con una tarea muestra solo esa (cada etapa con su evidencia, lo que espera y de quién, o su falla; objetivo, dependencias y cierre). La referencia se entiende como en set; un id que no existe sale con error y sugiere el más parecido. Más de un argumento es un error."
+test_result: "una_tarea_mej107_test.go (2) y estado_ver_tarea_mej107_test.go fallaron antes (UnaTarea no existía; ver aceptaba cualquier argumento) y pasan después. go test ./pkg/estado ./cmd en verde."
+status: resolved
+detectado_por: ia
+date: "2026-12-06"

@@ -115,6 +115,16 @@ var (
 	// Una pregunta de aprobación la responde la persona (MEJ-025): la marca su encabezado o su primer verbo.
 	encabezadoAprobacion = regexp.MustCompile(`(?i)^\s*(aprob|approv)`)
 	textoAprobacion      = regexp.MustCompile(`(?i)^[¿\s]*(apruebas|apruebo|aprueba usted|aprobamos|do you approve|approve)\b`)
+	// Lo personal, la plata y lo irreversible esperan a la persona (FND-337; ella lo eligió, 2026-12-04): la IA lo
+	// marca con el encabezado Personal, y qdd lo reconoce también sin marca por lo que dice la pregunta o el pedido.
+	encabezadoPersonal = regexp.MustCompile(`(?i)^\s*(personal|🔒)`)
+	textoReservado     = []*regexp.Regexp{
+		regexp.MustCompile(`(?i)\b(env[ií](o|a|ar|amos)|mand(o|a|ar|amos)|respond(o|e|er|emos)|send|reply)\b[^.?!]*\b(correos?|e-?mails?|mails?|mensajes?|whatsapp|sms|messages?)\b`),
+		regexp.MustCompile(`(?i)\$\s?\d|\b(dinero|plata|pag(o|a|ar|amos|ue)|transfer(ir|encia|ido)|sueldo|cobr(o|ar)|tarjeta|monto|money|payment|pay)\b|para vivir`),
+		regexp.MustCompile(`(?i)\b(borr(ar|o|a|amos)|elimin(ar|o|a|amos)|formate(ar|o|a)|vaci(ar|o)|delete|wipe|erase)\b|no se puede deshacer|irreversible|can(not|'t) be undone`),
+		regexp.MustCompile(`(?i)\b(contraseñ(a|as)|passwords?|credencial(es)?)\b`),
+	}
+	comandoIrreversible = regexp.MustCompile(`(?i)\brm\s+-\w*[rf]|\bpush\b[^;&|]*(--force|\s-f\b)|\b(drop|truncate)\s+(table|database|schema)\b|\bdelete\s+from\b|\bsendmail\b|\bmail\s+-s\b`)
 	// preguntasDeDiseno se puede reemplazar en las pruebas: el catálogo real necesita un blueprint instalado.
 	preguntasDeDiseno = disenoReal
 )
@@ -134,6 +144,31 @@ func normalizarPregunta(s string) string {
 // esDeAprobacion dice si la pregunta pide aprobar algo: el modo goal no la responde aunque traiga recomendada.
 func esDeAprobacion(q ItemPregunta) bool {
 	return encabezadoAprobacion.MatchString(q.Encabezado) || textoAprobacion.MatchString(q.Texto)
+}
+
+// esReservada dice si la pregunta es de la persona por lo que es (FND-337): marcada Personal, o porque manda un mensaje
+// a otra persona, toca plata, borra algo, no se puede deshacer o pide una contraseña. Se mira el encabezado, el texto
+// y la opción recomendada: lo que el modo elegiría.
+func esReservada(q ItemPregunta) bool {
+	if encabezadoPersonal.MatchString(q.Encabezado) {
+		return true
+	}
+	_, nombres := recomendadas(q)
+	return reservado(q.Encabezado + " · " + q.Texto + " · " + strings.Join(nombres, " · "))
+}
+
+func reservado(texto string) bool {
+	for _, re := range textoReservado {
+		if re.MatchString(texto) {
+			return true
+		}
+	}
+	return false
+}
+
+// esPedidoReservado: un pedido que por su motivo es de la persona, o cuyo comando borra, fuerza o manda correo.
+func esPedidoReservado(a Accion) bool {
+	return reservado(a.Etiqueta) || comandoIrreversible.MatchString(a.Detalle)
 }
 
 func esRecomendada(etiqueta string) bool {
@@ -436,9 +471,10 @@ func anotarElegidas(g *goalGuardado, elegidas []Elegida) {
 // elegir resuelve lo que el modo puede resolver y cuenta lo que espera a la persona.
 func elegir(root, bin, sesion string, now time.Time) ([]Elegida, int) {
 	preguntas, esperan := elegirPreguntas(root, now)
-	elegidas := append(preguntas, correrPedidos(root, bin, sesion, now)...)
+	pedidos, reservados := correrPedidos(root, bin, sesion, now)
+	elegidas := append(preguntas, pedidos...)
 	fichas, sinAprobar := aprobarFichas(root, now)
-	return append(elegidas, fichas...), esperan + sinAprobar
+	return append(elegidas, fichas...), esperan + reservados + sinAprobar
 }
 
 func elegirPreguntas(root string, now time.Time) ([]Elegida, int) {
@@ -471,7 +507,7 @@ func respuestaRecomendada(p Pregunta, diseno map[string]bool) (string, string, b
 	respuesta := map[string]RespuestaItem{}
 	var etiquetas []string
 	for _, q := range p.Preguntas {
-		if diseno[normalizarPregunta(q.Texto)] || esDeAprobacion(q) {
+		if diseno[normalizarPregunta(q.Texto)] || esDeAprobacion(q) || esReservada(q) {
 			return "", "", false
 		}
 		valores, nombres := recomendadas(q)
@@ -503,11 +539,17 @@ func recomendadas(q ItemPregunta) ([]string, []string) {
 }
 
 // correrPedidos acepta los pedidos de la IA como si la persona los confirmara. Un pedido de un PR abierto no es de la IA
-// (qdd lo ofrece por cada PR, también los de otra sesión) y uno que falló vuelve a la IA con su resultado.
-func correrPedidos(root, bin, sesion string, now time.Time) []Elegida {
+// (qdd lo ofrece por cada PR, también los de otra sesión) y uno que falló vuelve a la IA con su resultado. Uno personal
+// o irreversible (FND-337) espera a la persona: cuenta en lo que espera, para que el modo se pause y se lo diga.
+func correrPedidos(root, bin, sesion string, now time.Time) ([]Elegida, int) {
 	var elegidas []Elegida
+	reservados := 0
 	for _, a := range accionesDePedidos(root) {
-		if a.PR != 0 || a.VersionNueva != "" || a.DePersona || (a.Estado != EstadoPendiente && a.Estado != EstadoEspera) {
+		if a.PR != 0 || a.VersionNueva != "" || a.DePersona || a.Bloqueo != "" || (a.Estado != EstadoPendiente && a.Estado != EstadoEspera) {
+			continue
+		}
+		if esPedidoReservado(a) {
+			reservados++
 			continue
 		}
 		if a.Lanzar(root, bin, sesion, io.Discard) != 0 {
@@ -515,7 +557,7 @@ func correrPedidos(root, bin, sesion string, now time.Time) []Elegida {
 		}
 		elegidas = append(elegidas, Elegida{En: now, Tipo: "pedido", Etiqueta: a.Etiqueta, Eleccion: "ejecutar"})
 	}
-	return elegidas
+	return elegidas, reservados
 }
 
 func aprobarFichas(root string, now time.Time) ([]Elegida, int) {

@@ -36,7 +36,11 @@ var (
 	baulDescripcion string
 	baulAmbiente    string
 	baulVence       string
-	baulNuevo       bool
+	// Del contraste con estándares (2026-11-26).
+	baulCredencial string
+	baulEnlaces    []string
+	baulEtiquetas  []string
+	baulNuevo      bool
 	// Desde Config en el panel (pedido de la persona, 2026-11-09).
 	baulPortapapeles bool
 	baulSi           bool
@@ -93,7 +97,7 @@ func listarBaulJSON(w io.Writer) {
 	}
 	slices.Sort(tipos)
 	leer, _ := portapapeles().(interface{ Disponible() bool })
-	out, err := listas.Marshal(map[string]any{"tokens": indice, "tipos": tipos, "ambientes": baul.Ambientes, "sitios": baul.Sitios, "portapapeles": leer != nil && leer.Disponible()})
+	out, err := listas.Marshal(map[string]any{"tokens": indice, "tipos": tipos, "ambientes": baul.Ambientes, "credenciales": baul.Credenciales, "sitios": baul.Sitios, "portapapeles": leer != nil && leer.Disponible()})
 	if err != nil {
 		salirCon("%v", err)
 	}
@@ -144,7 +148,8 @@ var baulGuardarCmd = &cobra.Command{
 	Args:  cobra.ExactArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		e := baul.Entrada{Nombre: args[0], Tipo: baulTipo, Donde: baulEn, Variable: baulVariable, Direccion: baulDireccion,
-			Correo: baulCorreo, URL: baulURL, Cuenta: baulCuenta, Descripcion: baulDescripcion, Ambiente: baulAmbiente}
+			Correo: baulCorreo, URL: baulURL, Cuenta: baulCuenta, Descripcion: baulDescripcion, Ambiente: baulAmbiente,
+			Credencial: baulCredencial, Enlaces: baulEnlaces, Etiquetas: baulEtiquetas}
 		vence, err := baul.FechaDeclarada(baulVence)
 		if err != nil {
 			salirCon("%v", err)
@@ -315,7 +320,7 @@ func renombrarEnBaul(w io.Writer, viejo, nuevo string) error {
 
 var baulEditarCmd = &cobra.Command{
 	Use:   "editar <nombre>",
-	Short: "Cambia el correo, la cuenta, la descripción, el ambiente o la URL de un acceso, sin pedir su valor",
+	Short: "Cambia el correo, la cuenta, la descripción, el ambiente, la URL, la credencial, los enlaces o las etiquetas de un acceso, sin pedir su valor",
 	Args:  cobra.ExactArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		if err := editarEnBaul(os.Stdout, cmd, args[0]); err != nil {
@@ -332,12 +337,22 @@ func editarEnBaul(w io.Writer, cmd *cobra.Command, nombre string) error {
 		}
 		return v
 	}
-	c := baul.Cambios{Correo: dado("correo", &baulCorreo), URL: dado("url", &baulURL), Cuenta: dado("cuenta", &baulCuenta), Descripcion: dado("descripcion", &baulDescripcion), Ambiente: dado("ambiente", &baulAmbiente), Vence: dado("vence", &baulVence)}
+	c := baul.Cambios{Correo: dado("correo", &baulCorreo), URL: dado("url", &baulURL), Cuenta: dado("cuenta", &baulCuenta), Descripcion: dado("descripcion", &baulDescripcion), Ambiente: dado("ambiente", &baulAmbiente), Vence: dado("vence", &baulVence),
+		Credencial: dado("credencial", &baulCredencial), Enlaces: listaDada(cmd, "enlace", baulEnlaces), Etiquetas: listaDada(cmd, "etiqueta", baulEtiquetas)}
 	if err := baul.Editar(nombre, c, time.Now()); err != nil {
 		return err
 	}
 	fmt.Fprintf(w, "[✓] %s quedó al día.\n", nombre)
 	return nil
+}
+
+// listaDada: nil si el flag no se dio; si se dio, sus valores sin vacíos (--etiqueta "" borra la lista).
+func listaDada(cmd *cobra.Command, flag string, valores []string) *[]string {
+	if !cmd.Flags().Changed(flag) {
+		return nil
+	}
+	lista := slices.DeleteFunc(slices.Clone(valores), func(v string) bool { return strings.TrimSpace(v) == "" })
+	return &lista
 }
 
 var baulVerificarCmd = &cobra.Command{
@@ -442,12 +457,76 @@ func init() {
 		c.Flags().StringVar(&baulDescripcion, "descripcion", "", "para qué es, en una línea")
 		c.Flags().StringVar(&baulAmbiente, "ambiente", "", "dev, qa, prod o global")
 		c.Flags().StringVar(&baulVence, "vence", "", "AAAA-MM-DD: cuándo vence, si su API no lo dice (doctor avisa antes)")
+		c.Flags().StringVar(&baulCredencial, "credencial", "", "qué es: "+strings.Join(baul.Credenciales, ", "))
+		c.Flags().StringArrayVar(&baulEnlaces, "enlace", nil, "otra URL del acceso, como la de rotar el token (se repite, hasta 5)")
+		c.Flags().StringArrayVar(&baulEtiquetas, "etiqueta", nil, "una etiqueta, como equipo-a o env:prod (se repite, hasta 10; en editar, \"\" las borra)")
 	}
 	_ = baulGuardarCmd.MarkFlagRequired("tipo")
 	baulQuitarCmd.Flags().BoolVar(&baulSi, "si", false, "sin preguntar (el panel lo pasa tras «¿Seguro?»)")
 	baulCmd.Flags().BoolVar(&baulJSON, "json", false, "la lista para el panel, en JSON")
 	baulUsarCmd.Flags().StringVar(&baulPara, "para", "", "el fin: para qué se usa (el permiso es por fin)")
 	_ = baulUsarCmd.MarkFlagRequired("para")
-	baulCmd.AddCommand(baulGuardarCmd, baulQuitarCmd, baulRenombrarCmd, baulEditarCmd, baulVerificarCmd, baulUsarCmd, baulPermitirCmd, baulRegistroCmd)
+	baulImportarCmd.Flags().StringVar(&baulEn, "en", baul.EnLlavero, "llavero o 1password")
+	baulCmd.AddCommand(baulImportarCmd, baulGuardarCmd, baulQuitarCmd, baulRenombrarCmd, baulEditarCmd, baulVerificarCmd, baulUsarCmd, baulPermitirCmd, baulRegistroCmd)
 	rootCmd.AddCommand(baulCmd)
+}
+
+var baulImportarCmd = &cobra.Command{
+	Use:   "importar [archivo.env…]",
+	Short: "Pasa los secretos de los .env del proyecto al baúl, cada uno con su dirección (muestra el plan; escribe solo con tu sí en tu terminal)",
+	Run: func(cmd *cobra.Command, args []string) {
+		cwd, _ := os.Getwd()
+		root := estado.ProyectoDe(cwd)
+		if root == "" {
+			root = cwd
+		}
+		var preguntar func(string) bool
+		if term.IsTerminal(int(os.Stdin.Fd())) {
+			preguntar = preguntarEnTerminal
+		}
+		if err := importarEnBaul(os.Stdout, root, args, baulEn, preguntar); err != nil {
+			salirCon("%v", err)
+		}
+	},
+}
+
+// importarEnBaul muestra el plan y, con el sí de la persona en su terminal, guarda los nuevos. Sin terminal
+// (preguntar nil) solo muestra el plan: el valor va del archivo al baúl sin pasar por nadie.
+func importarEnBaul(w io.Writer, root string, archivos []string, donde string, preguntar func(string) bool) error {
+	plan, err := baul.PlanDeImportar(root, archivos)
+	if err != nil {
+		return err
+	}
+	nuevos := mostrarPlanDeImportar(w, plan)
+	if nuevos == 0 {
+		fmt.Fprintln(w, "[✓] Nada nuevo que pasar al baúl.")
+		return nil
+	}
+	if preguntar == nil {
+		fmt.Fprintln(w, "[i] Para pasarlos, corre «qdd baul importar» en tu terminal: los valores van del archivo al baúl sin pasar por el chat.")
+		return nil
+	}
+	if !preguntar(fmt.Sprintf("¿Pasar %d al %s? El .env queda igual", nuevos, donde)) {
+		fmt.Fprintln(w, "[i] No se pasó nada.")
+		return nil
+	}
+	n, err := baul.Importar(root, plan, donde, time.Now())
+	fmt.Fprintf(w, "[✓] %d quedaron en el %s. El .env quedó igual: cuando la app los tome del baúl (qdd baul usar), puedes vaciarlo. Verifica cada uno con qdd baul verificar <nombre>.\n", n, donde)
+	return err
+}
+
+// mostrarPlanDeImportar escribe el plan, sin valores, y devuelve cuántos son nuevos.
+func mostrarPlanDeImportar(w io.Writer, plan []baul.Importe) int {
+	tw := tabwriter.NewWriter(w, 0, 2, 2, ' ', 0)
+	fmt.Fprintln(tw, "ARCHIVO\tVARIABLE\tNOMBRE\tDIRECCIÓN\tQUÉ HACE")
+	nuevos := 0
+	for _, i := range plan {
+		if i.Estado == baul.ImporteNuevo {
+			nuevos++
+		}
+		que := strings.TrimSpace(i.Estado + " " + i.Motivo)
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n", i.Archivo, i.Variable, guion(i.Nombre), guion(i.Direccion), que)
+	}
+	tw.Flush()
+	return nuevos
 }

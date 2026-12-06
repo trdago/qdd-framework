@@ -64,7 +64,7 @@ const (
 var IDFoto = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 // CapacidadesPC es lo que este PC declara en la cabecera del estado.
-var CapacidadesPC = []string{CapacidadFotos}
+var CapacidadesPC = []string{CapacidadFotos, CapacidadComprension, CapacidadImagenNodo}
 
 // FotoParte es el evento foto2 que manda el teléfono. Tipo y Bytes vienen solo en la parte 1.
 type FotoParte struct {
@@ -334,6 +334,12 @@ func (b *Bucle) alFoto(ctx context.Context, payload json.RawMessage) {
 	}
 	if _, ok := b.proyectoPublicado(p.Proyecto); !ok {
 		b.ackFoto(ctx, p.Proyecto, p.ID, MotivoProyecto)
+		return
+	}
+	priv, _ := b.Cred.privadaCifrado()
+	p, motivo := abrirParte(priv, p)
+	if motivo != "" {
+		b.ackFoto(ctx, p.Proyecto, p.ID, motivo)
 		return
 	}
 	if motivo := b.fotos.agregar(p, b.ahora()); motivo != "" {

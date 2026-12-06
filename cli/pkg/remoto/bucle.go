@@ -333,6 +333,10 @@ func (b *Bucle) alEvento(ctx context.Context, e Evento) {
 		b.alPedirLogrado(ctx, e.Payload)
 		return
 	}
+	if e.Evento == EventoPedirImagen {
+		b.alPedirImagen(ctx, e.Payload)
+		return
+	}
 	if e.Evento == "accion" {
 		b.alAccion(ctx, e.Payload)
 	}
@@ -424,14 +428,18 @@ func (b *Bucle) armar() Estado {
 			b.logf("registro de proyectos: %v", err)
 		}
 		b.errRegistro = err.Error()
-		return Estado{Version: VersionProtocolo, QDD: b.QDD, Maquina: EstaMaquina(), En: b.ahora().UTC(), Capacidades: CapacidadesPC, Proyectos: []ProyectoEstado{}}
+		e := Estado{Version: VersionProtocolo, QDD: b.QDD, Maquina: EstaMaquina(), En: b.ahora().UTC(), Capacidades: CapacidadesPC, Proyectos: []ProyectoEstado{}}
+		b.conCifrado(&e)
+		return e
 	}
 	b.errRegistro = ""
 	b.vigia.vigilar(carpetasDe(reg))
 	e := ArmarCon(b.QDD, reg, b.ahora(), b.plan.LimiteProyectos(), !b.todosPidenLogrado())
 	ConEjecutar(&e, b.plan, b.ahora())
+	b.conTarjetas(&e)
 	b.aplicarLogradoBajoPedido(&e)
 	e.Diagnostico = diagnosticoDe(b.ultimaSonda, b.ahora())
+	b.conCifrado(&e)
 	return e
 }
 

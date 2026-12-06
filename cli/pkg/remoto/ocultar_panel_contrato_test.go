@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/qdd-framework/qdd/pkg/comprension"
 	"github.com/qdd-framework/qdd/pkg/consola"
 	"github.com/qdd-framework/qdd/pkg/remoto/registro"
 )
@@ -38,9 +39,14 @@ var estructurales = map[string]bool{
 	".Otros[].Esperas[].Pregunta": true, ".Otros[].Esperas[].Atender": true, ".Otros[].Esperas[].Donde": true,
 }
 
-// estructuralesDeAccion son los de una acción, en el panel y en los demás proyectos.
+// estructuralesDeEspera: lo que pide un ⏳ y sus botones, que qdd fija («Para ti» por verbo, 2026-11-26).
+var estructuralesDeEspera = []string{"Pide", "Opciones[].Valor", "Opciones[].Etiqueta", "Opciones[].Descripcion"}
+
+// estructuralesDeAccion son los de una acción, en el panel y en los demás proyectos. «Qué espero de ti» de la tarjeta
+// es un texto fijo de qdd (comprension.EsperoDeTi), no de la IA.
 var estructuralesDeAccion = []string{"ID", "Tipo", "Carpeta", "Tecla", "Estado", "Sesion", "VersionNueva", "DeTarea", "Origen", "ResponderEn",
-	"RespondidaEn", "Preguntas[].ID", "Preguntas[].Opciones[].Valor", "Permiso.Herramienta", "Dispositivo", "Solicitud"}
+	"RespondidaEn", "Preguntas[].ID", "Preguntas[].Opciones[].Valor", "Permiso.Herramienta", "Dispositivo", "Solicitud", "Pide",
+	"Comprension.Paso", "Comprension.Constancia", "Comprension.Pregunta.Tipo", "Comprension.Pregunta.Espero", "Comprension.Relato.C4.Nivel"}
 
 // estructuralesDeFila son los de una fila del tablero: las visibles y las ocultas que esperan a la persona (FND-296).
 var estructuralesDeFila = []string{"ID", "Estado", "Simbolos[]", "Objetivo", "Prefijo", "Actividad.Pulso", "Actividad.Fuente"}
@@ -49,6 +55,10 @@ func init() {
 	for _, c := range estructuralesDeFila {
 		estructurales[".Estado.Frentes[]."+c] = true
 		estructurales[".Estado.OcultasTuyas[]."+c] = true
+	}
+	for _, c := range estructuralesDeEspera {
+		estructurales[".EsperasPersona[]."+c] = true
+		estructurales[".Otros[].Esperas[]."+c] = true
 	}
 	for _, c := range estructuralesDeAccion {
 		estructurales[".Acciones[]."+c] = true
@@ -141,5 +151,21 @@ func TestArmar_ElMotivoDeUnTableroIlegibleSaleSinSecretos_FND250(t *testing.T) {
 	b, _ := json.Marshal(p)
 	if strings.Contains(string(b), clave) {
 		t.Fatal("inv. 16: el motivo lleva el valor de un .env del proyecto")
+	}
+}
+
+// contrato: comprension#46611388
+// RFC 0028, fase 3: el relato y la pregunta pendiente viajan al teléfono, sin la correcta.
+func TestPanel_LasPreguntasAntesDeIntegrarSalenAlTelefonoSinLaCorrecta(t *testing.T) {
+	pendiente := &comprension.VistaPregunta{Tipo: comprension.TipoNegocio, Texto: "¿Qué pasa?", Alternativas: []string{"a", "b", "c", "d"}}
+	panel := consola.DatosConsola{Acciones: []consola.Accion{{ID: "pedido:1", Bloqueo: "Antes de integrar #7", Comprension: &comprension.Vista{PR: 7, Relato: comprension.Relato{Que: "algo"}, Pregunta: pendiente}}}}
+	ocultarDelPanel(t.TempDir(), &panel)
+	a := panel.Acciones[0]
+	if a.Comprension == nil || a.Comprension.Relato.Que != "algo" || a.Bloqueo == "" {
+		t.Fatalf("acción al teléfono = %+v", a)
+	}
+	b, _ := json.Marshal(a.Comprension)
+	if strings.Contains(string(b), "correcta") || strings.Contains(string(b), "por_que") {
+		t.Fatalf("una pregunta pendiente nunca trae la correcta: %s", b)
 	}
 }

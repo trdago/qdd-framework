@@ -26,8 +26,12 @@ type Cambio struct {
 	RequiereAprobacion string
 	// Verifica: un ⏳ que qdd revisa solo (verificar.go), p. ej. «npm:qdd-framework@2.10.0-rc.43».
 	Verifica string
+	// Pide: qué le pide a la persona un ⏳ suyo (pide.go).
+	Pide string
 	// AunqueExista crea la tarea aunque su nombre repita el de una abierta (FND-109).
 	AunqueExista bool
+	// PideAprobacion: el cambio pide la aprobación a la persona (--aprobado); sin quién la da, la da la persona (FND-348).
+	PideAprobacion bool
 }
 
 // ComandoInit es el comando que se le da a la persona: sin ficha que defina las etapas, 'qdd estado init' solo falla (FND-147).
@@ -69,8 +73,12 @@ func Set(root string, c Cambio, now time.Time) error {
 	if err := e.puedeNombrar(c.Frente, c.Nombre, c.AunqueExista); err != nil {
 		return err
 	}
+	c.Etapa = e.etapaDe(destino, c.Etapa)
 	if !e.tieneEtapa(destino, c.Etapa) {
 		return errEtapaAjena(e, destino, c.Etapa)
+	}
+	if !PideValido(c.Pide) {
+		return errors.New(FaltaPide(c))
 	}
 	estado := NormalizarEstado(c.Estado)
 	if estado == "" {
@@ -90,9 +98,14 @@ func Set(root string, c Cambio, now time.Time) error {
 	}
 	anterior := e.Frentes[i].Celdas[c.Etapa]
 	celda := Celda{Estado: estado, Evidencia: c.Evidencia, Bloqueo: bloqueo, DeQuien: c.DeQuien, Falla: c.Falla,
-		RequiereAprobacion: anterior.RequiereAprobacion, Aprobado: aprobacionVigente(anterior, estado, c.Evidencia), Verifica: verifica}
+		RequiereAprobacion: anterior.RequiereAprobacion, Aprobado: aprobacionVigente(anterior, estado, c.Evidencia), Verifica: verifica, Pide: pideDe(c, estado)}
 	if c.RequiereAprobacion != "" {
 		celda.RequiereAprobacion = c.RequiereAprobacion
+	}
+	// Pedir la aprobación sin decir quién la da la deja esperando a la persona: si no, el 🔑 no tendría nada que
+	// aprobar y fallaría con «no espera aprobación» (FND-348).
+	if c.PideAprobacion && celda.RequiereAprobacion == "" {
+		celda.RequiereAprobacion = "persona"
 	}
 	e.Frentes[i].Celdas[c.Etapa] = celda
 	e.Frentes[i].TocadaEl = now.Format(time.RFC3339)
@@ -199,16 +212,18 @@ func aprobacionVigente(anterior Celda, estado, evidencia string) bool {
 }
 
 // Aprobar da la aprobación que una celda espera. La llama solo «qdd estado aprobar», que exige el «s  Sí» de la persona
-// en su pedido o su terminal: ni un set ni la IA aprueban.
+// en su pedido o su terminal: ni un set ni la IA aprueban. Entiende la tarea y la etapa como set (FND-348).
 func Aprobar(root, frente, etapa string, now time.Time) error {
 	e, err := cargarParaEscribir(root)
 	if err != nil {
 		return err
 	}
+	frente = e.idDeTarea(frente)
 	i := e.buscar(frente)
 	if i < 0 {
 		return fmt.Errorf("no hay una tarea %q", frente)
 	}
+	etapa = e.etapaDe(e.Frentes[i], etapa)
 	c, ok := e.Frentes[i].Celdas[etapa]
 	if !ok || c.RequiereAprobacion == "" {
 		return fmt.Errorf("%s › %s no espera aprobación", frente, etapa)

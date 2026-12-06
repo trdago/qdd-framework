@@ -13,7 +13,7 @@ import (
 // FND-126: el bloque de reglas solo se escribía si faltaba el archivo: al actualizar qdd, ningún proyecto recibía las
 // reglas nuevas.
 
-const huellaBloque = "4efa46d99c12e8654a95a381a595fb02417e7ac3619aab20ec68dc71ddabdeae"
+const huellaBloque = "69f052885d2ca4a4dde0421cb26d3c0b1ae79188dcf1c83a603c7dbeeb8ad7df"
 
 func TestBloque_CambiarSuTextoObligaASubirLaRevision_FND126(t *testing.T) {
 	suma := sha256.Sum256([]byte(QDDCommandProtocol))

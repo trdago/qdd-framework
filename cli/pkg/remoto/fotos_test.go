@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -316,9 +317,8 @@ func TestFotos_ElEventoViejoYaNoSeAcepta(t *testing.T) {
 
 func TestEstado_ElPCDeclaraFotos2YNoFotos(t *testing.T) {
 	e := Armar("v", registro.Registro{}, time.Now(), 3)
-	b, _ := json.Marshal(e)
-	if !strings.Contains(string(b), `"capacidades":["fotos2"]`) {
-		t.Fatalf("la cabecera del estado dice que este PC recibe fotos por canal directo, y solo eso: %s", b)
+	if !slices.Contains(e.Capacidades, CapacidadFotos) || slices.Contains(e.Capacidades, "fotos") {
+		t.Fatalf("la cabecera del estado dice que este PC recibe fotos por canal directo, y no por el viejo: %v", e.Capacidades)
 	}
 }
 

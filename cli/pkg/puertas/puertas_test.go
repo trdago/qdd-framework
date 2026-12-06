@@ -254,3 +254,22 @@ func TestLeidaCubre(t *testing.T) {
 		}
 	}
 }
+
+// contrato: comprension#d5737e7f
+func TestPuertaPersona_LaIANoRespondeLasPreguntasAntesDeIntegrar(t *testing.T) {
+	for _, comando := range []string{"qdd consola comprension pedido:4 0", "cd .. && ./tmp/qdd consola comprension pedido:4 leido", "/usr/bin/qdd consola comprension pedido:4 2"} {
+		got := Acciones(comando)
+		if len(got) != 1 || got[0].Puerta != PuertaPersona {
+			t.Fatalf("%q: %+v", comando, got)
+		}
+		d := Decidir(Hechos{Accion: got[0], Politica: Politica{Activa: true}})
+		if d.Resultado != Rechaza || !strings.Contains(d.Mensaje, "la persona") {
+			t.Fatalf("%q: %+v", comando, d)
+		}
+	}
+	for _, comando := range []string{"qdd comprension preparar --pr 4 banco.yaml", "qdd comprension estado", "echo 'qdd consola comprension pedido:4 0'"} {
+		if got := Acciones(comando); len(got) != 0 {
+			t.Fatalf("%q no es responder: %+v", comando, got)
+		}
+	}
+}

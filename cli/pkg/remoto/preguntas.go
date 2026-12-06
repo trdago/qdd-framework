@@ -70,6 +70,12 @@ func (b *Bucle) alResponder(ctx context.Context, payload json.RawMessage) {
 		b.responder(ctx, s)
 		return
 	}
+	respuesta, err := b.abrirRespuesta(r)
+	if err != nil {
+		b.rechazarClave(ctx, Solicitud{Solicitud: r.Solicitud, Proyecto: r.Proyecto, AccionID: accionID, Pregunta: id, Dispositivo: r.Dispositivo, Nombre: r.Nombre})
+		return
+	}
+	r.Respuesta = respuesta
 	s := Solicitud{Solicitud: r.Solicitud, Proyecto: r.Proyecto, AccionID: accionID, Pregunta: id, Dispositivo: r.Dispositivo, Nombre: r.Nombre, Estado: EstadoRecibida, Recibida: b.ahora().UTC()}
 	b.recordar(s)
 	b.responder(ctx, s)
@@ -272,6 +278,9 @@ func ocultarAccion(o *Ocultador, a consola.Accion) consola.Accion {
 	}
 	a.Etiqueta, a.Detalle, a.Resultado, a.Aviso = o.Ocultar(a.Etiqueta), o.Ocultar(a.Detalle), o.Ocultar(a.Resultado), o.Ocultar(a.Aviso)
 	a.Bloqueo = o.Ocultar(a.Bloqueo)
+	// El relato y las preguntas antes de integrar viajan con el pedido (RFC 0028, fase 3), con sus textos ocultados;
+	// la vista nunca trae la correcta de una pregunta pendiente.
+	a.Comprension = ocultarComprension(o, a.Comprension)
 	if a.Permiso != nil {
 		permiso := *a.Permiso
 		permiso.Detalle = o.Ocultar(permiso.Detalle)

@@ -11,6 +11,7 @@ rutas:
     - cli/cmd/flujo_enlace.go
     - cli/cmd/flujo_historias.go
     - cli/cmd/flujo_proponer.go
+    - cli/cmd/flujo_imagen.go
 objetivo_operativo:
     problema: Explicar el camino de una solicitud, un pipeline o un proceso en prosa obliga a la otra parte a imaginar su forma. La persona y la IA terminan hablando de dibujos distintos sin saberlo.
     usuarios: La IA, que crea el flujo para explicar algo y responde en él; la persona, que lo ve, lo edita y lo comenta en el panel; y un cliente o un experto sin QDD, que lo revisa en un archivo HTML y propone cambios (RFC 0025).
@@ -53,6 +54,9 @@ objetivo_tecnologico:
         - 'Enlace en Cloudflare (RFC 0025, fase 3b; propuesta de la persona, 2026-11-08): con un token de Cloudflare en el baúl, compartir publica la página en el Worker qdd-flujos de la cuenta de la persona (pkg/enlaces, KV por id al azar de 128 bits) y da un enlace. Sin el token en el entorno, qdd se vuelve a correr con qdd baul usar y el fin «compartir flujos por enlace», así que el permiso es el del baúl. El panel tiene «↗ Compartir» (c) en la esquina de la pestaña Flujos: un clic, invitación de cliente, enlace copiado con $.ui.copy. Sin Cloudflare, el archivo de siempre.'
         - 'Una IA (CLAUDECODE) no crea un enlace con rol: llevaría la llave de la invitación a su salida y de ahí al chat. Se rechaza antes de crear la invitación y la persona lo comparte desde el panel, que corre sin CLAUDECODE (FND-268, 2026-11-21)'
         - 'Ramas que no caben (FND-181): una bifurcación se dibuja lado a lado solo si cada rama cabe en su columna; si una no cabe (sangrías anidadas adentro), la bifurcación entera va con sangría, que le deja el ancho completo. Lo dibujado de prueba se deshace.'
+        - "Imagen por nodo (propuesta de qdd-movile-42, 2026-12-05): qdd flujo imagen copia un png, jpg, webp o gif de hasta 5 MB a .qdd/project/flujos/imagenes/<flujo>/ como <nodo>.<tipo>; el nodo guarda solo ese nombre, el dibujo lo marca con \U0001F4F7 y el panel ofrece «Abrir imagen», que qdd abre con el visor del sistema. El tipo se reconoce en los bytes y SVG queda fuera porque puede llevar código. QDD Móvil no la recibe hasta acordar con qdd-movile cómo viaja."
+        - 'Imagen en QDD Móvil, bajo pedido (acordado con qdd-movile, 2026-12-06, opción a): el nodo viaja con el nombre de su imagen, sin bytes. Al abrirlo, el teléfono manda pedir_imagen {version, proyecto, solicitud, flujo, nombre} y el PC contesta solo con un teléfono mirando: la imagen achicada a JPEG de 1280 px por el lado mayor y hasta 200 KB (un gif, su primer cuadro), en mensajes imagen de hasta 48 KB antes del base64, con la huella sha256 de la imagen entera en cada parte, y tipo y bytes en la primera. Lo que no se puede mandar es un solo mensaje con de 0 y error proyecto, flujo, no_existe, tope o tipo. pkg/remoto/imagen_nodo.go; fixture para la app en pkg/remoto/testdata/imagen_partes.json.'
+        - "El PC declara imagen_nodo1 en la cabecera del estado, junto a fotos2 y comprension1 (pedido de qdd-movile, 2026-12-06): la app pide la imagen solo a un PC que la declara, y con uno viejo muestra «\U0001F4F7 imagen en el PC» de inmediato, sin esperar 15 s."
     invariantes:
         - Un flujo inválido no se escribe.
         - Un archivo roto se ve con su problema en el panel y en qdd flujo lista; no desaparece.
@@ -71,6 +75,7 @@ objetivo_tecnologico:
         - Lo que el asistente propone desde una conversación (origen transcripcion@mm:ss) queda en la cola local de este PC (QDD_HOME) y nunca va al relay ni a git; cuando llegue el audio (RFC 0025, fase 5), ni el audio ni la transcripción pasan por el relay ni van a git.
         - El token de una invitación solo vive en el archivo del invitado o en el fragmento de su enlace; qdd no lo guarda ni lo sube a Cloudflare, y el panel muestra el enlace solo en el panel, nunca en el chat.
         - "Una propuesta la aprueba solo la persona, con el pedido \U0001F4DD que confirmó o en su terminal."
+        - 'La imagen de un nodo es un archivo de .qdd/project/flujos/imagenes/<flujo>/: ni una URL ni una ruta que salga de esa carpeta, tampoco por un enlace.'
 pruebas:
     comandos:
         - cd cli && go test ./pkg/flujo ./pkg/invitaciones ./cmd -run Flujo
@@ -84,5 +89,5 @@ fuentes:
     - cli/cmd/flujo_editar.go
     - cli/pkg/flujo/dibujo.go
     - cli/pkg/consola/mod/qdd-tareas/hooks/register.js
-ultima_revision: "2026-11-22"
-revisado_en_commit: e84388274493
+ultima_revision: "2026-12-06"
+revisado_en_commit: 763c0352856a

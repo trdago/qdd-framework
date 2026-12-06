@@ -39,6 +39,9 @@ const OPCIONALES = ['atender', 'herramientas', 'mejoras', 'flujos', 'esperas_per
 // como mucho cada PULSO_MIN_MS.
 const LATIDO_MS = 500
 const PULSO_MIN_MS = 5000
+// Mientras una herramienta sigue corriendo (un render, una prueba larga), la tarea late cada LATIDO_EN_VUELO_MS: un
+// minuto, menos que los 2 en que se apaga sola (FND-344, MEJ-122).
+const LATIDO_EN_VUELO_MS = 60_000
 // Los colores de la marca (qdd-movile/docs/marca/tokens.json, Gruvbox Material): el ámbar es lo que espera a la persona;
 // el texto normal queda en el color de la terminal.
 // trazo (grey1, el borde de campo) y secundario (grey2) apagan lo que acompaña: bordes, flechas y descripciones.
@@ -181,11 +184,13 @@ let lecturasPedidas = 0 // para que una respuesta vieja no pise a una lectura m�
 const destellos = {} // id → tics de destello que quedan
 const pulsos = {} // id → último pulso visto en el JSON
 let ultimoEnvio = -Infinity // cuándo se envió el último pulso a la CLI
+let enVuelo = 0 // herramientas que todavía corren
 
 // binario: QDD_BIN manda; si no, la ruta real del binario, para no pasar por el envoltorio de Node (y en Windows, por cmd)
-// en cada llamada. Un qdd sin 'consola binario' sigue con 'qdd'.
+// en cada llamada. Un qdd sin 'consola binario' sigue con 'qdd'. Si leer QDD_BIN se rechaza (Claude Code 2.1.337 lo
+// rechaza sin quien lo permita), es como no tenerla (FND-350).
 async function binario($) {
-  const propio = await $.env.get('QDD_BIN')
+  const propio = await $.env.get('QDD_BIN').catch(() => '')
   if (propio) return propio
   rutaDirecta ??= resolverBinario($)
   return rutaDirecta
@@ -1091,6 +1096,8 @@ function accionesDeNodo($, Box, Text, Button, Input, Select, id, s, n) {
         accion('fl-mover', 'm', 'Mover', () => cambiarModo($, id, s, 'mover')),
         accion('fl-flechas', 'f', 'Flechas', () => cambiarModo($, id, s, 'flechas')),
         accion('fl-quitar', 'x', 'Quitar', () => correrFlujo($, id, ['quitar', '--de', 'persona', '--', id, n.id])),
+        // Imagen por nodo: qdd la abre con el visor del sistema; el panel no lee el archivo.
+        ...(n.imagen ? [Button({ key: 'fl-abrir-imagen', label: '📷 Abrir imagen', plain: true, onPress: () => correrFlujo($, id, ['imagen', '--abrir', '--', id, n.id]) })] : []),
       ],
     }),
   ]
@@ -1366,6 +1373,13 @@ async function pulsar($, fuente) {
   ultimoEnvio = ahora
   const bin = await binario($)
   $.process.run([bin, 'estado', 'pulso', '--fuente', fuente], { timeoutMs: TOPE_MS }).catch(() => {})
+}
+
+// latirEnVuelo: una herramienta larga no llama a otras, así que no late; el reloj la late por ella (FND-344).
+async function latirEnVuelo($) {
+  if (enVuelo === 0) return
+  if ((await $.clock.now()) - ultimoEnvio < LATIDO_EN_VUELO_MS) return
+  await pulsar($, 'agente')
 }
 
 // enCurso: «● running» de una tarea en curso; el ● alterna tenue y brillante, y destella en claro con un pulso.
@@ -2037,6 +2051,12 @@ function tarjeta(Box, Text, Button, $, a) {
   }
   const caja = (cabeza, resto) => Box({ key: 'pedido-' + a.id, flexDirection: 'column', children: [cabeza, ...resto] })
   const gris = (marca) => Text({ key: 'que', dimColor: true, wrap: 'truncate-end', children: [marca + '  ' + a.etiqueta] })
+  // RFC 0028: un merge con preguntas muestra el relato y las preguntas hasta que quedan entendidas.
+  if (a.comprension && a.comprension.paso !== 'entendido' && (s.estado === 'pendiente' || s.estado === 'espera')) {
+    const cabeza = Text({ key: 'que', color: COLOR.espera, weight: 'bold', wrap: 'truncate-end', children: ['◇  ' + a.etiqueta] })
+    const bloqueo = a.bloqueo ? [Text({ key: 'bloqueo', color: COLOR.espera, wrap: 'wrap', size: 'caption', children: ['   ' + a.bloqueo] })] : []
+    return caja(cabeza, [...bloqueo, ...comprensionDe(Box, Text, Button, $, a), comando, ...meta('')])
+  }
   // FND-213: esperaba a uno que se descartó; qdd dice por qué no se confirma.
   if (s.estado === 'espera' && !a.tecla && a.bloqueo) {
     return caja(gris('◌'), [comando, Text({ key: 'bloqueo', color: COLOR.espera, wrap: 'wrap', size: 'caption', children: ['   ' + a.bloqueo] }), ...meta('')])
@@ -2095,7 +2115,75 @@ function tarjeta(Box, Text, Button, $, a) {
         Text({ key: 'aviso', dimColor: true, size: 'caption', wrap: 'wrap', children: ['   ' + a.aviso.trim().split('\n').slice(-1)[0]] }),
       ]
     : []
-  return caja(Button({ key: 'b-' + a.id, label: a.tecla + '  ' + a.etiqueta, hotkey: a.tecla, variant: 'primary', onPress: () => pedir($, a) }), [comando, ...aviso, ...meta()])
+  const entendido = a.comprension?.paso === 'entendido' ? [Text({ key: 'entendido', color: COLOR.bien, size: 'caption', children: ['   ✓ ' + a.comprension.constancia] })] : []
+  return caja(Button({ key: 'b-' + a.id, label: a.tecla + '  ' + a.etiqueta, hotkey: a.tecla, variant: 'primary', onPress: () => pedir($, a) }), [...entendido, comando, ...aviso, ...meta()])
+}
+
+const PARTES_RELATO = [['que', 'Qué se construyó'], ['como', 'Cómo'], ['decidio_sola', 'Lo que la IA decidió sola'], ['descarto', 'Lo que descartó'], ['sin_verificar', 'Lo que no pudo verificar']]
+const TIPO_PUNTO = { negocio: 'negocio', tecnico: 'técnico' }
+const explicando = new Set() // pedidos con «Explícame» abierto (FND-352): solo se ve, no responde nada
+
+// comprensionDe (RFC 0028): el paso que qdd dice. La tarjeta (qué cambia, antes y ahora; para qué; la pregunta)
+// con un botón por alternativa y, arriba, la explicación de la anterior; el relato, detrás de «Explícame». Sin teclas:
+// solo un clic de la persona responde. Un qdd anterior a la tarjeta todavía puede mandar el relato con «Leído».
+function comprensionDe(Box, Text, Button, $, a) {
+  const c = a.comprension
+  const linea = (key, texto, extra = {}) => Text({ key, wrap: 'wrap', children: ['   ' + texto], ...extra })
+  const anterior = c.anterior
+    ? [
+        linea('comp-anterior', c.anterior.correcta ? '✓ Correcta' : '✗ Era «' + c.anterior.la_correcta + '»', { color: c.anterior.correcta ? COLOR.bien : COLOR.falla, weight: 'semibold' }),
+        linea('comp-porque', c.anterior.por_que + ' · ' + c.anterior.evidencia, { dimColor: true, size: 'caption' }),
+      ]
+    : []
+  const fila = (botones) => Box({ key: 'comp-fila-' + a.id, flexDirection: 'row', flexWrap: 'wrap', columnGap: 2, paddingLeft: 3, children: botones })
+  const partesDelRelato = (pre) => PARTES_RELATO.flatMap(([clave, titulo]) => [linea(pre + 't-' + clave, titulo, { weight: 'semibold' }), linea(pre + clave, c.relato[clave] || '')])
+  if (c.paso === 'relato') {
+    const partes = partesDelRelato('comp-')
+    const c4 = (c.relato.c4?.diagrama || '').split('\n').slice(0, 20).map((l, i) => Text({ key: 'comp-c4-' + i, mono: true, dimColor: true, wrap: 'truncate-end', children: ['     ' + l] }))
+    return [...partes.slice(0, 4), linea('comp-c4-t', 'C4 · ' + (c.relato.c4?.nivel || ''), { dimColor: true, size: 'caption' }), ...c4, ...partes.slice(4), fila([Button({ key: 'comp-' + a.id + '-leido', label: '✓ Leído: ver las preguntas', onPress: () => responderComprension($, a, 'leido') })])]
+  }
+  if (c.paso !== 'pregunta' || !c.pregunta) return anterior
+  const q = c.pregunta
+  const cual = c.total === 1
+    ? (q.reserva ? 'Otra pregunta sobre lo mismo' : '')
+    : ['Punto ' + c.punto + ' de ' + c.total, TIPO_PUNTO[q.tipo] || q.tipo, q.reserva ? 'reserva' : ''].filter(Boolean).join(' · ')
+  const botones = q.alternativas.map((alt, i) => Button({ key: 'comp-' + a.id + '-' + i, label: alt, onPress: () => responderComprension($, a, String(i)) }))
+  const abierto = explicando.has(a.id)
+  const explicame = Box({ key: 'comp-fila-explicame-' + a.id, flexDirection: 'row', paddingLeft: 3, children: [Button({ key: 'comp-explicame-' + a.id, label: abierto ? '▴ Ocultar la explicación' : '? Explícame', onPress: () => alternarExplicacion($, a.id) })] })
+  const explicacion = q.explicacion ? [linea('comp-explicacion-t', 'Explicación', { weight: 'semibold', color: COLOR.espera }), linea('comp-explicacion', q.explicacion)] : []
+  const detalle = abierto ? [...explicacion, ...partesDelRelato('comp-x-')] : []
+  const seccion = (clave, titulo, texto, extra = {}) => texto ? [linea('comp-' + clave + '-t', titulo, { dimColor: true, size: 'caption', weight: 'semibold' }), linea('comp-' + clave, texto, extra)] : []
+  const cambia = q.antes || q.ahora
+    ? [linea('comp-cambia-t', 'Qué cambia', { dimColor: true, size: 'caption', weight: 'semibold' }), ...(q.antes ? [linea('comp-antes', 'Antes: ' + q.antes)] : []), ...(q.ahora ? [linea('comp-ahora', 'Ahora: ' + q.ahora)] : [])]
+    : []
+  const tarjeta = [...seccion('espero', 'Qué espero de ti', q.espero), ...cambia, ...seccion('para-que', 'Para qué', q.para_que), ...(q.para_que || cambia.length ? seccion('texto', 'La pregunta', q.texto, { weight: 'semibold' }) : [linea('comp-texto', q.texto, { weight: 'semibold' })])]
+  const encabezado = cual ? [linea('comp-cual', cual, { dimColor: true, size: 'caption' })] : []
+  return [...anterior, ...encabezado, ...tarjeta, explicame, ...detalle, fila(botones)]
+}
+
+// alternarExplicacion: «Explícame» abre o cierra la explicación y el relato de la pregunta (FND-352). Solo cambia lo
+// que se ve: no llama a qdd ni cuenta como respuesta.
+function alternarExplicacion($, id) {
+  if (!explicando.delete(id)) explicando.add(id)
+  $.ui.invalidate('ui.render')
+}
+
+// responderComprension: el botón de un paso. qdd lo registra como respondido en el panel y dice qué sigue; el panel
+// vuelve a leer para dibujarlo.
+async function responderComprension($, a, eleccion) {
+  if (ocupado) return
+  ocupado = true
+  confirmando = null
+  const bin = await binario($)
+  try {
+    const salida = await $.process.run([bin, 'consola', 'comprension', a.id, eleccion], { timeoutMs: TOPE_MS })
+    resultado = salida.exitCode === 0 ? null : { titulo: a.etiqueta, ok: false, texto: ((salida.stdout || '') + (salida.stderr || '')).trim() || 'sin salida', zona: 'pedidos' }
+  } catch (err) {
+    resultado = { titulo: a.etiqueta, ok: false, texto: String(err?.message ?? err), zona: 'pedidos' }
+  }
+  ocupado = false
+  await leer($)
+  $.ui.invalidate('ui.render')
 }
 
 // enZona: la confirmación pendiente y el último resultado, si son de esta sección (FND-090). El recuadro del resultado
@@ -2170,10 +2258,13 @@ function paraTi(Box, Text, Button, $, todas, preguntas, ancho, otros = []) {
   const enTurno = turnos.filter(esAccion).flatMap(fila)
   const arriba = [...enTerminal, ...locales].map((a) => preguntaArriba(Box, Text, Button, $, a))
   const cuerpo = [...arriba, ...enTurno, ...[...abiertos, ...hechos].map(tarjetaDe), ...seVa]
-  if (preguntas.length) cuerpo.push(...preguntasPlegadas(Button, $, preguntas.length, () => {
-    const enLaLista = turnos.filter((a) => !esAccion(a) && !esDeLaTerminal(a)).flatMap(fila)
-    return [...enLaLista, ...sueltas.flatMap(espera)]
-  }))
+  // «Para ti» por verbo (2026-11-26): los ⏳ van en la sección de lo que piden, cada una con sus botones y plegable.
+  const enLaLista = turnos.filter((a) => !esAccion(a) && !esDeLaTerminal(a)).flatMap((a) => (preguntaEn.has(a.id) ? [conLugarEnLaLista(preguntaEn.get(a.id), a)] : []))
+  const esperas = [...enLaLista, ...sueltas]
+  for (const [pide, titulo] of SECCIONES_ESPERA) {
+    const deEsta = esperas.filter((q) => seccionDe(q) === pide)
+    if (deEsta.length) cuerpo.push(...esperasPlegadas(Button, $, pide, titulo, deEsta.length, () => deEsta.flatMap(espera)))
+  }
   return [
     separador(Box, Text, 't-pedidos', '▶ Para ti', porHacer || porResponder ? COLOR.espera : undefined, resumen, ancho),
     Box({ key: 'pedidos', flexDirection: 'column', rowGap: 1, children: [...cuerpo, ...otrosEnUnaLinea(Button, $, otros)] }),
@@ -2196,17 +2287,31 @@ function esConfirmacionDe(a) {
   return confirmando?.id === a.id
 }
 
-// preguntasPlegadas: el botón «? N» y, salvo que la persona lo plegó, las preguntas debajo. filas se calcula solo abierto.
-let preguntasAbiertas = true
+// Las secciones de los ⏳ por lo que piden, en este orden. Uno sin pide (un qdd o una IA anterior) va en Decidir.
+const SECCIONES_ESPERA = [
+  ['decidir', '◆ Decidir'],
+  ['verificar', '✓ Por verificar'],
+  ['hacer', '✋ Hacer'],
+]
 
-function preguntasPlegadas(Button, $, n, filas) {
-  const boton = Button({ key: 'preguntas-ver', label: (preguntasAbiertas ? '▾ ' : '▸ ') + '? ' + n + (n === 1 ? ' pregunta' : ' preguntas'), plain: true, onPress: () => alternarPreguntas($) })
-  if (!preguntasAbiertas) return [boton]
+function seccionDe(q) {
+  return q.pide === 'verificar' || q.pide === 'hacer' ? q.pide : 'decidir'
+}
+
+// esperasPlegadas: el título de la sección con cuántas tiene y, salvo que la persona la plegó, sus ⏳ debajo. filas se
+// calcula solo abierta.
+const seccionesPlegadas = new Set()
+
+function esperasPlegadas(Button, $, pide, titulo, n, filas) {
+  const abierta = !seccionesPlegadas.has(pide)
+  const boton = Button({ key: 'esperas-' + pide, label: (abierta ? '▾ ' : '▸ ') + titulo + ' · ' + n, plain: true, onPress: () => alternarSeccion($, pide) })
+  if (!abierta) return [boton]
   return [boton, ...filas()]
 }
 
-function alternarPreguntas($) {
-  preguntasAbiertas = !preguntasAbiertas
+function alternarSeccion($, pide) {
+  const plegar = !seccionesPlegadas.delete(pide)
+  if (plegar) seccionesPlegadas.add(pide)
   $.ui.invalidate('ui.render')
 }
 
@@ -2273,11 +2378,13 @@ function preguntaDeParaTi(Box, Text, Button, $, q, i, ancho) {
   const plano = Box({ key: 'espera-fila-' + i, flexDirection: 'column', children: [boton, donde] })
   const texto = materializa($, Text, 'q:' + q.atender, [[{ texto: corto, color: COLOR.espera }], [{ texto: q.donde, tenue: true }]], plano, q.texto)
   if (!q.pregunta) return texto
-  const botones = BOTONES_ESPERA.map(([valor, label]) => Button({ key: 'espera-' + valor + '-' + i, label, plain: true, dimColor: true, onPress: () => responderEspera($, q, valor) }))
+  const opciones = q.opciones?.length ? q.opciones.map((o) => [o.valor, o.etiqueta]) : BOTONES_ESPERA
+  const botones = opciones.map(([valor, label]) => Button({ key: 'espera-' + valor + '-' + i, label, plain: true, dimColor: true, onPress: () => responderEspera($, q, valor) }))
   return Box({ key: 'espera-con-botones-' + i, flexDirection: 'column', children: [texto, Box({ key: 'espera-botones-' + i, flexDirection: 'row', flexWrap: 'wrap', columnGap: 2, children: botones })] })
 }
 
-// Los botones de un ⏳, los mismos del teléfono: el valor que entiende «qdd consola pregunta responder» y su etiqueta.
+// Los botones de un ⏳ de un qdd que no los manda, los mismos del teléfono: el valor que entiende «qdd consola pregunta
+// responder» y su etiqueta. Uno nuevo los trae en «opciones», según lo que pide.
 const BOTONES_ESPERA = [
   ['hecho', 'Ya lo hice'],
   ['todavia_no', 'Todavía no'],
@@ -3275,6 +3382,8 @@ let baulDeConfig = { lista: null, falla: '', form: null, quitando: '', aviso: ''
 const LUGARES_BAUL = [{ value: 'llavero', label: 'llavero del sistema' }, { value: '1password', label: '1Password' }]
 // AMBIENTES_BAUL y SITIOS_BAUL: los de un qdd anterior a «ambientes» y «sitios» en baul --json.
 const AMBIENTES_BAUL = ['dev', 'qa', 'prod', 'global']
+// CREDENCIALES_BAUL: las de un qdd anterior a «credenciales» en baul --json (contraste con estándares, 2026-11-26).
+const CREDENCIALES_BAUL = ['token', 'password', 'ssh-key', 'oauth-client', 'certificate']
 const SITIOS_BAUL = [
   { tipo: 'cloudflare', etiqueta: 'Cloudflare', host: 'cloudflare.com' },
   { tipo: 'github', etiqueta: 'GitHub', host: 'github.com' },
@@ -3293,7 +3402,7 @@ async function leerBaul($) {
       return
     }
     const d = JSON.parse(r.stdout)
-    const lista = { tokens: d.tokens || [], tipos: d.tipos || [], ambientes: d.ambientes || AMBIENTES_BAUL, sitios: d.sitios || SITIOS_BAUL, portapapeles: Boolean(d.portapapeles) }
+    const lista = { tokens: d.tokens || [], tipos: d.tipos || [], ambientes: d.ambientes || AMBIENTES_BAUL, credenciales: d.credenciales || CREDENCIALES_BAUL, sitios: d.sitios || SITIOS_BAUL, portapapeles: Boolean(d.portapapeles) }
     baulDeConfig = { ...baulDeConfig, lista, falla: '' }
   } catch (err) {
     baulDeConfig = { ...baulDeConfig, lista: null, falla: 'No pude leer el baúl: ' + String(err?.message ?? err) }
@@ -3358,6 +3467,7 @@ function faltaEnForm(f) {
   const nombre = nombreDelForm(f)
   if (f.tipo === 'otro' && !hostDeUrl(f.url)) return 'falta la URL del sitio'
   if (f.modo === 'agregar' && !f.cuenta && !f.correo) return 'falta el usuario o el correo de la cuenta'
+  if (f.modo === 'agregar' && !f.ambiente) return 'falta el ambiente: elige global solo si sirve en todos'
   if (f.vence && !/^\d{4}-\d{2}-\d{2}$/.test(String(f.vence).trim())) return 'la fecha de vencimiento va como AAAA-MM-DD (2027-01-31)'
   if (!NOMBRE_BAUL.test(nombre)) return 'el nombre «' + nombre + '» no vale: usa minúsculas, números, - y _ (en Más opciones)'
   if (f.modo === 'agregar' && baulDeConfig.lista.tokens.some((t) => t.nombre === nombre)) return 'ya tienes un acceso llamado «' + nombre + '»: para cambiar su token usa Modificar, o dale otro nombre en Más opciones'
@@ -3367,8 +3477,17 @@ function faltaEnForm(f) {
 // datosDelForm: los flags de lo que la persona escribió. En modificar van todos, también vacíos, para que borrar un
 // dato lo borre.
 function datosDelForm(f) {
-  const campos = [['correo', f.correo], ['cuenta', f.cuenta], ['descripcion', f.descripcion], ['ambiente', f.ambiente], ['vence', f.vence], ...(f.tipo === 'otro' ? [['url', f.url]] : [])]
-  return campos.filter(([, v]) => f.modo === 'modificar' || v).flatMap(([k, v]) => ['--' + k, String(v || '').trim()])
+  const campos = [['correo', f.correo], ['cuenta', f.cuenta], ['descripcion', f.descripcion], ['ambiente', f.ambiente], ['vence', f.vence], ['credencial', f.credencial], ...(f.tipo === 'otro' ? [['url', f.url]] : [])]
+  const datos = campos.filter(([, v]) => f.modo === 'modificar' || v).flatMap(([k, v]) => ['--' + k, String(v || '').trim()])
+  return [...datos, ...listaDelForm(f, 'enlace', f.enlaces), ...listaDelForm(f, 'etiqueta', f.etiquetas)]
+}
+
+// listaDelForm: enlaces y etiquetas se escriben separados por espacios o comas y van como un flag cada uno. En
+// modificar, una lista vaciada va como --etiqueta "" para que se borre.
+function listaDelForm(f, flag, texto) {
+  const valores = String(texto || '').split(/[\s,]+/).filter(Boolean)
+  if (!valores.length) return f.modo === 'modificar' ? ['--' + flag, ''] : []
+  return valores.flatMap((v) => ['--' + flag, v])
 }
 
 // renombrarSiCambio corre qdd baul renombrar si el nombre cambió. Devuelve si se puede seguir.
@@ -3403,7 +3522,7 @@ async function guardarCambios($) {
 }
 
 function formAgregar() {
-  return { modo: 'agregar', paso: 'tipo', vistos: [], aviso: '', correo: '', tipo: 'cloudflare', url: '', cuenta: '', descripcion: '', ambiente: 'global', vence: '', nombre: '', nombreEditado: false, en: 'llavero', variable: '', mas: false }
+  return { modo: 'agregar', paso: 'tipo', vistos: [], aviso: '', correo: '', tipo: 'cloudflare', url: '', cuenta: '', descripcion: '', ambiente: '', vence: '', credencial: '', enlaces: '', etiquetas: '', nombre: '', nombreEditado: false, en: 'llavero', variable: '', mas: false }
 }
 
 // formModificar abre en el resumen: todo respondido, y un clic en una respuesta vuelve a su pregunta. La URL cuenta
@@ -3423,7 +3542,10 @@ function formModificar(t) {
     url: t.url || '',
     cuenta: t.cuenta || '',
     descripcion: t.descripcion || '',
-    ambiente: t.ambiente || 'global',
+    ambiente: t.ambiente || '',
+    credencial: t.credencial || '',
+    enlaces: (t.enlaces || []).join(' '),
+    etiquetas: (t.etiquetas || []).join(' '),
     vence: fechaCorta(t.vence_declarado),
     en: t.donde,
     enOriginal: t.donde,
@@ -3454,7 +3576,7 @@ const fechaCorta = (iso) => (iso ? String(iso).slice(0, 10) : '')
 function detalleDeToken(t, sitios) {
   const ambiente = t.ambiente && t.ambiente !== 'global' ? t.ambiente : ''
   const vence = t.vence || t.vence_declarado
-  const partes = [sitioDe(t, sitios), pareceId(t.cuenta) ? String(t.cuenta).slice(0, 8) + '…' : t.cuenta, t.correo, ambiente, t.descripcion, t.direccion, t.donde, vence ? 'vence ' + fechaCorta(vence) : '', t.usado ? 'usado ' + fechaCorta(t.usado) : 'sin usar']
+  const partes = [sitioDe(t, sitios), pareceId(t.cuenta) ? String(t.cuenta).slice(0, 8) + '…' : t.cuenta, t.correo, ambiente, t.descripcion, t.credencial, ...(t.etiquetas || []).map((e) => '#' + e), t.direccion, t.donde, vence ? 'vence ' + fechaCorta(vence) : '', t.usado ? 'usado ' + fechaCorta(t.usado) : 'sin usar']
   return partes.filter(Boolean).join(' · ')
 }
 
@@ -3520,6 +3642,7 @@ const sitioDelForm = (f) => (f.tipo === 'otro' ? hostDeUrl(f.url) || 'el sitio' 
 function pasosBaul() {
   const sitios = baulDeConfig.lista?.sitios || SITIOS_BAUL
   const ambientes = baulDeConfig.lista?.ambientes || AMBIENTES_BAUL
+  const credenciales = baulDeConfig.lista?.credenciales || CREDENCIALES_BAUL
   return [
     {
       id: 'tipo',
@@ -3560,7 +3683,15 @@ function pasosBaul() {
       valida: (v, f) => (v || f.correo || f.modo === 'modificar' ? '' : 'Falta el usuario o el correo: escribe al menos uno.'),
     },
     { id: 'descripcion', etiqueta: 'Descripción', tipo: 'texto', pregunta: '¿Para qué es? (opcional)', ejemplo: 'DNS de los proyectos', ayuda: 'Vacío y Enter para saltarla.' },
-    { id: 'ambiente', etiqueta: 'Ambiente', tipo: 'opciones', pregunta: '¿En qué ambiente se usa?', opciones: () => ambientes.map((a) => ({ value: a, label: a === 'global' ? 'global (todos)' : a })) },
+    // Sin ambiente marcado (contraste con estándares, 2026-11-26): un token de producción no queda «global» sin querer.
+    {
+      id: 'ambiente',
+      etiqueta: 'Ambiente',
+      tipo: 'opciones',
+      pregunta: '¿En qué ambiente se usa?',
+      opciones: () => ambientes.map((a) => ({ value: a, label: a === 'global' ? 'global (todos)' : a })),
+      ayuda: 'Elige global solo si de verdad sirve en todos.',
+    },
     // Más opciones: fuera del recorrido, se abren con un clic desde el final.
     {
       id: 'nombre',
@@ -3584,6 +3715,9 @@ function pasosBaul() {
       ayuda: 'Si el sitio no lo informa: qdd doctor te avisa dos semanas antes. Vacío y Enter lo borra.',
       valida: (v) => (!v || /^\d{4}-\d{2}-\d{2}$/.test(v) ? '' : 'La fecha va como AAAA-MM-DD (2027-01-31).'),
     },
+    { id: 'credencial', etiqueta: 'Credencial', tipo: 'opciones', aparte: true, pregunta: '¿Qué es?', opciones: () => credenciales.map((c) => ({ value: c, label: c })) },
+    { id: 'enlaces', etiqueta: 'Enlaces', tipo: 'texto', aparte: true, pregunta: '¿Otras direcciones del acceso? (opcional)', ejemplo: 'dash.cloudflare.com/profile/api-tokens', ayuda: 'Como la de rotar el token. Varias, separadas por espacios; vacío y Enter las borra.' },
+    { id: 'etiquetas', etiqueta: 'Etiquetas', tipo: 'texto', aparte: true, pregunta: '¿Etiquetas? (opcional)', ejemplo: 'equipo-a env:prod', ayuda: 'Separadas por espacios; vacío y Enter las borra.' },
     { id: 'variable', etiqueta: 'Variable', tipo: 'texto', aparte: true, visible: (f) => f.tipo === 'otro', pregunta: '¿En qué variable de entorno va?', ejemplo: 'SENDGRID_TOKEN', ayuda: 'Vacío: sale del sitio.' },
     { id: 'fin', tipo: 'fin' },
   ]
@@ -3643,7 +3777,7 @@ function finBaul($, c, b) {
   const donde = f.en === '1password' ? '1Password' : 'llavero del sistema'
   const queda = Text({ key: 'b-nombre-auto', color: COLOR.secundario, wrap: 'wrap', children: [(f.modo === 'agregar' ? 'Se guarda como «' : 'Queda como «') + (nombre || '…') + '» en el ' + donde + '.'] })
   const mas = f.mas ? [asistente.filasAparte(c, f, pasosBaul(), { prefijo: 'b-', onIr: (id) => avanzarBaul($, asistente.irA(baulDeConfig.form, id)) })] : []
-  const masOpciones = Button({ key: 'b-mas', label: f.mas ? 'Menos opciones' : 'Más opciones (nombre, dónde, vence)', plain: true, dimColor: true, onPress: () => cambiarBaul($, { form: { ...f, mas: !f.mas } }) })
+  const masOpciones = Button({ key: 'b-mas', label: f.mas ? 'Menos opciones' : 'Más opciones (nombre, dónde, vence, etiquetas…)', plain: true, dimColor: true, onPress: () => cambiarBaul($, { form: { ...f, mas: !f.mas } }) })
   const guardar = f.modo === 'modificar' ? [Button({ key: 'b-guardar', label: 'Guardar cambios', variant: 'primary', onPress: () => guardarCambios($) })] : []
   const acciones = (botones) => Box({ key: 'b-acciones', flexDirection: 'column', rowGap: 1, children: [...botones, masOpciones, ...mas] })
   if (!b.lista.portapapeles) {
@@ -4395,6 +4529,7 @@ export function register(on) {
         await leerDelReloj($)
         await revisarFoto($)
         abrirFlujo($)
+        await latirEnVuelo($)
         lecturas += 1
         if (lecturas % CADA_LECTURAS === 0 && !herramientasEnPanel) await leerHerramientas($)
       })
@@ -4441,12 +4576,14 @@ export function register(on) {
     const seguir = !e.agentId && e.tool_use_id
     if (seguir) llamadas.set(e.tool_use_id, { tool: e.tool, entrada: entradaDe(e) })
     if (seguir) respaldoSinPermiso($, e, e.tool_use_id).catch((err) => $.ui.log('no se vigiló la pregunta: ' + String(err?.message ?? err)))
+    enVuelo += 1
     try {
       if (!cambiaElPanel(e)) return await next(e)
       const r = await next(e)
       releerSinEsperar($)
       return r
     } finally {
+      enVuelo -= 1
       if (seguir) {
         llamadas.delete(e.tool_use_id)
         permisosPedidos.delete(clavePermiso(e.tool, entradaDe(e)))

@@ -179,6 +179,7 @@ func (b *Bucle) mensajeFlujo(p ProyectoEstado, r flujo.Resumen) (MensajeFlujo, e
 	fuera := fueraDelTablero(p.Ruta, p.visibles)
 	nodos := make([]NodoTelefono, len(f.Nodos))
 	for i, n := range f.Nodos {
+		// El nodo lleva solo el nombre de su imagen: el teléfono la pide con pedir_imagen al abrirlo (imagen_nodo.go).
 		nodos[i] = NodoTelefono{Nodo: n, TareaEstado: fuera(n.Tarea)}
 	}
 	telefono := FlujoTelefono{ID: r.ID, Nombre: o.Ocultar(f.Nombre), Descripcion: o.Ocultar(f.Descripcion), Huella: r.Huella, Nodos: nodos, Comentarios: f.Comentarios}

@@ -144,9 +144,9 @@ El detalle, con cada opción, está en la [Command Reference](docs/command-refer
 
 | Para | Comandos |
 |---|---|
-| Empezar y mantener | `qdd init` · `qdd doctor` · `qdd version` · `qdd undo` · `qdd run` · `qdd mcp-server` |
+| Empezar y mantener | `qdd init` · `qdd doctor` · `qdd version` · `qdd undo` · `qdd remove` · `qdd run` · `qdd mcp-server` |
 | Revisar | `qdd audit` · `qdd certify` · `qdd report` · `qdd evolution` · `qdd benchmark` · `qdd rendimiento` · `qdd uso` |
-| Método | `qdd modules` · `qdd blueprint` · `qdd puertas` |
+| Método | `qdd modules` · `qdd blueprint` · `qdd puertas` · `qdd comprension` |
 | Trabajo | `qdd estado` · `qdd consola` · `qdd flujo` · `qdd herramienta` · `qdd goal` · `qdd sincronizar` · `qdd foto` |
 | Teléfono | `qdd login` · `qdd remoto` |
 | Accesos y ambientes | `qdd baul` · `qdd ambiente` |

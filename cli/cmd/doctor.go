@@ -9,11 +9,13 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"sort"
 	"strings"
 	"time"
 
 	"github.com/qdd-framework/qdd/pkg/blueprints"
 	"github.com/qdd-framework/qdd/pkg/certificaciones"
+	"github.com/qdd-framework/qdd/pkg/comprension"
 	"github.com/qdd-framework/qdd/pkg/consola"
 	"github.com/qdd-framework/qdd/pkg/estado"
 	"github.com/qdd-framework/qdd/pkg/findings"
@@ -142,6 +144,9 @@ func runDeterministicChecks(projectPath string) *Checklist {
 	if g := buildPuertasChecks(projectPath); len(g.Items) > 0 {
 		list.Groups = append(list.Groups, g)
 	}
+	if g := buildQuitarChecks(); len(g.Items) > 0 {
+		list.Groups = append(list.Groups, g)
+	}
 	return list
 }
 
@@ -187,6 +192,9 @@ func buildConsolaChecks(projectPath string) *CheckGroup {
 		if item := checkSesionLate(projectPath, time.Now()); item != nil {
 			g.Items = append(g.Items, item)
 		}
+	}
+	if item := checkTranscripcion(tablaDeProcesos()); activa || !item.Success {
+		g.Items = append(g.Items, item)
 	}
 	if item := checkMCPAlDia(projectPath); item != nil {
 		g.Items = append(g.Items, item)
@@ -545,10 +553,38 @@ func printChecklistItem(item *CheckItem) {
 	fmt.Printf("  ✅ %s%s\n", item.Name, extra)
 }
 
+// reportesDoctor son los reportes que se guardan por proyecto: los más viejos se borran.
+const reportesDoctor = 20
+
+// carpetaReportesDoctor está fuera del proyecto (FND-338): un reporte por corrida dentro del repositorio ensuciaba git
+// status y cambiaba la huella del último audit, y nadie los leía.
+func carpetaReportesDoctor(projectPath string) string {
+	home, err := blueprints.Home()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(home, "doctor", comprension.ClaveDelRepositorio(projectPath))
+}
+
+// podarReportesDoctor deja los últimos reportesDoctor: sus nombres llevan la fecha, así que el orden es el de los nombres.
+func podarReportesDoctor(carpeta string) {
+	reportes, _ := filepath.Glob(filepath.Join(carpeta, "report_*.md"))
+	sort.Strings(reportes)
+	for len(reportes) > reportesDoctor {
+		_ = os.Remove(reportes[0])
+		reportes = reportes[1:]
+	}
+}
+
 func generateReport(projectPath string, c *Checklist) {
-	qddDir := filepath.Join(projectPath, ".qdd")
-	evidenceDir := filepath.Join(qddDir, "project", "evidence", "doctor")
-	_ = os.MkdirAll(evidenceDir, 0755)
+	evidenceDir := carpetaReportesDoctor(projectPath)
+	if evidenceDir == "" {
+		return
+	}
+	if err := os.MkdirAll(evidenceDir, 0o700); err != nil {
+		return
+	}
+	defer podarReportesDoctor(evidenceDir)
 
 	timestamp := time.Now().Format("2006-01-02_15-04-05")
 	reportPath := filepath.Join(evidenceDir, fmt.Sprintf("report_%s.md", timestamp))
@@ -566,7 +602,7 @@ func generateReport(projectPath string, c *Checklist) {
 	}
 	content += fmt.Sprintf("\n**Estado Global:** %s\n", stateStr)
 
-	_ = os.WriteFile(reportPath, []byte(content), 0644)
+	_ = os.WriteFile(reportPath, []byte(content), 0o600)
 }
 
 func generateGroupReport(g *CheckGroup) string {

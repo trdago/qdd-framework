@@ -361,6 +361,7 @@ var consolaMotivo, consolaCarpeta string
 var consolaDespues, consolaAntes []string
 var consolaDeNuevo, consolaDePersona bool
 var consolaReemplaza string
+var consolaPreguntas string
 var consolaTarea string
 
 // consolaCon son los tipos opcionales que pide el panel (qdd consola panel --con atender).
@@ -402,6 +403,20 @@ con 'exit 75' y la persona lo vuelve a apretar.
 	Args: cobra.MinimumNArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		orden := consola.Orden{Despues: consolaDespues, Antes: consolaAntes, Tarea: consolaTarea, DeNuevo: consolaDeNuevo, DePersona: consolaDePersona, Reemplaza: consolaReemplaza}
+		if falta := consola.MotivoSinPalabras(strings.TrimSpace(consolaMotivo)); consolaMotivo != "" && falta != "" {
+			salirCon("%s", falta)
+		}
+		if consolaPreguntas != "" {
+			datos, err := leerArchivoOStdin(consolaPreguntas, os.Stdin)
+			if err != nil {
+				salirCon("%v", err)
+			}
+			msg, err := preguntasDelPedido(estadoRaiz(), consolaCarpeta, consola.ComandoDeArgs(args, runtime.GOOS), datos)
+			if err != nil {
+				salirCon("%v", err)
+			}
+			fmt.Println(msg)
+		}
 		os.Exit(consolaPedir(estadoRaiz(), consolaMotivo, consolaCarpeta, orden, args, os.Stdout, os.Stderr))
 	},
 }
@@ -531,7 +546,7 @@ var consolaDesarmarCmd = &cobra.Command{
 }
 
 func init() {
-	consolaPedirCmd.Flags().StringVarP(&consolaMotivo, "motivo", "m", "", "resumen estilo chat (≤ 60 caracteres, con símbolos): qué hace y por qué lo ejecuta la persona")
+	consolaPedirCmd.Flags().StringVarP(&consolaMotivo, "motivo", "m", "", "resumen estilo chat (≤ 60 caracteres): el efecto en palabras simples primero y los códigos al final; uno hecho solo de códigos se rechaza")
 	consolaPedirCmd.Flags().StringVar(&consolaCarpeta, "carpeta", "", "dónde corre (por defecto, la raíz del proyecto)")
 	consolaPedirCmd.Flags().StringVar(&consolaTarea, "tarea", "", "tarea del estado que el pedido extiende (por defecto, la tarea en curso): si sigue cambiando, sale del panel")
 	consolaPedirCmd.Flags().BoolVar(&consolaDeNuevo, "de-nuevo", false, "repetir algo que ya se hizo en las últimas 24 h")
@@ -539,6 +554,7 @@ func init() {
 	consolaPedidosCmd.Flags().StringVar(&consolaSalidaDe, "salida", "", "muestra cómo terminó un pedido y su salida (id o tecla, también de uno ya hecho)")
 	consolaPedirCmd.Flags().StringSliceVar(&consolaDespues, "despues", nil, "pedidos que tienen que quedar hechos antes (id o tecla, separados por coma)")
 	consolaPedirCmd.Flags().StringSliceVar(&consolaAntes, "antes", nil, "pedidos que tienen que esperar a este (id o tecla, separados por coma)")
+	consolaPedirCmd.Flags().StringVar(&consolaPreguntas, "preguntas", "", "con un merge de algo nuevo: el relato y las preguntas para la persona (archivo o «-»; ver qdd comprension preparar --help)")
 	consolaPedirCmd.Flags().StringVar(&consolaReemplaza, "reemplaza", "", "pedido que falló o sigue pendiente (id o tecla): este toma su tecla y su lugar en la cadena")
 	consolaCorrerCmd.Flags().StringVar(&consolaRaiz, "raiz", "", "raíz del proyecto del pedido")
 	consolaDescartarCmd.Flags().BoolVar(&consolaHecho, "hecho", false, "la persona ya lo hizo fuera del panel: queda hecho (no descartado) y libera a los que lo esperan")

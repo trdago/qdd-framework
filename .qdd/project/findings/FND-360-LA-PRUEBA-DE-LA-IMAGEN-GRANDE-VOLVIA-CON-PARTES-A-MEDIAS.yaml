@@ -1,0 +1,9 @@
+id: "FND-360"
+title: "La prueba de la imagen grande volvía con las primeras partes y fallaba con la máquina cargada"
+description: "2026-12-06, en el audit del FND-359: TestImagen_GrandeLlegaAchicadaEnPartesConSuHuella (del #387) falló con «parte 1 fuera de orden o de otra imagen ... De:4». El ayudante imagenEnviada volvía apenas llegaban 2 partes, aunque la imagen tenía 4; con la máquina cargada (go test ./... completo), armar recibía la imagen a medias. Sola pasaba siempre."
+impact: "El gate fallaba sin que el producto tuviera un error: el PC manda las 4 partes en orden. Solo la prueba miraba antes de tiempo."
+action_taken: "imagenEnviada espera al menos las partes pedidas y todas las que anuncia la primera (De)."
+test_result: "La prueba falló una vez en el audit completo (exit 1) y pasa después: -count=5 -cpu 1 en verde y el audit completo pasa."
+status: resolved
+detectado_por: ia
+date: "2026-12-06"

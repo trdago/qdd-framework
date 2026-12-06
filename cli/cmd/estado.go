@@ -46,7 +46,7 @@ var estadoCmd = &cobra.Command{
   qdd estado [--json]                imprime la tabla (markdown o mensajería, según la ficha; --json para un panel)
   qdd estado init                    crea el archivo con las etapas de la ficha
   qdd estado nueva "<nombre>" [--objetivo …] [--depende-de …]  crea una tarea; qdd le da el id y lo imprime
-  qdd estado set <tarea> <etapa> <ok|espera|falla|na|sin-empezar> [--evidencia …] [--bloqueo … --de-quien …] [--verifica tipo:arg] [--falla …]
+  qdd estado set <tarea> <etapa> <ok|espera|falla|na|sin-empezar> [--evidencia …] [--bloqueo … --de-quien … [--pide decidir|verificar|hacer]] [--verifica tipo:arg] [--falla …]
   qdd estado verificar [--si-toca]   revisa los ⏳ que se responden solos y pasa a ✅ los cumplidos
   qdd estado cerrar <tarea> --motivo "…" [--descartado]
   qdd estado activa <tarea> [--fin]  la tarea en curso: el panel la muestra «● running» (blueprint estado-por-tareas)
@@ -59,7 +59,7 @@ var estadoCmd = &cobra.Command{
 	Run:               runEstadoVer,
 }
 
-var estadoVerCmd = &cobra.Command{Use: "ver", Short: "Imprime la tabla", Run: runEstadoVer}
+var estadoVerCmd = &cobra.Command{Use: "ver [tarea]", Short: "Imprime la tabla; con una tarea, solo esa con cada etapa", Args: cobra.MaximumNArgs(1), Run: runEstadoVer}
 
 var estadoInitCmd = &cobra.Command{
 	Use:   "init",
@@ -124,6 +124,7 @@ func init() {
 	f.StringVar(&estadoCambio.Evidencia, "evidencia", "", "evidencia del ✅: commit, versión, n/n pruebas, id de corrida o lo que confirmó la persona")
 	f.StringVar(&estadoCambio.Bloqueo, "bloqueo", "", "qué espera el ⏳")
 	f.StringVar(&estadoCambio.DeQuien, "de-quien", "", "de quién lo espera el ⏳")
+	f.StringVar(&estadoCambio.Pide, "pide", "", "un ⏳ que le pregunta algo a la persona: decidir | verificar | hacer")
 	f.StringVar(&estadoCambio.Falla, "falla", "", "la falla del ❌, nombrada")
 	f.StringVar(&estadoCambio.RequiereAprobacion, "requiere-aprobacion", "", "quién debe aprobar antes de pasar a ✅")
 	f.BoolVar(&estadoAprobado, "aprobado", false, "pide la aprobación a la persona: deja un pedido 🔑 con qdd estado aprobar (la IA nunca aprueba)")
@@ -198,6 +199,10 @@ func cargarEstado(root string) estado.Estado {
 func runEstadoVer(cmd *cobra.Command, args []string) {
 	root := estadoRaiz()
 	e := cargarEstado(root)
+	if len(args) == 1 {
+		verUnaTarea(e, args[0])
+		return
+	}
 	if estadoJSON {
 		out, _ := json.Marshal(estado.Datos(e, time.Now()))
 		fmt.Println(string(out))
@@ -211,6 +216,15 @@ func runEstadoVer(cmd *cobra.Command, args []string) {
 		return
 	}
 	fmt.Print(estado.Markdown(e, time.Now(), alcance))
+}
+
+// verUnaTarea imprime solo esa tarea (MEJ-107); una que no existe sale con el error que sugiere la más parecida.
+func verUnaTarea(e estado.Estado, ref string) {
+	out, err := e.UnaTarea(ref)
+	if err != nil {
+		salirCon("%v", err)
+	}
+	fmt.Print(out)
 }
 
 func primero(vs ...string) string {
@@ -251,6 +265,10 @@ func etapasDeLaOpcion(opcion string) []string {
 func runEstadoSet(cmd *cobra.Command, args []string) {
 	c := estadoCambio
 	c.Frente, c.Etapa, c.Estado = args[0], args[1], args[2]
+	c.PideAprobacion = estadoAprobado
+	if falta := estado.FaltaPide(c); falta != "" {
+		salirCon("%s", falta)
+	}
 	if err := estado.Set(estadoRaiz(), c, time.Now()); err != nil {
 		salirCon("%v", err)
 	}
@@ -258,10 +276,11 @@ func runEstadoSet(cmd *cobra.Command, args []string) {
 	if !estadoAprobado {
 		return
 	}
-	if err := pedirAprobacion(estadoRaiz(), c.Frente, c.Etapa, time.Now()); err != nil {
+	comando, err := pedirAprobacion(estadoRaiz(), c.Frente, c.Etapa, time.Now())
+	if err != nil {
 		salirCon("%v", err)
 	}
-	fmt.Printf("[i] La aprobación la da la persona: quedó en el panel «%s».\n", comandoAprobar(c.Frente, c.Etapa))
+	fmt.Printf("[i] La aprobación la da la persona: quedó en el panel «%s».\n", comando)
 }
 
 func runEstadoCerrar(cmd *cobra.Command, args []string) {
