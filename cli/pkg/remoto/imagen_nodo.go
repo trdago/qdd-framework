@@ -30,6 +30,9 @@ import (
 // solo mensaje con de 0 y su error. La app descarta lo parcial a los 15 s y no reintenta sola.
 
 const (
+	// CapacidadImagenNodo va en la cabecera del estado: la app pide la imagen solo a un PC que la declara.
+	CapacidadImagenNodo = "imagen_nodo1"
+
 	EventoPedirImagen = "pedir_imagen"
 	EventoImagen      = "imagen"
 

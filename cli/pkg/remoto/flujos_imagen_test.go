@@ -13,6 +13,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -261,5 +262,15 @@ func TestImagen_FixtureDeDosPartesParaQDDMovil(t *testing.T) {
 	img, err := jpeg.Decode(bytes.NewReader(armar(t, partes)))
 	if err != nil || img.Bounds().Dx() != 420 {
 		t.Fatalf("las dos partes juntas son la imagen: %v", err)
+	}
+}
+
+// Con imagen_nodo1 en la cabecera del estado, la app pide la imagen solo a un PC que sabe mandarla; con un PC viejo
+// muestra «📷 imagen en el PC» de inmediato (acordado con qdd-movile, 2026-12-06).
+// contrato: flujo#fb1c46c4
+func TestImagen_ElPCDeclaraQueMandaImagenesDeNodos(t *testing.T) {
+	e := Armar("v", registro.Registro{}, time.Now(), 3)
+	if !slices.Contains(e.Capacidades, CapacidadImagenNodo) || CapacidadImagenNodo != "imagen_nodo1" {
+		t.Fatalf("la cabecera del estado declara imagen_nodo1: %v", e.Capacidades)
 	}
 }
