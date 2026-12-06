@@ -16,9 +16,10 @@ El propósito es la responsabilidad sobre lo que se despliega: que quien integra
 quede con ese contexto aunque mañana no use QDD. Las preguntas no son un trámite para QDD; comprueban que el relato se
 leyó y se entendió.
 
-Antes de integrar a main un PR que trae algo nuevo, la IA deja un relato de qué construyó y cómo, y la persona lo lee.
-Después responde de 3 a 5 preguntas de alternativas: la mitad de negocio y la mitad técnicas, y al menos una sobre una
-decisión que la IA tomó sola. Salen de la ficha y del diff, y cada una cita su evidencia. El merge corre recién cuando
+Antes de integrar a main un PR que trae algo nuevo, la IA deja un relato de qué construyó y cómo, y la persona responde
+una tarjeta: para qué es el cambio, una pregunta de alternativas y qué se espera de ella. La tarjeta se entiende sola,
+hoy o en 3 meses, y su pregunta o la de reserva cita una decisión que la IA tomó sola. El relato completo queda detrás
+de «Explícame» (desde el 2026-12-06; antes eran de 3 a 5 preguntas después de leer el relato, ver abajo). Salen de la ficha y del diff, y cada una cita su evidencia. El merge corre recién cuando
 las responde bien. Si falla una, ve por qué, con la evidencia, y recibe otra pregunta sobre el mismo punto. El relato
 queda en el commit de merge, junto al código.
 
@@ -90,7 +91,11 @@ Un `fix`, `chore`, `docs` o `test` que no toca fichas integra como hoy. Cada pro
   `objetivo_tecnologico` y del diff.
 
 **Lo que QDD revisa al recibirlas** (determinista; si algo falla, rechaza con el motivo):
-- de 3 a 5 puntos, con al menos uno de negocio y uno técnico, y al menos uno por ficha nueva o cambiada;
+- una tarjeta: un punto de negocio que nombra una ficha del PR si trae fichas nuevas o cambiadas, con para qué es
+  (hasta 280 caracteres), la pregunta (hasta 200) y qué se espera de la persona (hasta 160);
+- que la tarjeta se entienda sola en 3 meses: ni sus secciones, ni sus alternativas, ni sus explicaciones nombran el día
+  («hoy», «ayer»), la conversación («en el chat», «tu comentario») o un código (`#N`, `FND-N`, una ruta, un hash) fuera
+  de lo citado entre «» o comillas invertidas; los códigos van en la evidencia;
 - 4 alternativas distintas, una sola correcta, y ninguna de dos o más palabras escrita tal cual en el texto de la
   pregunta (una de una palabra, como «Sí», aparece por azar);
 - la reserva no repite el texto de la principal;
@@ -183,3 +188,20 @@ responde.
 - **El teléfono todavía no las recibe:** ve el merge bloqueado, con su motivo. El relato y las preguntas salen del PC
   recién en la fase 3, acordada con qdd-movile.
 - **La IA no puede responderlas:** la puerta `persona` rechaza siempre `qdd consola comprension`, el botón del panel.
+
+### La tarjeta (2026-12-06)
+
+Con diez PR en fila, la persona tenía unas 30 preguntas delante y no se entendían: «son muchas para 10 PR, no se
+entienden; deberían ser autoexplicativas con un formato definido, condensando la información en secciones que permitan
+diferir el objetivo, cuál es la pregunta y qué esperas de mí, siempre asegurando que lo pueda entender cualquier
+persona, si lo ve hoy o en 3 meses más». El modo goal eligió la opción recomendada que leía ese mensaje: una tarjeta por
+PR.
+
+- **Una tarjeta por PR**, de negocio, con tres secciones fijas: «Para qué es», «La pregunta» y «Qué espero de ti». Si
+  falla, llega la reserva, con las mismas secciones de arriba. Lo técnico queda en el relato y en el PR.
+- **Sin «Leído»:** la tarjeta se responde de entrada; el relato se abre con «Explícame», junto a la explicación. Un
+  cliente que todavía manda «leído» no falla.
+- **La regla de los 3 meses** es determinista: QDD no juzga si se entiende, rechaza lo que con seguridad no se entiende
+  solo (el día, el chat, un código) y lo que no cabe de un vistazo.
+- **Lo que se descartó:** una tarjeta por cadena de PR (cubre demasiado en una pregunta) y mantener hasta 3 por PR con el
+  formato nuevo (igual de largo que antes).
