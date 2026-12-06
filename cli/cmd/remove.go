@@ -1,39 +1,134 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"runtime"
 	"strings"
+	"time"
 
 	"github.com/qdd-framework/qdd/pkg/blueprints"
 	"github.com/qdd-framework/qdd/pkg/consola"
+	"github.com/qdd-framework/qdd/pkg/estado"
 	"github.com/qdd-framework/qdd/pkg/quitar"
+	"github.com/qdd-framework/qdd/pkg/remoto"
 	"github.com/spf13/cobra"
+	"golang.org/x/term"
 )
 
 // Rule: Prohibido usar 'else'
-// qdd remove (RFC 0026, MEJ-031). Fase 1: --plan dice qué dejó QDD en la máquina fuera de los proyectos, pieza por
-// pieza, y no borra nada. Quitar lo instalado y, con confirmación, los datos llega en las fases 2 y 3.
+// qdd remove (RFC 0026, MEJ-031). --plan dice qué dejó QDD en la máquina fuera de los proyectos, pieza por pieza, y no
+// borra nada. Sin banderas quita lo instalado (fase 2) con el sí de la persona, en su terminal o en un pedido suyo
+// confirmado: una IA no puede. Los datos solo se listan; borrarlos con confirmación llega en la fase 3.
 
 const grupoQuitarQDD = "Lo que QDD dejó en esta máquina"
 
 var removePlan bool
 
+// comandoRemove es el que un pedido de la persona tiene que llevar para correr desde el panel.
+const comandoRemove = "qdd remove"
+
 var removeCmd = &cobra.Command{
-	Use:   "remove --plan",
-	Short: "Dice qué dejó QDD en la máquina fuera de los proyectos, pieza por pieza, y cómo se quita cada una (no borra nada)",
+	Use: "remove [--plan]",
+	// Es de la máquina, no de un proyecto: corre desde cualquier carpeta, sin el gatekeeper.
+	PersistentPreRunE: func(cmd *cobra.Command, args []string) error { return nil },
+	Short:             "Quita de la máquina lo que QDD instaló, con tu sí; tus datos solo los lista. --plan solo muestra qué dejó QDD",
 	Run: func(cmd *cobra.Command, args []string) {
-		if !removePlan {
-			salirCon("qdd remove todavía solo muestra el plan: córrelo con --plan (quitar lo instalado llega en la fase 2 del RFC 0026)")
-		}
 		e, err := entornoDeQuitar()
 		if err != nil {
 			salirCon("%v", err)
 		}
-		mostrarPlanDeQuitar(os.Stdout, quitar.Plan(e))
+		if removePlan {
+			mostrarPlanDeQuitar(os.Stdout, quitar.Plan(e))
+			return
+		}
+		if err := quitarLoInstalado(os.Stdout, e, herramientasDeQuitar(), confirmarRemove()); err != nil {
+			salirCon("%v", err)
+		}
 	},
+}
+
+// confirmarRemove: un pedido de la persona ya confirmado vale como su sí; en su terminal se le pregunta. Una IA (sin
+// terminal, o con CLAUDECODE) no tiene cómo: nil.
+func confirmarRemove() func(string) bool {
+	pedido := os.Getenv(consola.VarPedido)
+	cwd, _ := os.Getwd()
+	if pedido != "" && consola.PedidoConfirmado(estado.ProyectoDe(cwd), pedido, comandoRemove, time.Now()) {
+		return func(string) bool { return true }
+	}
+	if os.Getenv("CLAUDECODE") != "" || !term.IsTerminal(int(os.Stdin.Fd())) {
+		return nil
+	}
+	return preguntarEnTerminal
+}
+
+// herramientasDeQuitar son las de esta máquina: desactivar el panel y quitar el servicio de qdd remoto.
+func herramientasDeQuitar() quitar.Herramientas {
+	return quitar.Herramientas{
+		DesactivarPanel: consolaActual().Desactivar,
+		QuitarServicio: func() error {
+			s, err := servicioRemoto()
+			if err != nil {
+				return err
+			}
+			err = s.Quitar(remotoEjecutor)
+			if errors.Is(err, remoto.ErrServicioDeOtroHome) {
+				return nil
+			}
+			return err
+		},
+	}
+}
+
+// quitarLoInstalado muestra el plan, pide el sí y quita lo instalado. Los datos los lista y quedan.
+func quitarLoInstalado(w io.Writer, e quitar.Entorno, h quitar.Herramientas, confirmar func(string) bool) error {
+	plan := quitar.Plan(e)
+	instaladas := 0
+	for _, p := range plan {
+		if !p.Dato {
+			instaladas++
+		}
+	}
+	if instaladas == 0 {
+		fmt.Fprintln(w, "[✓] No queda nada instalado por QDD en esta máquina.")
+		mostrarDatos(w, plan)
+		return nil
+	}
+	if confirmar == nil {
+		return errors.New("qdd remove lo corre la persona: en su terminal, o como pedido suyo en el panel (qdd consola pedir --de-persona -- qdd remove). Una IA no puede; qdd remove --plan sí")
+	}
+	mostrarPlanDeQuitar(w, plan)
+	if !confirmar(fmt.Sprintf("¿Quitar lo instalado (%d piezas)? Tus datos quedan", instaladas)) {
+		fmt.Fprintln(w, "[i] No se quitó nada.")
+		return nil
+	}
+	var errs []error
+	for _, r := range quitar.QuitarInstalado(plan, h) {
+		for _, x := range r.Hecho {
+			fmt.Fprintf(w, "[✓] %s\n", x)
+		}
+		if r.Err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", r.Pieza, r.Err))
+		}
+	}
+	mostrarDatos(w, quitar.Plan(e))
+	return errors.Join(errs...)
+}
+
+// mostrarDatos dice qué datos de la persona quedan y cómo se quita QDD del todo.
+func mostrarDatos(w io.Writer, plan []quitar.Pieza) {
+	var datos []string
+	for _, p := range plan {
+		if p.Dato {
+			datos = append(datos, p.Nombre+" ("+pesoLegible(p.Bytes)+")")
+		}
+	}
+	if len(datos) > 0 {
+		fmt.Fprintf(w, "[i] Tus datos quedan: %s. qdd remove --plan dice dónde está cada uno.\n", strings.Join(datos, ", "))
+	}
+	fmt.Fprintln(w, "[i] Para terminar: npm uninstall -g qdd-framework (un programa no puede borrarse mientras corre).")
 }
 
 // entornoDeQuitar es esta máquina.

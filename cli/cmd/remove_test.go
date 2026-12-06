@@ -73,3 +73,49 @@ func TestRemovePlan_DoctorMiraEstaMaquina(t *testing.T) {
 		t.Fatalf("con el baúl, doctor lo nombra en tus datos: %+v", g.Items)
 	}
 }
+
+// RFC 0026, fase 2: qdd remove quita lo instalado solo con el sí de la persona (su terminal o un pedido suyo
+// confirmado); una IA no puede. Los datos se listan y quedan.
+// contrato: quitar-qdd#441e9c82
+func TestRemove_SinElSiDeLaPersonaNoQuitaNada(t *testing.T) {
+	e := maquinaDePrueba(t)
+	llamadas := 0
+	h := quitar.Herramientas{
+		DesactivarPanel: func() ([]string, error) {
+			llamadas++
+			return []string{"Panel desinstalado."}, os.Remove(filepath.Join(e.QDDHome, "claude", "activo.json"))
+		},
+		QuitarServicio: func() error { llamadas++; return nil },
+	}
+	var salida bytes.Buffer
+	if err := quitarLoInstalado(&salida, e, h, nil); err == nil || !strings.Contains(err.Error(), "la persona") {
+		t.Fatalf("sin terminal ni pedido suyo se niega: %v", err)
+	}
+	if err := quitarLoInstalado(&salida, e, h, func(string) bool { return false }); err != nil || llamadas != 0 {
+		t.Fatalf("si dice que no, no quita nada: %v (%d)", err, llamadas)
+	}
+	salida.Reset()
+	if err := quitarLoInstalado(&salida, e, h, func(string) bool { return true }); err != nil || llamadas != 1 {
+		t.Fatalf("con su sí, quita lo instalado: %v (%d)", err, llamadas)
+	}
+	texto := salida.String()
+	for _, quiere := range []string{"Panel desinstalado", "Baúl", "quedan", "npm uninstall -g qdd-framework"} {
+		if !strings.Contains(texto, quiere) {
+			t.Errorf("dice %q: %s", quiere, texto)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(e.QDDHome, "baul", "indice.json")); err != nil {
+		t.Fatal("el baúl queda")
+	}
+	salida.Reset()
+	if err := quitarLoInstalado(&salida, e, h, func(string) bool { t.Fatal("sin nada instalado no pregunta"); return false }); err != nil {
+		t.Fatalf("la segunda vez no falla: %v", err)
+	}
+}
+
+// qdd remove es de la máquina: corre fuera de un proyecto, sin el gatekeeper que exige .qdd/.
+func TestRemove_CorreFueraDeUnProyecto(t *testing.T) {
+	if removeCmd.PersistentPreRunE == nil || removeCmd.PersistentPreRunE(removeCmd, nil) != nil {
+		t.Fatal("qdd remove no pasa por el gatekeeper de proyecto")
+	}
+}
