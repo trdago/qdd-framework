@@ -22,6 +22,8 @@ type Orden struct {
 	// Tarea es la tarea del estado que el pedido extiende (sin ella, la tarea en curso): si sigue cambiando después
 	// de un mensaje de la persona, el pedido sale del panel hasta que se pide de nuevo.
 	Tarea string
+	// Etapa: el pedido extiende solo esa celda de la tarea (el 🔑 de una aprobación, FND-348); solo ella lo retira.
+	Etapa string
 	// DeNuevo: lo pide aunque ya se haya hecho hace poco o esté abierto con otro texto (seguro, pedidos_seguro.go).
 	DeNuevo bool
 	// DePersona: solo la persona lo puede confirmar; el modo goal no lo lanza (el permiso de un token, RFC 0023).

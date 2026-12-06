@@ -1,0 +1,9 @@
+id: "FND-348"
+title: "Pedir una aprobación terminaba en un callejón"
+description: "Auditoría de las consolas, 2026-12-04 (MEJ-124): un ✅ que requería aprobación se rechazaba con EPF-C06 sin decir cómo pedirla. La consola probaba con --aprobado (aprobado=true en la herramienta) sin --requiere-aprobacion: el ✅ entraba sin nada que aprobar y el pedido 🔑 fallaba con «no espera aprobación». Con la etapa escrita sin tilde, el 🔑 tampoco encontraba la celda. Y el 🔑 quedaba atado a la tarea en curso de la sesión: anotar otra celda (la Validación real) lo retiraba, así que las consolas aprendieron a no tocar la tarea mientras hubiera un 🔑."
+impact: "Aprobaciones que la persona confirmaba y fallaban, y trabajo detenido para no perder el 🔑."
+action_taken: "EPF-C06 dice cómo seguir: dejar la etapa en ⏳, pedirla con --aprobado y pasarla a ✅ cuando la persona apruebe. Pedir la aprobación sin decir quién la da deja la celda esperando a la persona. aprobar entiende la tarea y la etapa como set. El 🔑 lleva la tarea y la etapa del archivo y su huella es la de esa celda: solo un cambio de ella lo retira."
+test_result: "aprobacion_sin_callejon_fnd348_test.go, pedido_aprobacion_su_celda_fnd348_test.go y mcp_estado_aprobado_fnd348_test.go (fallaban antes: rechazo sin «--aprobado», ✅ sin requisito aceptado, «no hay una tarea», 🔑 retirado por otra celda y sin etapa)."
+status: resolved
+detectado_por: ia
+date: "2026-12-04"

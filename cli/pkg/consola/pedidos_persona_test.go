@@ -19,7 +19,7 @@ func TestPedidoDePersona_ElModoGoalNoLoLanza(t *testing.T) {
 	if _, err := PedirEnOrden(root, "echo permiso", "🔑 Permitir cloudflare", root, Orden{DePersona: true}, enCola); err != nil {
 		t.Fatal(err)
 	}
-	if elegidas := correrPedidos(root, "/no/existe", "s1", enCola); len(elegidas) != 0 {
+	if elegidas, _ := correrPedidos(root, "/no/existe", "s1", enCola); len(elegidas) != 0 {
 		t.Fatalf("un permiso del baúl lo da la persona, también con el modo goal: %+v", elegidas)
 	}
 	a, _ := BuscarAccion(Acciones(root, false), "pedido:1")
