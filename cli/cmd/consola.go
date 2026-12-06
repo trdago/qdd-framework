@@ -403,6 +403,9 @@ con 'exit 75' y la persona lo vuelve a apretar.
 	Args: cobra.MinimumNArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		orden := consola.Orden{Despues: consolaDespues, Antes: consolaAntes, Tarea: consolaTarea, DeNuevo: consolaDeNuevo, DePersona: consolaDePersona, Reemplaza: consolaReemplaza}
+		if falta := consola.MotivoSinPalabras(strings.TrimSpace(consolaMotivo)); consolaMotivo != "" && falta != "" {
+			salirCon("%s", falta)
+		}
 		if consolaPreguntas != "" {
 			datos, err := leerArchivoOStdin(consolaPreguntas, os.Stdin)
 			if err != nil {
@@ -543,7 +546,7 @@ var consolaDesarmarCmd = &cobra.Command{
 }
 
 func init() {
-	consolaPedirCmd.Flags().StringVarP(&consolaMotivo, "motivo", "m", "", "resumen estilo chat (≤ 60 caracteres, con símbolos): qué hace y por qué lo ejecuta la persona")
+	consolaPedirCmd.Flags().StringVarP(&consolaMotivo, "motivo", "m", "", "resumen estilo chat (≤ 60 caracteres): el efecto en palabras simples primero y los códigos al final; uno hecho solo de códigos se rechaza")
 	consolaPedirCmd.Flags().StringVar(&consolaCarpeta, "carpeta", "", "dónde corre (por defecto, la raíz del proyecto)")
 	consolaPedirCmd.Flags().StringVar(&consolaTarea, "tarea", "", "tarea del estado que el pedido extiende (por defecto, la tarea en curso): si sigue cambiando, sale del panel")
 	consolaPedirCmd.Flags().BoolVar(&consolaDeNuevo, "de-nuevo", false, "repetir algo que ya se hizo en las últimas 24 h")

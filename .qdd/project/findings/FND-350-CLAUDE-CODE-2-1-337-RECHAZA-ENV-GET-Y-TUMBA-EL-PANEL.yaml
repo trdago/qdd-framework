@@ -1,0 +1,9 @@
+id: "FND-350"
+title: "Con Claude Code 2.1.337, un $.env.get rechazado dejaba una promesa sin atender en el panel"
+description: "2026-12-05, al auditar aprobaciones entendibles: tests/una-pregunta.test.ts terminaba con «a rejection nothing handled: $.env.get refused: no hooks module of that name is loaded» en cada corrida. Claude Code 2.1.337 rechaza $.env.get cuando nadie puede permitirlo (el ambiente de una prueba que ya terminó), y binario() en register.js esperaba QDD_BIN sin atrapar el rechazo."
+impact: "qdd audit fallaba en QA-01 en cada corrida con la versión nueva de Claude Code. En el panel real, un rechazo de $.env.get dejaba al panel sin el binario de qdd para esa lectura."
+action_taken: "binario() trata un rechazo de $.env.get como QDD_BIN sin definir y sigue con la ruta del binario. tests/binario-env.test.ts lo prueba con un env.get que lanza."
+test_result: "binario-env.test.ts falló antes del arreglo (el panel no leía) y pasa después; claude plugin test del panel: 375 pasan, 0 fallan, dos corridas."
+status: resolved
+detectado_por: ia
+date: "2026-12-05"

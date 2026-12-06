@@ -187,9 +187,10 @@ let ultimoEnvio = -Infinity // cuándo se envió el último pulso a la CLI
 let enVuelo = 0 // herramientas que todavía corren
 
 // binario: QDD_BIN manda; si no, la ruta real del binario, para no pasar por el envoltorio de Node (y en Windows, por cmd)
-// en cada llamada. Un qdd sin 'consola binario' sigue con 'qdd'.
+// en cada llamada. Un qdd sin 'consola binario' sigue con 'qdd'. Si leer QDD_BIN se rechaza (Claude Code 2.1.337 lo
+// rechaza sin quien lo permita), es como no tenerla (FND-350).
 async function binario($) {
-  const propio = await $.env.get('QDD_BIN')
+  const propio = await $.env.get('QDD_BIN').catch(() => '')
   if (propio) return propio
   rutaDirecta ??= resolverBinario($)
   return rutaDirecta
