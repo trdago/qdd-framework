@@ -754,6 +754,9 @@ func Publicar(root, origen string) (Publicacion, error) {
 	return pub, err
 }
 
+// ErrSinCambios: nada cambió desde el último tag; lo integrado ya está publicado (MEJ-112). No es una falla.
+var ErrSinCambios = errors.New("no hay cambios en los blueprints")
+
 func cambiosDesde(espacio string, tags []string) (Publicacion, error) {
 	head, err := leerBlueprints(espacio, "origin/HEAD")
 	if err != nil {
@@ -785,7 +788,7 @@ func cambiosDesde(espacio string, tags []string) (Publicacion, error) {
 		pub.Cambios = append(pub.Cambios, Novedad{ID: id, Actual: previos[id].Version, Disponible: head[id].Version})
 	}
 	if pub.Cambio == "" {
-		return Publicacion{}, fmt.Errorf("no hay cambios en los blueprints desde %s", tags[0])
+		return Publicacion{}, fmt.Errorf("%w desde %s", ErrSinCambios, tags[0])
 	}
 	pub.Tag = "v" + subirVersion(tags[0], pub.Cambio)
 	return pub, nil
