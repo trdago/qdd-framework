@@ -87,6 +87,8 @@ func TestMain(m *testing.M) {
 	// El servicio de qdd remoto de esta máquina no es de las pruebas.
 	remotoUsuario = func() (string, error) { return home, nil }
 	remotoEjecutor = func(string, ...string) error { return nil }
+	// Las consolas de esta máquina no son de las pruebas (FND-349): doctor ve una tabla de procesos vacía.
+	tablaDeProcesos = func() (map[int]consola.Proceso, bool) { return map[int]consola.Proceso{}, true }
 	for k, v := range map[string]string{"GIT_AUTHOR_NAME": "qdd", "GIT_AUTHOR_EMAIL": "qdd@test", "GIT_COMMITTER_NAME": "qdd", "GIT_COMMITTER_EMAIL": "qdd@test"} {
 		os.Setenv(k, v)
 	}

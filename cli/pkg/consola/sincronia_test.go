@@ -95,3 +95,21 @@ func TestContextoCiclo_LlevaLasEdicionesSinEnviarDeUnFlujo(t *testing.T) {
 		t.Fatalf("llegó dos veces: %q", texto)
 	}
 }
+
+// FND-339 (auditoría de las consolas, 2026-12-04): con cada cambio se volvía a mandar la lista entera, así que un ⏳
+// viejo llegaba de nuevo cada vez que entraba o salía un pedido (60 veces el mismo bloque en una consola, ~93 mil
+// caracteres). Ahora llega solo lo nuevo para esa sesión, y lo ya dicho se cuenta.
+func TestContextoCiclo_SoloLoNuevoYLoYaDichoSeCuenta_FND339(t *testing.T) {
+	root := proyectoConTareas(t)
+	if primero := ContextoCiclo(root, "s1", enCola); !strings.Contains(primero, "⏳ Barra · PR: merge") {
+		t.Fatalf("el primer mensaje trae todo:\n%s", primero)
+	}
+	mustPedir(t, root, "gh pr merge 7", "Merge #7", "")
+	nuevo := ContextoCiclo(root, "s1", enCola.Add(time.Minute))
+	if !strings.Contains(nuevo, "«Merge #7»") || strings.Contains(nuevo, "Barra · PR") || !strings.Contains(nuevo, "1 que ya conoces") {
+		t.Fatalf("solo lo nuevo, y cuenta lo ya dicho:\n%s", nuevo)
+	}
+	if otra := ContextoCiclo(root, "s2", enCola.Add(2*time.Minute)); !strings.Contains(otra, "Barra · PR") || !strings.Contains(otra, "«Merge #7»") {
+		t.Fatalf("otra sesión no lo sabe todavía: recibe todo:\n%s", otra)
+	}
+}

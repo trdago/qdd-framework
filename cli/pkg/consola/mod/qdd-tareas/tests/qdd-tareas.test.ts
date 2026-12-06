@@ -595,6 +595,28 @@ test('cada herramienta del agente late la tarea sin demorarla, con un pulso a la
   expect(pulsos().length).toBe(2)
 })
 
+// FND-344 (MEJ-122): un render de 5 a 9 minutos o una prueba larga es una sola herramienta, sin pulsos, y la tarea
+// perdía el «● running» a los 2 minutos. Mientras una herramienta sigue corriendo, el panel la late cada minuto.
+test('una herramienta larga mantiene la tarea en curso: late cada minuto mientras corre (FND-344)', async ($, on) => {
+  const llamadas: string[][] = []
+  const clock = preparar(on, ok(EN_CURSO('2026-10-30T10:00:00-03:00')), llamadas)
+  let terminar: (v: unknown) => void = () => {}
+  on('tool.call', () => new Promise((r) => { terminar = r }))
+  await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
+  const pulsos = () => llamadas.filter((a) => a[1] === 'estado' && a[2] === 'pulso')
+
+  const corre = $.tool.call({ tool: 'Bash', command: 'npm run render' })
+  await clock.advance(1)
+  expect(pulsos().length).toBe(1)
+  await clock.advance(3 * 60_000)
+  expect(pulsos().length).toBe(4)
+
+  terminar({ result: 'hecho' })
+  await corre
+  await clock.advance(3 * 60_000)
+  expect(pulsos().length).toBe(4)
+})
+
 // Un qdd que nunca responde al pulso no demora la herramienta ni el subagente: el pulso va sin esperar.
 // contrato: estado-por-tareas#24b379fd
 test('un pulso que qdd nunca responde no demora la herramienta ni el subagente', async ($, on) => {

@@ -1,6 +1,7 @@
 package bugreport
 
 import (
+	"go/format"
 	"os"
 	"path/filepath"
 	"strings"
@@ -170,4 +171,22 @@ func TestMarkResolved_NoBorraLaEvidencia(t *testing.T) {
 	}
 	assertFileContains(t, filed.FindingPath, "evidence_path: "+filed.EvidencePath)
 	assertFileContains(t, filed.FindingPath, "exit_code: 7")
+}
+
+// FND-342 (MEJ-076, MEJ-131): el runner que genera qdd bug salía sin gofmt (un tab sobrante) y la regla FMT-01 del
+// propio gate lo bloqueaba en cada hallazgo nuevo, también en proyectos sin código Go.
+func TestRunner_SaleConFormatoGo_FND342(t *testing.T) {
+	dir := t.TempDir()
+	writeGoldenSetGoTest(dir, "FND-007")
+	datos, err := os.ReadFile(filepath.Join(dir, "FND-007_runner_test.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	formateado, err := format.Source(datos)
+	if err != nil {
+		t.Fatalf("el runner no es Go válido: %v", err)
+	}
+	if string(formateado) != string(datos) {
+		t.Fatalf("el runner no sale con gofmt:\n%s", datos)
+	}
 }

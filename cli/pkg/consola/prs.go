@@ -131,14 +131,15 @@ func loNombraOtroPedido(cola []Pedido, n int) bool {
 var reMergeaEnComando = regexp.MustCompile(`\b(?:pr merge|mergear-pr) #?(\d+)\b`)
 
 // nombraPR: el motivo o el comando hablan del PR n («#69», «gh pr merge 69», «gh pr view 69», «mergear-pr 69»). Si el
-// comando mergea otros PR, consultar el n es solo esperarlo: no lo cubre (FND-319).
+// comando mergea otros PR, consultar o nombrar el n, también en el motivo («después de #69»), es solo esperarlo: no lo
+// cubre (FND-319, FND-346).
 func nombraPR(n int, motivo, comando string) bool {
 	num := strconv.Itoa(n)
-	if regexp.MustCompile(`#` + num + `\b`).MatchString(motivo) {
-		return true
-	}
 	if mergea := reMergeaEnComando.FindAllStringSubmatch(comando, -1); len(mergea) > 0 {
 		return slices.ContainsFunc(mergea, func(m []string) bool { return m[1] == num })
+	}
+	if regexp.MustCompile(`#` + num + `\b`).MatchString(motivo) {
+		return true
 	}
 	return regexp.MustCompile(`#` + num + `\b|\bpr view ` + num + `\b`).MatchString(comando)
 }
