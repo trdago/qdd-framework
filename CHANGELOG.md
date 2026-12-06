@@ -6,6 +6,8 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+## [2.11.0-rc.6] - 2026-12-06
+
 ### Fixed
 - **Un `.pyc` ya no cuenta como prueba ni deja viejo el audit (FND-363, MEJ-109).** Las citas de contrato no se buscan en `__pycache__` ni en archivos binarios, y las cachés de Python quedan fuera de la huella del commit aunque estén versionadas.
 
