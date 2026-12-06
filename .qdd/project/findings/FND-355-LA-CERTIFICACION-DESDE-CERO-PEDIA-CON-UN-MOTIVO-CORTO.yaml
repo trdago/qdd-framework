@@ -1,0 +1,9 @@
+id: "FND-355"
+title: "La certificación desde cero pedía con un motivo que la regla nueva rechaza"
+description: "2026-12-05, al revisar por qué la cadena #374 → #385 no podía integrarse: el check «Certificar desde cero (bwrap)» estaba rojo en todos los PR. e2e/limpio/dentro.sh pedía con el motivo «Probar el ambiente», que tiene dos palabras simples, y la regla de los motivos en palabras (#374) exige tres. La regla entró sin revisar los scripts del propio repositorio."
+impact: "qdd consola mergear-pr no integra un PR con un check rojo, así que toda la cadena quedaba bloqueada aunque la persona respondiera las preguntas."
+action_taken: "El script pide con «Probar que el ambiente limpio deja pedidos». cli/cmd/motivo_scripts_fnd355_test.go revisa con MotivoSinPalabras cada «qdd consola pedir -m» de los scripts de e2e."
+test_result: "motivo_scripts_fnd355_test.go falló antes del arreglo (nombró a dentro.sh) y pasa después."
+status: resolved
+detectado_por: ia
+date: "2026-12-05"

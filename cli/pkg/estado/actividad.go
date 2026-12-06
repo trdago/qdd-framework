@@ -111,6 +111,16 @@ func tareaAbierta(root, id string) error {
 	return nil
 }
 
+// resolverTarea: el id de la tarea abierta que se nombra por su nombre, como la ve la IA en el tablero (FND-343); si no
+// calza con una sola, la referencia tal cual (y el error de siempre sugiere la que era).
+func resolverTarea(root, ref string) string {
+	e, err := Load(root)
+	if err != nil {
+		return ref
+	}
+	return e.idDeTarea(ref)
+}
+
 // enFemenino: el estado de un frente («cerrado», «descartado») dicho de una tarea (FND-292).
 func enFemenino(estado string) string {
 	if base, ok := strings.CutSuffix(estado, "o"); ok {
@@ -125,7 +135,7 @@ var quienHerramienta = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,39}$`)
 
 // Activar deja la tarea en curso: la declara el agente al empezar a trabajarla.
 func Activar(root, id, quien string, now time.Time) error {
-	if quien != "" && (!quienHerramienta.MatchString(quien) || secretoODatoPersonal.MatchString(quien)) {
+	if quien != "" && (!quienHerramienta.MatchString(quien) || pareceSecreto(quien) != "") {
 		return fmt.Errorf("--quien nombra la herramienta que la trabaja (p. ej. claude-code), no a una persona: la actividad no guarda datos personales")
 	}
 	soltar, err := bloquearActividad(root)
@@ -133,6 +143,7 @@ func Activar(root, id, quien string, now time.Time) error {
 		return err
 	}
 	defer soltar()
+	id = resolverTarea(root, id)
 	if err := tareaAbierta(root, id); err != nil {
 		return err
 	}
@@ -150,6 +161,7 @@ func Terminar(root, id string) error {
 		return err
 	}
 	defer soltar()
+	id = resolverTarea(root, id)
 	a := LeerActividad(root)
 	if _, ok := a.Tareas[id]; !ok {
 		return nil
@@ -184,6 +196,7 @@ func Pulsar(root, id, fuente string, now time.Time) (string, error) {
 		a.Tareas[a.Ultima] = act
 		return a.Ultima, guardarActividad(root, a, now)
 	}
+	id = resolverTarea(root, id)
 	if err := tareaAbierta(root, id); err != nil {
 		return "", err
 	}

@@ -1,0 +1,9 @@
+id: "FND-344"
+title: "Una herramienta larga apagaba la tarea en curso a los 2 minutos"
+description: "MEJ-122: renders de 5 a 9 minutos y pruebas largas son una sola herramienta, sin pulsos, y la tarea perdía el «● running» a los 2 minutos aunque el trabajo siguiera."
+impact: "El tablero y el teléfono mostraban la tarea detenida mientras trabajaba; la IA tenía que volver a declararla."
+action_taken: "El panel cuenta las herramientas en vuelo y, mientras haya alguna, late la tarea cada minuto."
+test_result: "qdd-tareas.test.ts «una herramienta larga mantiene la tarea en curso» (fallaba antes: 1 pulso en 3 minutos); claude plugin test: 375 pasan."
+status: resolved
+detectado_por: ia
+date: "2026-12-04"
