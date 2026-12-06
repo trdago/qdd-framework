@@ -43,7 +43,7 @@ func ocultarComprension(o *Ocultador, v *comprension.Vista) *comprension.Vista {
 	if c.Pregunta != nil {
 		p := *c.Pregunta
 		p.Texto, p.Explicacion = o.Ocultar(p.Texto), o.Ocultar(p.Explicacion)
-		p.ParaQue, p.Espero = o.Ocultar(p.ParaQue), o.Ocultar(p.Espero)
+		p.Antes, p.Ahora, p.ParaQue = o.Ocultar(p.Antes), o.Ocultar(p.Ahora), o.Ocultar(p.ParaQue)
 		p.Alternativas = make([]string, len(c.Pregunta.Alternativas))
 		for i, a := range c.Pregunta.Alternativas {
 			p.Alternativas[i] = o.Ocultar(a)

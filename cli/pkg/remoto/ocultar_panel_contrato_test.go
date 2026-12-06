@@ -42,10 +42,11 @@ var estructurales = map[string]bool{
 // estructuralesDeEspera: lo que pide un ⏳ y sus botones, que qdd fija («Para ti» por verbo, 2026-11-26).
 var estructuralesDeEspera = []string{"Pide", "Opciones[].Valor", "Opciones[].Etiqueta", "Opciones[].Descripcion"}
 
-// estructuralesDeAccion son los de una acción, en el panel y en los demás proyectos.
+// estructuralesDeAccion son los de una acción, en el panel y en los demás proyectos. «Qué espero de ti» de la tarjeta
+// es un texto fijo de qdd (comprension.EsperoDeTi), no de la IA.
 var estructuralesDeAccion = []string{"ID", "Tipo", "Carpeta", "Tecla", "Estado", "Sesion", "VersionNueva", "DeTarea", "Origen", "ResponderEn",
 	"RespondidaEn", "Preguntas[].ID", "Preguntas[].Opciones[].Valor", "Permiso.Herramienta", "Dispositivo", "Solicitud", "Pide",
-	"Comprension.Paso", "Comprension.Constancia", "Comprension.Pregunta.Tipo", "Comprension.Relato.C4.Nivel"}
+	"Comprension.Paso", "Comprension.Constancia", "Comprension.Pregunta.Tipo", "Comprension.Pregunta.Espero", "Comprension.Relato.C4.Nivel"}
 
 // estructuralesDeFila son los de una fila del tablero: las visibles y las ocultas que esperan a la persona (FND-296).
 var estructuralesDeFila = []string{"ID", "Estado", "Simbolos[]", "Objetivo", "Prefijo", "Actividad.Pulso", "Actividad.Fuente"}

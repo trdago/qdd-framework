@@ -34,8 +34,9 @@ func punto(tipo, n string) Punto {
 	return Punto{
 		Tipo:      tipo,
 		Ficha:     "mod-a",
-		ParaQue:   "Una copia que se corta a la mitad ya no deja el dato a medias.",
-		Espero:    "Que sepas qué ves cuando una copia falla, antes de que esto entre.",
+		Antes:     "Si una copia se cortaba a la mitad, el dato quedaba a medias.",
+		Ahora:     "Si una copia se corta, se reintenta sola hasta terminar.",
+		ParaQue:   "Para que no pierdas datos cuando falla la red.",
 		Principal: pregunta("¿Qué pasa si falla la red? ("+n+")", "mod-a#aaaaaaaa"),
 		Reserva:   pregunta("¿Y si falla el disco? ("+n+")", "cli/x.go:10"),
 	}

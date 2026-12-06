@@ -95,3 +95,20 @@ func TestComprension_UnaEleccionRaraSeRechazaSinTocarNada(t *testing.T) {
 		t.Fatalf("lo rechazado no anota nada: %+v", r)
 	}
 }
+
+// La tarjeta (2026-12-06) trae antes, ahora y para qué, que escribe la IA: al teléfono viajan ocultados como el resto.
+func TestComprension_LaTarjetaViajaOcultadaAlTelefono(t *testing.T) {
+	v := &comprension.Vista{Pregunta: &comprension.VistaPregunta{
+		Espero: comprension.EsperoDeTi, Antes: "antes " + tokenDePrueba, Ahora: "ahora " + tokenDePrueba, ParaQue: "para " + tokenDePrueba,
+		Texto: "¿Qué cambia?", Alternativas: []string{"a", "b", "c", "d"},
+	}}
+	p := ocultarComprension(nil, v).Pregunta
+	for nombre, texto := range map[string]string{"antes": p.Antes, "ahora": p.Ahora, "para qué": p.ParaQue} {
+		if strings.Contains(texto, tokenDePrueba) || !strings.Contains(texto, Oculto) {
+			t.Fatalf("«%s» viaja ocultado al teléfono: %q", nombre, texto)
+		}
+	}
+	if p.Espero != comprension.EsperoDeTi {
+		t.Fatalf("«Qué espero de ti» lo pone qdd y viaja igual: %q", p.Espero)
+	}
+}
