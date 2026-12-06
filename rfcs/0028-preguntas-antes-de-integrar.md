@@ -185,8 +185,12 @@ responde.
   integrado sin ellas queda para la fase 4.
 - **Sin activación por proyecto todavía:** las preguntas aplican cuando la IA las prepara. Que un proyecto las exija
   para todo merge nuevo (`comprension: activa`) queda para la fase 4, junto con `qdd init`.
-- **El teléfono todavía no las recibe:** ve el merge bloqueado, con su motivo. El relato y las preguntas salen del PC
-  recién en la fase 3, acordada con qdd-movile.
+- **En el teléfono (fase 3, lado del PC, 2026-12-05; falta el acuerdo y la app de qdd-movile):** la acción del pedido
+  lleva `comprension` (la misma vista del panel, con sus textos ocultados y sin la correcta de la pregunta pendiente).
+  La app responde con la acción firmada `comprender:pedido:<N>:<leido|índice>`, que cuenta como un clic de la persona
+  (`dispositivo: telefono`); una respuesta fuera de orden se rechaza sin anotar nada. Una app que no conoce el campo
+  sigue viendo el merge bloqueado, con su motivo. Lo pidió la persona desde el teléfono: «todo en tu panel no lo puedo
+  aceptar».
 - **La IA no puede responderlas:** la puerta `persona` rechaza siempre `qdd consola comprension`, el botón del panel.
 
 ### La tarjeta (2026-12-06)

@@ -64,7 +64,7 @@ const (
 var IDFoto = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 // CapacidadesPC es lo que este PC declara en la cabecera del estado.
-var CapacidadesPC = []string{CapacidadFotos}
+var CapacidadesPC = []string{CapacidadFotos, CapacidadComprension}
 
 // FotoParte es el evento foto2 que manda el teléfono. Tipo y Bytes vienen solo en la parte 1.
 type FotoParte struct {

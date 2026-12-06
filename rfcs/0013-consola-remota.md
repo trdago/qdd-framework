@@ -475,6 +475,8 @@ con candado y escritura atómica. Guarda las 10 más nuevas, y lo cerrado sale a
 - Una instrucción sale `armado` mientras espera una sesión, `hecho` al entregarse y `fallo` si venció, se retiró o no
   se pudo entregar.
 - El «Rechazar» de la app (`rechazar:telefono:<solicitud>`) retira una instrucción que todavía espera.
+- Las preguntas antes de integrar (RFC 0028, fase 3) se responden con `comprender:pedido:<N>:leido` y
+  `comprender:pedido:<N>:<índice de la alternativa>`; el PC responde `hecha` con el paso siguiente o `rechazada` con el porqué.
 - El panel del PC no los recibe (no pide `--con telefono`). `qdd remoto` sí, pasados por el ocultador.
 
 **`ejecutar` del panel.** Con QDD Móvil activado y Pro, el panel trae `ejecutar: {qdd: true, ia, sugeridos}`. Sin

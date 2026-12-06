@@ -432,6 +432,7 @@ func (b *Bucle) armar() Estado {
 	b.vigia.vigilar(carpetasDe(reg))
 	e := ArmarCon(b.QDD, reg, b.ahora(), b.plan.LimiteProyectos(), !b.todosPidenLogrado())
 	ConEjecutar(&e, b.plan, b.ahora())
+	b.conTarjetas(&e)
 	b.aplicarLogradoBajoPedido(&e)
 	e.Diagnostico = diagnosticoDe(b.ultimaSonda, b.ahora())
 	b.conCifrado(&e)

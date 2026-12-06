@@ -366,6 +366,10 @@ func (b *Bucle) ejecutar(ctx context.Context, s Solicitud) {
 		b.rechazarPedido(ctx, s, pedido)
 		return
 	}
+	if resto, ok := strings.CutPrefix(s.AccionID, prefijoComprender); ok {
+		b.comprender(ctx, s, resto)
+		return
+	}
 	accion, err := consola.BuscarAccion(consola.Panel(p.Ruta, b.ahora()).Acciones, s.AccionID)
 	if err != nil {
 		b.cerrar(ctx, s, EstadoRechazada, "el panel ya no ofrece esa acción")
@@ -395,6 +399,12 @@ func (b *Bucle) lanzarPedido(ctx context.Context, s Solicitud, accion consola.Ac
 	s.Pedido = strings.TrimPrefix(accion.ID, "pedido:")
 	if p, ok := pedidoDe(s.Ruta, s.Pedido); ok && !p.Ejecutable() {
 		b.yaAprobado(ctx, s, p)
+		return
+	}
+	// Un pedido bloqueado (la tarjeta sin responder, o uno que esperaba a otro descartado) se rechaza con su motivo:
+	// una app que no lo sabe mostrar no lo deja colgado ni lo cuenta como fallo.
+	if accion.Bloqueo != "" {
+		b.cerrar(ctx, s, EstadoRechazada, accion.Bloqueo)
 		return
 	}
 	var salida bytes.Buffer
