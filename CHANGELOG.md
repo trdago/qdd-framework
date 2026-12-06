@@ -6,6 +6,9 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Fixed
+- **Un merge que la IA pide ya no queda parado en modo goal (FND-358).** Si qdd ya ofrecía ese PR con su pedido automático, el de la IA lo reemplaza en vez de fundirse con él.
+
 ## [2.11.0-rc.3] - 2026-12-06
 
 ### Added

@@ -432,6 +432,9 @@ func PedirEnOrden(root, comando, motivo, carpeta string, orden Orden, now time.T
 	var nuevo Pedido
 	err = conCola(ColaDe(root, dir), now, func(cola []Pedido) ([]Pedido, error) {
 		cola, preferida := sinRetirados(cola, tarea)
+		// El automático de un PR que la IA nombra sale antes de buscar uno igual: con el mismo comando, reactivarlo lo
+		// dejaría automático, y el modo goal no lo ejecuta (FND-358).
+		cola = sinAutomaticosQueNombra(cola, motivo, comando)
 		orden.Despues = sinCumplidas(cola, hechosRecientes(ColaDe(root, dir), now), orden.Despues)
 		usadas := map[string]bool{}
 		efecto := efectoDe(comando, dir)
@@ -454,7 +457,6 @@ func PedirEnOrden(root, comando, motivo, carpeta string, orden Orden, now time.T
 		if err != nil {
 			return nil, err
 		}
-		cola = sinAutomaticosQueNombra(cola, motivo, comando)
 		usadas = teclasAbiertas(cola)
 		if len(usadas) >= MaxPedidos {
 			var cedio bool
