@@ -1,0 +1,9 @@
+id: "FND-340"
+title: "Una ficha no se podía guardar ni aprobar antes que su código"
+description: "Auditoría de las consolas del 2026-12-04: qdd_module_save rechazó 19 fichas en 6 proyectos con «rutas: '…' no existe en el proyecto». El método pide la ficha y las pruebas antes del código, así que la ruta todavía no existe."
+impact: "La IA escribía código antes de la ficha, o daba vueltas creando archivos vacíos para poder guardarla."
+action_taken: "Guardar y aprobar aceptan una ruta futura. qdd audit (HEART-01) sigue exigiendo que exista, y ahí se atrapa una ruta mal escrita."
+test_result: "rutas_futuras_fnd340_test.go (fallaba antes); go test ./pkg/modules/ ./pkg/audit/ ./cmd/ pasan."
+status: resolved
+detectado_por: ia
+date: "2026-12-04"

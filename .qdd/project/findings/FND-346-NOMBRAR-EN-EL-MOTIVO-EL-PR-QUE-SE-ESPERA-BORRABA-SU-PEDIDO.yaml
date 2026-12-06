@@ -1,0 +1,9 @@
+id: "FND-346"
+title: "Nombrar en el motivo el PR que se espera borraba su pedido"
+description: "2026-12-04, al encolar el merge de un lote apilado: «qdd consola mergear-pr 371» con el motivo «Integrar #371: lote 3, después de #370» quitó el pedido automático de #370 porque el motivo lo nombraba. El pedido nuevo heredó su número y --despues 2 respondió «el pedido 2 no puede esperarse a sí mismo»."
+impact: "Si no hubiera llevado --despues, el merge de #370 habría desaparecido del panel sin aviso y la cadena de merges habría quedado esperando algo que nadie ofrecía. Esta vez el error deshizo el cambio y no se perdió nada."
+action_taken: "nombraPR mira primero qué PR mergea el comando: si mergea otros, nombrar uno en el motivo es esperarlo, igual que consultarlo en el comando (FND-319)."
+test_result: "prs_motivo_dependencia_fnd346_test.go (fallaba antes: el pedido de #370 desaparecía y el nuevo tomaba su número); las pruebas de FND-132 y FND-319 pasan."
+status: resolved
+detectado_por: ia
+date: "2026-12-04"

@@ -95,6 +95,8 @@ type Pedido struct {
 	// cambia después, la persona siguió trabajando en vez de ejecutarlo y el pedido se retira.
 	Tarea  string `json:"tarea,omitempty"`
 	Huella string `json:"huella,omitempty"`
+	// Etapa: el pedido extiende solo esa celda de la tarea, y solo ella lo retira (el 🔑 de una aprobación, FND-348).
+	Etapa string `json:"etapa,omitempty"`
 	// Confirmado es cuándo la persona le dio «s  Sí». Uno confirmado que vuelve a pendiente (dejó de esperar, o salió
 	// con «todavía no») no se retira: la persona no siguió trabajando en vez de ejecutarlo (FND-178).
 	Confirmado *time.Time `json:"confirmado,omitempty"`
@@ -187,12 +189,12 @@ func PedidosA(root string, now time.Time) []Pedido {
 	return enOrden(normalizar(leerCola(root), now, cicloDe(root), huellas(root)))
 }
 
-// huellas devuelve cómo está cada tarea del estado del proyecto (un resumen de su fila); "" si no se puede leer el
-// estado o la tarea no está, y entonces no se sabe si cambió.
-func huellas(root string) func(string) string {
+// huellas devuelve cómo está cada tarea del estado del proyecto (un resumen de su fila, o de una celda si se nombra su
+// etapa); "" si no se puede leer el estado o la tarea no está, y entonces no se sabe si cambió.
+func huellas(root string) func(tarea, etapa string) string {
 	var leido bool
 	var e estado.Estado
-	return func(tarea string) string {
+	return func(tarea, etapa string) string {
 		if !leido {
 			e, _ = estado.Load(root)
 			leido = true
@@ -201,7 +203,7 @@ func huellas(root string) func(string) string {
 			if f.ID != tarea {
 				continue
 			}
-			b, err := json.Marshal(f)
+			b, err := json.Marshal(soloLaCelda(f, etapa))
 			if err != nil {
 				return ""
 			}
@@ -210,6 +212,14 @@ func huellas(root string) func(string) string {
 		}
 		return ""
 	}
+}
+
+// soloLaCelda es lo que cuenta para la huella: la fila entera, o solo la celda de esa etapa.
+func soloLaCelda(f estado.Frente, etapa string) any {
+	if etapa == "" {
+		return f
+	}
+	return f.Celdas[etapa]
 }
 
 // AnotarHuellas guarda, en cada pedido que espera a la persona, cómo está su tarea en este mensaje. Antes, retira los
@@ -227,7 +237,7 @@ func AnotarHuellas(root string, now time.Time) error {
 	return conCola(root, now, func(cola []Pedido) ([]Pedido, error) {
 		for i, p := range cola {
 			if p.Tarea != "" && p.Ejecutable() {
-				cola[i].Huella = h(p.Tarea)
+				cola[i].Huella = h(p.Tarea, p.Etapa)
 			}
 		}
 		return cola, nil
@@ -273,9 +283,9 @@ func recienLanzado(p Pedido, now time.Time) bool {
 // a la sesión que lo confirmó, después del aviso) o pasado VidaHecho si nadie lo espera; uno ejecutándose desde hace más de TopeEjecucion se da por cortado; uno que espera a la persona
 // se retira si su tarea cambió desde el último mensaje (huella da cómo está ahora). Lo que esperaba a un hecho que
 // salió ya no espera: una dependencia que no está en la cola no cuenta.
-func normalizar(cola []Pedido, now, ciclo time.Time, huella func(string) string) []Pedido {
+func normalizar(cola []Pedido, now, ciclo time.Time, huella func(tarea, etapa string) string) []Pedido {
 	out := make([]Pedido, 0, len(cola))
-	usadas, esperado := map[string]bool{}, esperados(cola)
+	usadas, esperado, reaccion := map[string]bool{}, esperados(cola), terminaronTras(cola, ciclo)
 	for _, p := range cola {
 		if p.Estado == "" {
 			p.Estado = EstadoPendiente
@@ -289,7 +299,7 @@ func normalizar(cola []Pedido, now, ciclo time.Time, huella func(string) string)
 		if p.Estado == EstadoRetirado && p.Fin != nil && now.Sub(*p.Fin) > VidaRetirado {
 			continue
 		}
-		if ahora := huella(p.Tarea); p.Ejecutable() && p.Confirmado == nil && p.Tarea != "" && p.Huella != "" && ahora != "" && ahora != p.Huella {
+		if ahora := huella(p.Tarea, p.Etapa); p.Ejecutable() && p.Confirmado == nil && p.Tarea != "" && p.Huella != "" && ahora != "" && ahora != p.Huella && !reaccion[p.Tarea] {
 			retirado := now
 			p.Estado, p.Fin, p.Huella = EstadoRetirado, &retirado, ""
 		}
@@ -318,6 +328,18 @@ func normalizar(cola []Pedido, now, ciclo time.Time, huella func(string) string)
 		}
 	}
 	return out
+}
+
+// terminaronTras son las tareas con un pedido que terminó después del último mensaje de la persona: lo que la IA anote
+// en ellas es lo que dio ese pedido, no que la persona prefiriera seguir trabajando, y no retira los demás (FND-345).
+func terminaronTras(cola []Pedido, ciclo time.Time) map[string]bool {
+	tareas := map[string]bool{}
+	for _, p := range cola {
+		if p.Tarea != "" && (p.Estado == EstadoHecho || p.Estado == EstadoFallo) && p.Fin != nil && p.Fin.After(ciclo) {
+			tareas[p.Tarea] = true
+		}
+	}
+	return tareas
 }
 
 // teclasAbiertas son las teclas de los pedidos abiertos de la cola.
@@ -450,7 +472,7 @@ func PedirEnOrden(root, comando, motivo, carpeta string, orden Orden, now time.T
 		if viejo.Tecla != "" && !usadas[viejo.Tecla] {
 			tecla = viejo.Tecla
 		}
-		p := Pedido{ID: siguienteID(append(cola, viejo)), Comando: comando, Motivo: motivo, Carpeta: dir, Creado: now, Tecla: tecla, Estado: EstadoPendiente, Tarea: tarea, Pidio: sesionValida(estado.SesionActual()), DePersona: orden.DePersona, Despues: viejo.Despues}
+		p := Pedido{ID: siguienteID(append(cola, viejo)), Comando: comando, Motivo: motivo, Carpeta: dir, Creado: now, Tecla: tecla, Estado: EstadoPendiente, Tarea: tarea, Etapa: orden.Etapa, Pidio: sesionValida(estado.SesionActual()), DePersona: orden.DePersona, Despues: viejo.Despues}
 		return conOrden(heredarEsperas(reenganchar(append(cola, p), p), viejo.ID, p.ID), p.ID, orden, &nuevo)
 	})
 	return nuevo, err

@@ -39,6 +39,9 @@ const OPCIONALES = ['atender', 'herramientas', 'mejoras', 'flujos', 'esperas_per
 // como mucho cada PULSO_MIN_MS.
 const LATIDO_MS = 500
 const PULSO_MIN_MS = 5000
+// Mientras una herramienta sigue corriendo (un render, una prueba larga), la tarea late cada LATIDO_EN_VUELO_MS: un
+// minuto, menos que los 2 en que se apaga sola (FND-344, MEJ-122).
+const LATIDO_EN_VUELO_MS = 60_000
 // Los colores de la marca (qdd-movile/docs/marca/tokens.json, Gruvbox Material): el ámbar es lo que espera a la persona;
 // el texto normal queda en el color de la terminal.
 // trazo (grey1, el borde de campo) y secundario (grey2) apagan lo que acompaña: bordes, flechas y descripciones.
@@ -181,6 +184,7 @@ let lecturasPedidas = 0 // para que una respuesta vieja no pise a una lectura m�
 const destellos = {} // id → tics de destello que quedan
 const pulsos = {} // id → último pulso visto en el JSON
 let ultimoEnvio = -Infinity // cuándo se envió el último pulso a la CLI
+let enVuelo = 0 // herramientas que todavía corren
 
 // binario: QDD_BIN manda; si no, la ruta real del binario, para no pasar por el envoltorio de Node (y en Windows, por cmd)
 // en cada llamada. Un qdd sin 'consola binario' sigue con 'qdd'. Si leer QDD_BIN se rechaza (Claude Code 2.1.337 lo
@@ -1369,6 +1373,13 @@ async function pulsar($, fuente) {
   ultimoEnvio = ahora
   const bin = await binario($)
   $.process.run([bin, 'estado', 'pulso', '--fuente', fuente], { timeoutMs: TOPE_MS }).catch(() => {})
+}
+
+// latirEnVuelo: una herramienta larga no llama a otras, así que no late; el reloj la late por ella (FND-344).
+async function latirEnVuelo($) {
+  if (enVuelo === 0) return
+  if ((await $.clock.now()) - ultimoEnvio < LATIDO_EN_VUELO_MS) return
+  await pulsar($, 'agente')
 }
 
 // enCurso: «● running» de una tarea en curso; el ● alterna tenue y brillante, y destella en claro con un pulso.
@@ -4509,6 +4520,7 @@ export function register(on) {
         await leerDelReloj($)
         await revisarFoto($)
         abrirFlujo($)
+        await latirEnVuelo($)
         lecturas += 1
         if (lecturas % CADA_LECTURAS === 0 && !herramientasEnPanel) await leerHerramientas($)
       })
@@ -4555,12 +4567,14 @@ export function register(on) {
     const seguir = !e.agentId && e.tool_use_id
     if (seguir) llamadas.set(e.tool_use_id, { tool: e.tool, entrada: entradaDe(e) })
     if (seguir) respaldoSinPermiso($, e, e.tool_use_id).catch((err) => $.ui.log('no se vigiló la pregunta: ' + String(err?.message ?? err)))
+    enVuelo += 1
     try {
       if (!cambiaElPanel(e)) return await next(e)
       const r = await next(e)
       releerSinEsperar($)
       return r
     } finally {
+      enVuelo -= 1
       if (seguir) {
         llamadas.delete(e.tool_use_id)
         permisosPedidos.delete(clavePermiso(e.tool, entradaDe(e)))
