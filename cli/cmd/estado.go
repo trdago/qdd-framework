@@ -59,7 +59,7 @@ var estadoCmd = &cobra.Command{
 	Run:               runEstadoVer,
 }
 
-var estadoVerCmd = &cobra.Command{Use: "ver", Short: "Imprime la tabla", Run: runEstadoVer}
+var estadoVerCmd = &cobra.Command{Use: "ver [tarea]", Short: "Imprime la tabla; con una tarea, solo esa con cada etapa", Args: cobra.MaximumNArgs(1), Run: runEstadoVer}
 
 var estadoInitCmd = &cobra.Command{
 	Use:   "init",
@@ -199,6 +199,10 @@ func cargarEstado(root string) estado.Estado {
 func runEstadoVer(cmd *cobra.Command, args []string) {
 	root := estadoRaiz()
 	e := cargarEstado(root)
+	if len(args) == 1 {
+		verUnaTarea(e, args[0])
+		return
+	}
 	if estadoJSON {
 		out, _ := json.Marshal(estado.Datos(e, time.Now()))
 		fmt.Println(string(out))
@@ -212,6 +216,15 @@ func runEstadoVer(cmd *cobra.Command, args []string) {
 		return
 	}
 	fmt.Print(estado.Markdown(e, time.Now(), alcance))
+}
+
+// verUnaTarea imprime solo esa tarea (MEJ-107); una que no existe sale con el error que sugiere la más parecida.
+func verUnaTarea(e estado.Estado, ref string) {
+	out, err := e.UnaTarea(ref)
+	if err != nil {
+		salirCon("%v", err)
+	}
+	fmt.Print(out)
 }
 
 func primero(vs ...string) string {

@@ -83,6 +83,8 @@ func pedirImagen(proyecto, flujoID, nombre string) Evento {
 	return Evento{Tipo: TipoBroadcast, Evento: EventoPedirImagen, Payload: p}
 }
 
+// imagenEnviada espera al menos minimo partes y todas las que anuncia la primera (De): con la máquina cargada, volver con
+// las primeras dejaba a armar con una imagen a medias (FND-360).
 func imagenEnviada(t *testing.T, tr *transporteFalso, minimo int) []ParteImagen {
 	t.Helper()
 	limite := time.Now().Add(5 * time.Second)
@@ -98,12 +100,12 @@ func imagenEnviada(t *testing.T, tr *transporteFalso, minimo int) []ParteImagen 
 			}
 			partes = append(partes, p)
 		}
-		if len(partes) >= minimo {
+		if len(partes) >= minimo && len(partes) >= partes[0].De {
 			return partes
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	t.Fatalf("no llegaron %d partes «imagen»", minimo)
+	t.Fatalf("no llegaron %d partes «imagen», ni todas las que anuncia la primera", minimo)
 	return nil
 }
 
