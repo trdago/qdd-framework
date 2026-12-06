@@ -11,7 +11,7 @@ func TestHuella_LasCachesDePythonNoLaCambian_MEJ109(t *testing.T) {
 	escribir(t, dir, "tests/__pycache__/test_app.cpython-314.pyc", "a")
 	escribir(t, dir, "viejo.pyc", "a")
 	git(t, dir, "add", "-A")
-	git(t, dir, "commit", "-q", "-m", "con pyc versionados")
+	git(t, dir, "-c", "user.name=p", "-c", "user.email=p@p", "commit", "-q", "-m", "con pyc versionados")
 	h := mustHuella(t, dir)
 	escribir(t, dir, "tests/__pycache__/test_app.cpython-314.pyc", "b")
 	escribir(t, dir, "viejo.pyc", "b")
