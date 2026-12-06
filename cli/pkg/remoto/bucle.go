@@ -333,6 +333,10 @@ func (b *Bucle) alEvento(ctx context.Context, e Evento) {
 		b.alPedirLogrado(ctx, e.Payload)
 		return
 	}
+	if e.Evento == EventoPedirImagen {
+		b.alPedirImagen(ctx, e.Payload)
+		return
+	}
 	if e.Evento == "accion" {
 		b.alAccion(ctx, e.Payload)
 	}
