@@ -70,19 +70,10 @@ func preguntaComprension(texto, evidencia string) string {
 }
 
 func bancoComprension() string {
-	cita := "mod-a#" + modules.IDInvariante("Nunca borra nada.")
-	var puntos []string
 	decision := "mod-a#" + modules.IDInvariante("Sin red.")
-	for i, tipo := range []string{"negocio", "tecnico", "tecnico"} {
-		evidencia := cita
-		if i == 0 {
-			evidencia = decision
-		}
-		puntos = append(puntos, fmt.Sprintf(`{"tipo": %q, "ficha": "mod-a", "principal": %s, "reserva": %s}`, tipo,
-			preguntaComprension(fmt.Sprintf("¿Qué pasa si falla la red? (%d)", i), evidencia),
-			preguntaComprension(fmt.Sprintf("¿Y si falla el disco? (%d)", i), "cli/a.go:1")))
-	}
-	return `{"relato": {"que": "Un comando.", "como": "Un paquete.", "decidio_sola": "Sin red.", "descarto": "Nada.", "sin_verificar": "Nada.", "c4": {"nivel": "componentes", "diagrama": "C4Component\n  Component(a, \"cli/a.go\", \"Go\")\n  Rel(a, a, \"se llama\")"}}, "puntos": [` + strings.Join(puntos, ", ") + `]}`
+	punto := fmt.Sprintf(`{"tipo": "negocio", "ficha": "mod-a", "antes": "Una copia cortada dejaba el dato a medias.", "ahora": "Una copia cortada se reintenta sola.", "para_que": "Para no perder datos.", "principal": %s, "reserva": %s}`,
+		preguntaComprension("¿Qué pasa si falla la red?", decision), preguntaComprension("¿Y si falla el disco?", "cli/a.go:1"))
+	return `{"relato": {"que": "Un comando.", "como": "Un paquete.", "decidio_sola": "Sin red.", "descarto": "Nada.", "sin_verificar": "Nada.", "c4": {"nivel": "componentes", "diagrama": "C4Component\n  Component(a, \"cli/a.go\", \"Go\")\n  Rel(a, a, \"se llama\")"}}, "puntos": [` + punto + `]}`
 }
 
 func TestComprension_PrepararGuardaYEstadoNoMuestraLasPreguntas(t *testing.T) {
@@ -93,14 +84,14 @@ func TestComprension_PrepararGuardaYEstadoNoMuestraLasPreguntas(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(msg, "PR #7: 3 puntos listos") {
+	if !strings.Contains(msg, "PR #7: la tarjeta quedó lista") {
 		t.Fatalf("msg = %q", msg)
 	}
 	estado, err := estadoComprension(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(estado, "#7 · 3 puntos (1 de negocio, 2 técnicos)") || strings.Contains(estado, "falla la red") {
+	if !strings.Contains(estado, "#7 · una tarjeta") || strings.Contains(estado, "falla la red") {
 		t.Fatalf("estado = %q", estado)
 	}
 }

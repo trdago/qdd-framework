@@ -30,22 +30,21 @@ func leer(t *testing.T, r *Registro) {
 	}
 }
 
-// contrato: comprension#45b60480
-func TestPaso_ElRelatoVaAntesDeLaPrimeraPregunta(t *testing.T) {
+// contrato: comprension#11131670
+func TestPaso_LaTarjetaSeRespondeSinPasarAntesPorElRelato(t *testing.T) {
 	r := registroDePrueba()
-	if p := r.Paso(); p.Tipo != PasoRelato {
+	if p := r.Paso(); p.Tipo != PasoPregunta || p.Punto != 0 || p.Reserva {
 		t.Fatalf("primer paso = %+v", p)
 	}
-	if _, err := Responder(&r, 0, DispositivoPanel, ahora); err == nil {
-		t.Fatal("respondió una pregunta sin haber leído el relato")
+	if r.Constancia() != "sin responder" {
+		t.Fatalf("sin respuestas, la constancia dice que no se respondió: %q", r.Constancia())
 	}
-	leer(t, &r)
-	if p := r.Paso(); p.Tipo != PasoPregunta || p.Punto != 0 || p.Reserva {
-		t.Fatalf("después del relato = %+v", p)
+	if _, err := Responder(&r, 0, DispositivoPanel, ahora); err != nil {
+		t.Fatalf("la tarjeta se responde sin apretar antes «Leído»: %v", err)
 	}
 }
 
-// contrato: comprension#45b60480
+// contrato: comprension#11131670
 func TestResponder_TodoBienQuedaEntendidoSinReservas(t *testing.T) {
 	r := registroDePrueba()
 	leer(t, &r)
@@ -57,12 +56,12 @@ func TestResponder_TodoBienQuedaEntendidoSinReservas(t *testing.T) {
 	if p := r.Paso(); p.Tipo != PasoEntendido || !r.Entendido() {
 		t.Fatalf("paso = %+v", p)
 	}
-	if got := r.Constancia(); got != "Entendido: 3 de 3" {
+	if got := r.Constancia(); got != "Entendido: 1 de 1" {
 		t.Fatalf("constancia = %q", got)
 	}
 }
 
-// contrato: comprension#45b60480
+// contrato: comprension#11131670
 func TestResponder_UnErrorTraeLaReservaYSiFallaElPuntoQuedaSinEntender(t *testing.T) {
 	r := registroDePrueba()
 	leer(t, &r)
@@ -75,9 +74,7 @@ func TestResponder_UnErrorTraeLaReservaYSiFallaElPuntoQuedaSinEntender(t *testin
 		t.Fatalf("después de fallar la principal = %+v", p)
 	}
 	responder(t, &r, 0)
-	responder(t, &r, 0)
-	responder(t, &r, 0)
-	if !r.Entendido() || r.Constancia() != "Entendido: 3 de 3 (1 con reserva)" {
+	if !r.Entendido() || r.Constancia() != "Entendido: 1 de 1 (1 con reserva)" {
 		t.Fatalf("constancia = %q", r.Constancia())
 	}
 
@@ -139,7 +136,7 @@ func TestVista_NoTraeLaCorrectaHastaResponder(t *testing.T) {
 			t.Fatalf("la vista de una pregunta pendiente trae %q: %s", secreto, datos)
 		}
 	}
-	if v.Pregunta == nil || len(v.Pregunta.Alternativas) != 4 || v.Total != 3 || v.Relato.Que == "" {
+	if v.Pregunta == nil || len(v.Pregunta.Alternativas) != 4 || v.Total != 1 || v.Relato.Que == "" {
 		t.Fatalf("vista = %s", datos)
 	}
 

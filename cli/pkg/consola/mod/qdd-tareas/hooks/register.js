@@ -2123,8 +2123,9 @@ const PARTES_RELATO = [['que', 'Qué se construyó'], ['como', 'Cómo'], ['decid
 const TIPO_PUNTO = { negocio: 'negocio', tecnico: 'técnico' }
 const explicando = new Set() // pedidos con «Explícame» abierto (FND-352): solo se ve, no responde nada
 
-// comprensionDe (RFC 0028): el paso que qdd dice. El relato con «Leído», o la pregunta con un botón por alternativa y,
-// arriba, la explicación de la anterior. Sin teclas: solo un clic de la persona responde.
+// comprensionDe (RFC 0028): el paso que qdd dice. La tarjeta (qué cambia, antes y ahora; para qué; la pregunta)
+// con un botón por alternativa y, arriba, la explicación de la anterior; el relato, detrás de «Explícame». Sin teclas:
+// solo un clic de la persona responde. Un qdd anterior a la tarjeta todavía puede mandar el relato con «Leído».
 function comprensionDe(Box, Text, Button, $, a) {
   const c = a.comprension
   const linea = (key, texto, extra = {}) => Text({ key, wrap: 'wrap', children: ['   ' + texto], ...extra })
@@ -2143,13 +2144,21 @@ function comprensionDe(Box, Text, Button, $, a) {
   }
   if (c.paso !== 'pregunta' || !c.pregunta) return anterior
   const q = c.pregunta
-  const cual = ['Punto ' + c.punto + ' de ' + c.total, TIPO_PUNTO[q.tipo] || q.tipo, q.reserva ? 'reserva' : ''].filter(Boolean).join(' · ')
+  const cual = c.total === 1
+    ? (q.reserva ? 'Otra pregunta sobre lo mismo' : '')
+    : ['Punto ' + c.punto + ' de ' + c.total, TIPO_PUNTO[q.tipo] || q.tipo, q.reserva ? 'reserva' : ''].filter(Boolean).join(' · ')
   const botones = q.alternativas.map((alt, i) => Button({ key: 'comp-' + a.id + '-' + i, label: alt, onPress: () => responderComprension($, a, String(i)) }))
   const abierto = explicando.has(a.id)
   const explicame = Box({ key: 'comp-fila-explicame-' + a.id, flexDirection: 'row', paddingLeft: 3, children: [Button({ key: 'comp-explicame-' + a.id, label: abierto ? '▴ Ocultar la explicación' : '? Explícame', onPress: () => alternarExplicacion($, a.id) })] })
   const explicacion = q.explicacion ? [linea('comp-explicacion-t', 'Explicación', { weight: 'semibold', color: COLOR.espera }), linea('comp-explicacion', q.explicacion)] : []
   const detalle = abierto ? [...explicacion, ...partesDelRelato('comp-x-')] : []
-  return [...anterior, linea('comp-cual', cual, { dimColor: true, size: 'caption' }), linea('comp-texto', q.texto, { weight: 'semibold' }), explicame, ...detalle, fila(botones)]
+  const seccion = (clave, titulo, texto, extra = {}) => texto ? [linea('comp-' + clave + '-t', titulo, { dimColor: true, size: 'caption', weight: 'semibold' }), linea('comp-' + clave, texto, extra)] : []
+  const cambia = q.antes || q.ahora
+    ? [linea('comp-cambia-t', 'Qué cambia', { dimColor: true, size: 'caption', weight: 'semibold' }), ...(q.antes ? [linea('comp-antes', 'Antes: ' + q.antes)] : []), ...(q.ahora ? [linea('comp-ahora', 'Ahora: ' + q.ahora)] : [])]
+    : []
+  const tarjeta = [...seccion('espero', 'Qué espero de ti', q.espero), ...cambia, ...seccion('para-que', 'Para qué', q.para_que), ...(q.para_que || cambia.length ? seccion('texto', 'La pregunta', q.texto, { weight: 'semibold' }) : [linea('comp-texto', q.texto, { weight: 'semibold' })])]
+  const encabezado = cual ? [linea('comp-cual', cual, { dimColor: true, size: 'caption' })] : []
+  return [...anterior, ...encabezado, ...tarjeta, explicame, ...detalle, fila(botones)]
 }
 
 // alternarExplicacion: «Explícame» abre o cierra la explicación y el relato de la pregunta (FND-352). Solo cambia lo

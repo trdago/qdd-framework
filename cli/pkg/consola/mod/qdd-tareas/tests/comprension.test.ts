@@ -144,3 +144,29 @@ test('una pregunta preparada antes de «Explícame», sin explicación, igual vu
   await pausa()
   expect(await ui.find({ type: 'Text', text: /Un paquete que revisa el banco\./ })).toBeDefined()
 })
+
+// La tarjeta (la persona, 2026-12-06: «deberían ser autoexplicativas con un formato definido, condensando la información
+// en secciones que permitan distinguir el objetivo, cuál es la pregunta y qué esperas de mí»): una por PR, con tres
+// secciones fijas, y sin apretar «Leído» antes: el relato queda detrás de «Explícame». «Qué espero de ti» va arriba: sin
+// él, la persona no sabía que la pregunta era para mostrar que entendió.
+// contrato: comprension#28fbab74
+const TARJETA = pedido({
+  pr: 365, paso: 'pregunta', relato: RELATO, punto: 1, total: 1, constancia: 'sin responder',
+  pregunta: { tipo: 'negocio', espero: 'Que confirmes que entiendes qué cambia antes de integrarlo. La respuesta está en «Qué cambia»; no es un examen.',
+    antes: 'La IA te pedía aprobar cosas con textos como «Mergear #367», que no se entienden.',
+    ahora: 'Si la IA escribe algo así, qdd no te lo muestra y le pide que lo escriba en palabras normales.',
+    para_que: 'Para que siempre sepas qué estás aprobando, aunque estés en el teléfono.',
+    texto: 'La IA escribe «Mergear #367» para pedirte algo. ¿Qué ves tú?',
+    alternativas: ['Llega con un aviso', 'qdd la reescribe', 'No llega a tu panel', 'Llega sin tecla'] },
+}, { bloqueo: 'Antes de integrar #365: responde su tarjeta (sin responder)' })
+
+test('la tarjeta dice qué cambia (antes y ahora), para qué y la pregunta, sin pasar antes por el relato', async ($, on) => {
+  const { ui } = await montado($, on, [TARJETA])
+  for (const texto of [/^\s*Qué espero de ti$/, /no es un examen/, /^\s*Qué cambia$/, /^\s*Antes: La IA te pedía aprobar/, /^\s*Ahora: Si la IA escribe algo así/, /^\s*Para qué$/, /aunque estés en el teléfono/, /^\s*La pregunta$/, /«Mergear #367» para pedirte algo/]) {
+    expect(await ui.find({ type: 'Text', text: texto })).toBeDefined()
+  }
+  expect(await ui.find({ type: 'Text', text: /Punto 1 de 1/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /Un paquete que revisa el banco\./ })).toBeUndefined()
+  const alternativas = (await botones(ui)).filter((p) => /^comp-pedido:7-\d$/.test(String(p.key)))
+  expect(alternativas.map((p) => p.label)).toEqual(['Llega con un aviso', 'qdd la reescribe', 'No llega a tu panel', 'Llega sin tecla'])
+})

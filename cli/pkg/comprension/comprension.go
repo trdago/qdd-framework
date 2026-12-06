@@ -7,6 +7,7 @@ import (
 	"math/rand"
 	"path"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -18,8 +19,8 @@ const (
 	TipoNegocio = "negocio"
 	TipoTecnico = "tecnico"
 
-	minPuntos       = 3
-	maxPuntos       = 5
+	// puntosPorPR: una tarjeta por PR (la persona, 2026-12-06: «son muchas para 10 PR»).
+	puntosPorPR     = 1
 	numAlternativas = 4
 )
 
@@ -36,10 +37,15 @@ type Pregunta struct {
 	Explicacion string `json:"explicacion" yaml:"explicacion"`
 }
 
-// Punto es una idea que la persona tiene que entender: si falla la principal, recibe la reserva sin esperar a la IA.
+// Punto es la tarjeta de un PR: la idea que la persona tiene que entender. Antes y Ahora dicen qué cambia, con un
+// ejemplo, y ParaQue qué gana ella; valen para la principal y la reserva, que recibe sin esperar a la IA si falla la
+// principal.
 type Punto struct {
 	Tipo      string   `json:"tipo" yaml:"tipo"`
 	Ficha     string   `json:"ficha,omitempty" yaml:"ficha,omitempty"`
+	Antes     string   `json:"antes" yaml:"antes"`
+	Ahora     string   `json:"ahora" yaml:"ahora"`
+	ParaQue   string   `json:"para_que" yaml:"para_que"`
 	Principal Pregunta `json:"principal" yaml:"principal"`
 	Reserva   Pregunta `json:"reserva" yaml:"reserva"`
 }
@@ -105,8 +111,8 @@ var (
 // buena, solo que tenga la forma y la evidencia que la hacen verificable.
 func Revisar(b Banco, n Novedad) []string {
 	var motivos []string
-	if len(b.Puntos) < minPuntos || len(b.Puntos) > maxPuntos {
-		motivos = append(motivos, fmt.Sprintf("trae %d puntos: tienen que ser de %d a %d", len(b.Puntos), minPuntos, maxPuntos))
+	if len(b.Puntos) != puntosPorPR {
+		motivos = append(motivos, fmt.Sprintf("trae %d tarjetas: va una tarjeta por PR, con la idea que más importa para la persona", len(b.Puntos)))
 	}
 	motivos = append(motivos, revisarRelato(b.Relato)...)
 	motivos = append(motivos, revisarC4(b.Relato.C4, n)...)
@@ -115,6 +121,7 @@ func Revisar(b Banco, n Novedad) []string {
 	motivos = append(motivos, revisarFichas(b, n)...)
 	for i, p := range b.Puntos {
 		motivos = append(motivos, revisarPunto(i+1, p, n)...)
+		motivos = append(motivos, revisarTarjeta(i+1, p)...)
 	}
 	return append(motivos, revisarLargos(b)...)
 }
@@ -200,56 +207,29 @@ func revisarDecision(b Banco, n Novedad) []string {
 	return []string{"ningún punto cita una decisión de una ficha (ficha#id de una decisión): al menos uno pregunta por algo que la IA decidió sola"}
 }
 
+// revisarTipos: la tarjeta es de negocio, lo que cambia para la persona; lo técnico queda en el relato.
 func revisarTipos(b Banco) []string {
 	var motivos []string
-	cuenta := map[string]int{}
 	for i, p := range b.Puntos {
-		cuenta[p.Tipo]++
-		if p.Tipo != TipoNegocio && p.Tipo != TipoTecnico {
-			motivos = append(motivos, fmt.Sprintf("punto %d: el tipo %q no existe (negocio o tecnico)", i+1, p.Tipo))
+		if p.Tipo != TipoNegocio {
+			motivos = append(motivos, fmt.Sprintf("punto %d: el tipo es %q y la tarjeta tiene que ser de negocio (lo que cambia para la persona; lo técnico va en el relato)", i+1, p.Tipo))
 		}
-	}
-	if cuenta[TipoNegocio] == 0 {
-		motivos = append(motivos, "no hay ninguno de negocio: al menos uno sale del objetivo operativo")
-	}
-	if cuenta[TipoTecnico] == 0 {
-		motivos = append(motivos, "no hay ninguno técnico: al menos uno sale del objetivo tecnológico o del diff")
 	}
 	return motivos
 }
 
-// revisarFichas pide un punto por ficha nueva o cambiada; con más de maxPuntos, maxPuntos fichas distintas.
+// revisarFichas: si el PR trae fichas nuevas o cambiadas, la tarjeta nombra una de ellas.
 func revisarFichas(b Banco, n Novedad) []string {
-	nombradas := map[string]bool{}
-	for _, p := range b.Puntos {
-		nombradas[p.Ficha] = true
-	}
-	if len(n.Fichas) > maxPuntos {
-		return revisarMuchasFichas(nombradas, n.Fichas)
-	}
-	var faltan []string
-	for _, f := range n.Fichas {
-		if !nombradas[f] {
-			faltan = append(faltan, f)
-		}
-	}
-	if len(faltan) == 0 {
+	if len(n.Fichas) == 0 {
 		return nil
 	}
-	return []string{"falta un punto para cada ficha nueva o cambiada: " + strings.Join(faltan, ", ")}
-}
-
-func revisarMuchasFichas(nombradas map[string]bool, fichas []string) []string {
-	distintas := 0
-	for _, f := range fichas {
-		if nombradas[f] {
-			distintas++
+	var motivos []string
+	for i, p := range b.Puntos {
+		if !slices.Contains(n.Fichas, p.Ficha) {
+			motivos = append(motivos, fmt.Sprintf("punto %d: la tarjeta nombra una de las fichas del PR (%s), no %q", i+1, strings.Join(n.Fichas, ", "), p.Ficha))
 		}
 	}
-	if distintas >= maxPuntos {
-		return nil
-	}
-	return []string{fmt.Sprintf("el PR cambia %d fichas: los puntos tienen que nombrar %d fichas distintas (nombran %d)", len(fichas), maxPuntos, distintas)}
+	return motivos
 }
 
 func revisarPunto(i int, p Punto, n Novedad) []string {

@@ -10,7 +10,7 @@ rutas:
 objetivo_operativo:
     problema: 'El código lo escriben y lo revisan IAs, y el merge se confirma con un clic. Nada comprueba que la persona entendió qué cambia para el negocio, qué no se puede romper y qué pasa cuando algo falla; lo descubre leyendo la ficha cuando ya falló. El propósito (la persona, 2026-11-29) es ser responsables con lo que se despliega: que quien integra sepa qué se construyó y cómo, y se quede con ese contexto, no solo QDD.'
     usuarios: La persona que confirma el merge de un PR, y la IA que lo deja en el panel.
-    criterio_de_exito: Un PR que trae algo nuevo tiene de 3 a 5 puntos de alternativas, de negocio y técnicos, cada uno con una evidencia que existe en el PR; QDD rechaza con su motivo un banco mal hecho sin juicio propio, y un PR sin nada nuevo no pide preguntas. El merge no corre desde el panel, el modo goal ni mergear-pr hasta que la persona leyó el relato y respondió bien cada punto, con la principal o la reserva.
+    criterio_de_exito: Un PR que trae algo nuevo tiene una tarjeta de alternativas (qué cambia, antes y ahora; para qué; y una pregunta sobre lo que la persona ve) que se entiende sola en 3 meses, con una evidencia que existe en el PR; QDD rechaza con su motivo un banco mal hecho sin juicio propio, y un PR sin nada nuevo no pide preguntas. El merge no corre desde el panel, el modo goal ni mergear-pr hasta que la persona respondió bien su tarjeta, con la principal o la reserva.
     caso_real: '2026-11-29: la persona pidió un método socrático antes de subir algo nuevo, con preguntas que garanticen que entendió lo creado a nivel de negocio y técnico. Eligió preguntar al integrar a main, con alternativas y explicación al fallar (RFC 0028).'
 objetivo_tecnologico:
     arquitectura: pkg/comprension revisa el banco (Revisar), detecta lo nuevo con git comparando el PR con su merge-base (Detectar), lo baraja y lo guarda (Preparar) en QDD_HOME/comprension/<repositorio-hash>/<pr>.json. cmd/comprension.go lee el banco (YAML o JSON) y completa base y título con gh. responder.go deduce el paso de lo respondido (relato, pregunta, entendido o sin entender) y da la vista sin la correcta; pkg/consola/comprension.go la pone en el pedido de merge y bloquea su confirmación; cmd/consola_comprension.go es el botón del panel.
@@ -18,6 +18,7 @@ objetivo_tecnologico:
         - 'Al integrar a main y con alternativas, no antes de cada commit ni con respuesta abierta juzgada por una IA: lo eligió la persona (2026-11-29). La IA hace muchos commits al día y la respuesta abierta no es determinista.'
         - La IA que deja el merge escribe las preguntas, porque tiene el contexto; QDD no gasta tokens propios y solo revisa la forma y la evidencia.
         - Cada punto trae una pregunta de reserva, para que un error tenga otra pregunta sin esperar a la IA.
+        - '«Qué espero de ti» encabeza toda tarjeta con un texto fijo que pone qdd: confirmar que se entiende qué cambia, la respuesta está en «Qué cambia» y no es un examen. Sin él la persona no sabía para qué era la pregunta (2026-12-06); con él y una pregunta sobre qué cambia respondió 9 de 9.'
         - 'Sin tool MCP propia: tools/list estaba a 19 caracteres de su tope de 16.000. En la fase 2 el banco viaja como parámetro del pedido de merge.'
         - 'El relato de qué se construyó y cómo (qué, cómo, lo que la IA decidió sola, lo descartado, lo no verificado) va en la descripción del PR y en el commit de merge, para que viaje con el código y se lea sin QDD: lo eligió la persona (2026-11-29). Las preguntas y respuestas no se versionan porque regalarían las respuestas. Llega en la fase 2.'
         - 'La carpeta es la del repositorio (git common dir), no la del checkout: la IA prepara en un worktree y el panel busca desde el principal. La primera prueba con un PR real (#365) guardó por worktree.'
@@ -28,17 +29,20 @@ objetivo_tecnologico:
         - 'El parámetro preguntas de qdd_consola_pedir cupo en tools/list recortando ejemplos de otras descripciones de la misma tool: el tope de 16.000 caracteres no se subió.'
         - 'FND-351 (2026-12-05): al integrar el #371, apilado sobre el #370 que traía el #369, GitHub dio por integrados los tres sin respuestas. qdd consola mergear-pr N pregunta a gh qué commits trae N solo si otro PR tiene preguntas sin responder, y espera («todavía no») si el último commit de un PR abierto así viene dentro.'
         - '«Explícame» (FND-352, la persona, 2026-12-05: «queda muy críptico»): cada pregunta trae una explicación que la IA escribe al prepararla, y el botón la muestra con el relato, que antes desaparecía después de «Leído». Se eligió texto escrito antes y no preguntarle a la IA al hacer clic: sale al tiro, sin tokens, y llega igual al teléfono. Las preguntas preparadas antes no la traen: el botón igual muestra el relato.'
+        - 'Una tarjeta por PR (la persona, 2026-12-06: «son muchas para 10 PR, no se entienden; deberían ser autoexplicativas con un formato definido, condensando la información en secciones… que pueda entender cualquier persona, si lo ve hoy o en 3 meses más»). Una sola tarjeta la eligió el modo goal con la opción recomendada, que lee ese mensaje. Las secciones las eligió la persona (2026-12-06) viendo la misma tarjeta escrita de tres formas: «antes y ahora», porque la primera versión (para qué es, la pregunta, qué espero de ti) no la entendió. En ese estilo, «Ahora» explica lo que la pregunta comprueba: la pregunta confirma que se entendió, no busca pillar. La tarjeta es de negocio; lo técnico queda en el relato, detrás de «Explícame», y en el PR. QDD no juzga si se entiende: rechaza lo que con seguridad no se entiende solo (el día, el chat, un código) y lo que no cabe de un vistazo.'
     invariantes:
         - Un PR trae algo nuevo solo si agrega una ficha, cambia el objetivo operativo o tecnológico (decisiones e invariantes incluidas) de una ficha que ya existía, o su título empieza con feat; lo decide git, no la IA.
         - 'Un PR sin nada nuevo no guarda preguntas: integra como hoy.'
-        - Un banco se acepta solo con 3 a 5 puntos, al menos uno de negocio y uno técnico, y uno por cada ficha nueva o cambiada (si son más de 5, cinco distintas).
+        - 'Un banco se acepta solo con una tarjeta: un punto de negocio que, si el PR trae fichas nuevas o cambiadas, nombra una de ellas.'
+        - Una tarjeta trae qué cambia, antes (hasta 160 caracteres) y ahora (hasta 200), para qué (hasta 160) y la pregunta (hasta 200), ninguna vacía.
+        - 'Una tarjeta se entiende sola en 3 meses: se rechaza si sus secciones, sus alternativas o sus explicaciones nombran el día («hoy», «ayer»…), la conversación («en el chat», «tu comentario»…) o un código (#N, FND-N, una ruta, un hash) fuera de lo citado entre «» o comillas invertidas.'
         - 'Cada pregunta, principal o de reserva, tiene texto, 4 alternativas distintas, una sola correcta, su porqué y una evidencia que existe en el PR: una invariante o decisión de una ficha (ficha#id) o una línea agregada o cambiada del diff (ruta:línea).'
         - La reserva de un punto no repite el texto de su principal, y ninguna alternativa de dos o más palabras aparece tal cual en el texto de su pregunta.
         - Se rechaza el banco si la correcta es la más larga de sus alternativas en más de la mitad de las preguntas.
         - 'QDD baraja las alternativas antes de guardar: la posición de la correcta no la decide la IA.'
         - El registro vive en la carpeta central de QDD (QDD_HOME), fuera del repositorio, y qdd comprension estado nunca imprime las preguntas, las alternativas ni las correctas.
         - Un banco trae el relato con sus cinco partes (qué se construyó, cómo, lo que la IA decidió sola, lo que descartó y lo que no pudo verificar), ninguna vacía, y al menos un punto cita como evidencia una decisión de una ficha.
-        - 'La persona lee el relato antes de la primera pregunta, y las preguntas van en orden: la reserva de un punto solo aparece si falló su principal, y si falla también la reserva el punto queda sin entender y el PR no queda entendido.'
+        - La tarjeta se responde sin pasar antes por el relato, que se abre con «Explícame»; la reserva solo aparece si falló la principal, y si falla también la reserva la tarjeta queda sin entender y el PR no queda entendido.
         - 'Solo responde un clic del panel o del teléfono: cualquier otro origen, el modo goal incluido, se rechaza sin registrar nada.'
         - Lo que se muestra de una pregunta pendiente nunca trae cuál es la correcta; la correcta, el porqué y la evidencia aparecen solo después de responderla.
         - Volver a preparar un PR reemplaza sus preguntas y empieza de cero el relato leído y las respuestas.
@@ -51,5 +55,5 @@ pruebas:
         - cd cli && go test ./cmd/ -run 'Comprension'
 adrs:
     - rfcs/0028-preguntas-antes-de-integrar.md
-ultima_revision: "2026-12-05"
-revisado_en_commit: a96640b65285
+ultima_revision: "2026-12-06"
+revisado_en_commit: 1f1468230bb8
