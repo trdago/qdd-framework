@@ -68,7 +68,7 @@ func ContextoCiclo(root, sesion string, now time.Time) string {
 	if goal := tomarAvisoGoal(root, sesion); goal != "" {
 		partes = append(partes, goal)
 	}
-	if esperas := contextoEsperas(root, now); esperas != "" {
+	if esperas := contextoEsperas(root, sesion, now); esperas != "" {
 		partes = append(partes, esperas)
 	}
 	if ediciones := flujo.EnviarTodos(root); ediciones != "" {
@@ -77,32 +77,54 @@ func ContextoCiclo(root, sesion string, now time.Time) string {
 	return strings.Join(partes, "\n")
 }
 
-// contextoEsperas dice qué espera el panel de la persona. Vacío si no espera nada o si es lo mismo que ya recibió.
-func contextoEsperas(root string, now time.Time) string {
+// contextoEsperas dice qué espera el panel de la persona que esta sesión todavía no sabe: solo lo nuevo, y lo ya dicho
+// se cuenta (FND-339: volver a mandar la lista entera con cada cambio repetía un ⏳ viejo decenas de veces). Vacío si no
+// hay nada nuevo.
+func contextoEsperas(root, sesion string, now time.Time) string {
 	esperas := Esperas(root, now)
-	suma := sha256.Sum256([]byte(strings.Join(esperas, "\n")))
-	huella := hex.EncodeToString(suma[:8])
-	ruta, err := RutaLocal(root, "ciclo-contexto")
+	ruta, err := rutaEsperasDichas(root, sesion)
 	if err != nil {
 		return ""
 	}
-	if previa, err := os.ReadFile(ruta); err == nil && string(previa) == huella {
-		return ""
+	dichas := map[string]bool{}
+	if previa, err := os.ReadFile(ruta); err == nil {
+		for _, l := range strings.Split(string(previa), "\n") {
+			dichas[l] = true
+		}
 	}
 	if err := os.MkdirAll(filepath.Dir(ruta), 0o700); err == nil {
-		_ = os.WriteFile(ruta, []byte(huella), 0o600)
+		_ = os.WriteFile(ruta, []byte(strings.Join(esperas, "\n")), 0o600)
 	}
-	if len(esperas) == 0 {
+	var nuevas []string
+	for _, e := range esperas {
+		if !dichas[e] {
+			nuevas = append(nuevas, e)
+		}
+	}
+	if len(nuevas) == 0 {
 		return ""
 	}
-	resto := ""
-	if len(esperas) > MaxEsperas {
-		resto = fmt.Sprintf(" · y %d más", len(esperas)-MaxEsperas)
-		esperas = esperas[:MaxEsperas]
+	conocidas, resto := len(esperas)-len(nuevas), ""
+	if len(nuevas) > MaxEsperas {
+		resto = fmt.Sprintf(" · y %d más", len(nuevas)-MaxEsperas)
+		nuevas = nuevas[:MaxEsperas]
 	}
-	return "[qdd · panel] Espera a la persona: " + strings.Join(esperas, " · ") + resto + ". " +
+	if conocidas > 0 {
+		resto += fmt.Sprintf(" (más %d que ya conoces)", conocidas)
+	}
+	return "[qdd · panel] Espera a la persona: " + strings.Join(nuevas, " · ") + resto + ". " +
 		"Si su mensaje lo acepta, rechaza, cambia o deja sin efecto, refléjalo ya: lo hizo ella → qdd consola descartar <tecla> --hecho; " +
 		"ya no va → qdd consola descartar <tecla>; cambia → pídelo de nuevo; ⏳ → qdd_estado set; ficha → apruébala solo si ella lo dice."
+}
+
+// rutaEsperasDichas guarda, por sesión, lo que ya se le dijo: otra sesión del mismo proyecto no lo sabe todavía.
+func rutaEsperasDichas(root, sesion string) (string, error) {
+	ruta, err := RutaLocal(root, "ciclo-contexto")
+	if err != nil || sesion == "" {
+		return ruta, err
+	}
+	suma := sha256.Sum256([]byte(sesion))
+	return ruta + "." + hex.EncodeToString(suma[:6]), nil
 }
 
 // HechoPorLaPersona marca hecho un pedido que la persona resolvió fuera del panel (lo dijo en el chat): sale de

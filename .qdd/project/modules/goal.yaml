@@ -18,6 +18,7 @@ objetivo_tecnologico:
         - 'Sin tool MCP: la IA no tiene nada que hacer con el modo y tools/list está al borde del presupuesto.'
         - Si otra terminal del proyecto trabajó en los últimos 2 min, no se le recuerda a la que mira.
         - 'Sesión del ciclo (FND-294, 2026-11-22): qdd goal ciclo --sesion late esa sesión, porque la pide ella cada 5 s; sin QDD Móvil el mod late cada 60 s y VidaSesion es 30 s, y la vista decía «pausado · sin consola» con la sesión trabajando. Un ciclo sin ninguna sesión abierta no recuerda ni cuenta recordatorios: nadie puede avanzar.'
+        - 'Lo personal se reconoce por palabras, sin modelos (FND-337): la marca Personal la pone la IA, y la lista de patrones atrapa lo que no marcó. Un falso positivo solo pausa el modo hasta que la persona responde; un falso negativo decide por ella, así que la lista prefiere esperar. Se mira la opción recomendada y no las descripciones, que explican código con verbos como «elimina la duplicación».'
     invariantes:
         - 'Lo que elige el modo llega a la IA marcado (FND-198): cada respuesta de una pregunta respondida por el modo goal termina con «[la eligió el modo goal (su opción recomendada), no la persona]», así la IA nunca la atribuye a la persona.'
         - 'Cuando se enciende o se apaga, cada sesión lo lee una vez con su mensaje siguiente (MEJ-025, issue #147): encendido, que sus respuestas las elige el modo y no la persona; apagado, que sus preguntas, pedidos y fichas vuelven a esperar a la persona. Un archivo sin la hora del cambio no avisa.'
@@ -25,6 +26,7 @@ objetivo_tecnologico:
         - El panel niega activarlo a una IA por cualquier herramienta de shell (Bash, PowerShell), con ruta, comillas o sufijo; quien decide sigue siendo qdd, también por la acción del panel (FND-146).
         - Nunca se responde solo un permiso de Claude Code, una pregunta de diseño de un blueprint ni una pregunta sin opción recomendada.
         - 'Tampoco se responde sola una pregunta de aprobación, aunque traiga opción recomendada (MEJ-025; la persona eligió «Sí, siempre mías», 2026-11-26): su encabezado empieza con Aprob o Approv, o su texto con ¿Apruebas, ¿Apruebo, ¿Aprobamos o Do you approve. Espera a la persona y el modo queda en pausa.'
+        - 'Tampoco se responde ni se corre sola una decisión personal, de plata o irreversible (FND-337; la persona eligió «Personales, plata e irreversibles», 2026-12-04, con el modo apagado): una pregunta con encabezado Personal, o cuyo encabezado, texto u opción recomendada manda un mensaje a otra persona, toca dinero, borra o formatea, no se puede deshacer o pide una contraseña; y un pedido cuyo motivo dice lo mismo o cuyo comando borra (rm -r/-f), fuerza un push, borra tablas o manda correo. Espera a la persona y el modo queda en pausa.'
         - 'Una pregunta con responder_en «pc» (MEJ-094) tampoco se responde sola: el modo no puede llevarle la respuesta a Claude Code, así que cuenta como algo que espera a la persona.'
         - Cada elección queda registrada, y lo publicado al teléfono pasa por el ocultador (inv. 16 de remoto).
         - 'Nunca abre una sesión: sin una abierta se pausa, y vuelve cuando la sesión vuelve.'
@@ -40,5 +42,5 @@ pruebas:
 fuentes:
     - rfcs/0015-modo-goal.md
     - rfcs/0013-consola-remota.md
-ultima_revision: "2026-11-26"
-revisado_en_commit: 85d9d43d878c
+ultima_revision: "2026-12-04"
+revisado_en_commit: a55d04ae1bc0

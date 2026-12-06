@@ -154,6 +154,6 @@ func quitar(root string, lista []Pedido) error {
 }
 
 // sinHuella es para una cola que no es de este proyecto: no se sabe cómo está su tarea, así que nada se retira.
-func sinHuella(string) string {
+func sinHuella(_, _ string) string {
 	return ""
 }

@@ -30,6 +30,7 @@ func TestFinDeTurno_UnComandoParaLaPersonaSinPanelVuelveALaIA(t *testing.T) {
 		"Falta el login. Corre `gcloud auth login` en tu terminal.",
 		"Para seguir:\n- ejecuta `npm publish --tag preview`",
 		"Escribe `! gh auth login` y sigo.",
+		"Corre en el commit `9416a75`. Corre `gcloud auth login` en tu terminal.",
 	} {
 		falta := QueFaltaAlTerminar(TurnoTerminado{Mensaje: mensaje})
 		if !strings.Contains(falta, "qdd_consola_pedir") || !strings.Contains(falta, "de_persona") {
@@ -98,5 +99,21 @@ func TestFinDeTurno_ElMensajeCitaLaPregunta(t *testing.T) {
 	larga := "¿" + strings.Repeat("palabra ", 40) + "?"
 	if falta := QueFaltaAlTerminar(TurnoTerminado{Mensaje: larga}); len([]rune(falta)) > 600 {
 		t.Fatalf("una pregunta larga se recorta: %d", len([]rune(falta)))
+	}
+}
+
+// FND-341 (auditoría de las consolas, 2026-12-04): el hook de Stop devolvió turnos por «comandos» que eran un hash de
+// commit o el nombre de una variable, y por una «pregunta» que era la cita del soporte de Google en un bloque «>».
+func TestFinDeTurno_UnHashUnaVariableOUnaCitaNoVuelven_FND341(t *testing.T) {
+	for _, mensaje := range []string{
+		"Corre en el commit `9416a75`, el último de la rama.",
+		"Ejecuta sobre `02d7f74f5c1e` sin cambios.",
+		"Corre con `GIT_DIR` apuntando al worktree.",
+		"El soporte respondió:\n\n> Could you please give me the case number?",
+		"Te escribieron:\n> ¿Puedes mandar la captura?",
+	} {
+		if falta := QueFaltaAlTerminar(TurnoTerminado{Mensaje: mensaje}); falta != "" {
+			t.Errorf("%q: no le pide nada a la persona: %q", mensaje, falta)
+		}
 	}
 }
