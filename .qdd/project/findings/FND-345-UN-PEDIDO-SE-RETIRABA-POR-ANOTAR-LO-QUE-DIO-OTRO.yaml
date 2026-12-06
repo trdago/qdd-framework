@@ -1,0 +1,9 @@
+id: "FND-345"
+title: "Un pedido se retiraba cuando la IA anotaba lo que dio otro pedido de su tarea"
+description: "MEJ-108: el pedido b esperaba al a, de la misma tarea. Terminó a, la IA anotó su resultado en otra celda y el panel retiró b («su tarea siguió cambiando») aunque seguía esperando a la persona."
+impact: "La persona perdía el siguiente paso de una cadena (merge → tag) y la IA tenía que pedirlo de nuevo."
+action_taken: "Si después del último mensaje de la persona terminó un pedido de la tarea, los cambios en ella no retiran sus otros pedidos; con el siguiente mensaje la regla sigue como antes."
+test_result: "pedidos_retiro_tras_otro_fnd345_test.go (fallaba antes) y las pruebas de retiro previas (CCC-C24, FND-178) pasan."
+status: resolved
+detectado_por: ia
+date: "2026-12-04"

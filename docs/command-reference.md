@@ -418,7 +418,7 @@ El ciclo es siempre el mismo: la IA propone (`qdd_module_save`, en borrador), un
 | `OWASP-A02-CRYPTOGRAPHY`, `OWASP-A03-INJECTION` | Secretos asignados en el código y SQL armado con texto. **Solo Go.** | `owasp` |
 | `CERT-020-ZERO-PANIC`, `CERT-021-CHAOS-TOLERANCE` | Pánicos y llamadas sin tiempo límite. **Solo Go.** | `beyond_limits` |
 | `CERT-030-MANDATORY-ADR` | No hay decisiones en `docs/adr/`. | `enterprise`; recomendación en adopción gradual |
-| `CERT-031-CYCLOMATIC-LIMIT`, `CERT-032-DOMAIN-ISOLATION` | Funciones con complejidad mayor que 5 y dominio acoplado a la infraestructura. **Solo Go.** | `enterprise` |
+| `CERT-031-CYCLOMATIC-LIMIT`, `CERT-032-DOMAIN-ISOLATION` | Funciones con complejidad mayor que 10 y dominio acoplado a la infraestructura. **Solo Go.** | `enterprise` |
 | `CERT-034-DATA-UNIQUENESS` | Datos duplicados. | `data_uniqueness` |
 | `DB-PERF-01` | Un `SELECT COUNT(*)` sin filtros. | siempre |
 | `TRC-01-CONVENTIONAL-COMMITS` | El último commit no sigue Conventional Commits. | `traceability`; recomendación en adopción gradual |

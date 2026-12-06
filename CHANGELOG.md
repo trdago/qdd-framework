@@ -14,9 +14,23 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 - **Al agregar un acceso en el panel, el ambiente ya no viene marcado.** Antes venía en «global», y así un token de producción podía quedar como global sin que te dieras cuenta. Ahora lo eliges tú, y modificar un acceso que no tenía ambiente ya no le pone global.
 - **«Para ti» ordena lo que te piden por lo que tienes que hacer.** Los ⏳ que te preguntan algo van en «◆ Decidir», «✓ Por verificar» o «✋ Hacer», cada sección plegable y con sus propios botones: lo que hay que probar trae Funciona y No funciona, y lo que solo tú puedes hacer fuera de qdd trae Listo y No puedo. Si dices que no funciona o que no puedes, la IA se entera con lo que pasó. El teléfono recibe los mismos botones. Para que funcione, la IA dice qué te pide cada ⏳ (`--pide` en `qdd estado set`, `pide` en `qdd_estado`), y qdd rechaza uno que te pregunta algo sin decirlo.
 - **Un pedido dice en palabras qué hace y para qué.** `qdd consola pedir` y la tool `qdd_consola_pedir` rechazan un motivo hecho solo de códigos («rc.69 (FND-202) #253 → tag → npm», «Mergear #367»): lo apruebas desde el panel o el teléfono sin el chat delante, así que el motivo trae primero el efecto en palabras simples y deja los códigos al final.
+- **CERT-031 tolera hasta complejidad 10** (antes 5). Cada cláusula de guarda suma 1, así que una función con cinco guardas, el estilo sin `else` que pide QDD, bloqueaba el gate del perfil enterprise. 10 es el límite clásico de McCabe.
 
 ### Fixed
 - **El panel no falla con Claude Code 2.1.337 si no puede leer `QDD_BIN`.** La versión nueva rechaza esa lectura en algunos casos, y el panel se quedaba sin el binario de qdd para esa lectura; ahora sigue con la ruta del binario (FND-350).
+- **El modo goal ya no decide por ti lo personal, la plata ni lo irreversible** (FND-337). Encendido, no responde una pregunta que manda un mensaje a otra persona, toca dinero, borra algo, no se puede deshacer o pide una contraseña, ni corre un pedido así: te espera y se pausa. La IA marca esas preguntas con el encabezado «Personal», y qdd las reconoce también sin la marca.
+- **Menos ruido para la IA en cada mensaje** (FND-339). El aviso «Espera a la persona» trae solo lo nuevo para esa consola y cuenta lo que ya conoce; antes repetía los ⏳ viejos cada vez que entraba o salía un pedido.
+- **Una ficha se puede guardar y aprobar antes que su código** (FND-340), como pide el método. `qdd audit` sigue exigiendo que sus rutas existan al hacer commit.
+- **`qdd doctor` ya no deja un reporte en tu proyecto en cada corrida** (FND-338): lo guarda en la carpeta de QDD, los últimos 20.
+- **El aviso de fin de turno no confunde un hash de commit, una variable o una cita con algo que te pide la IA** (FND-341).
+- **El runner que crea `qdd bug` sale con gofmt** y ya no bloquea el gate con FMT-01 (FND-342, MEJ-076, MEJ-131).
+- **`qdd estado` entiende lo que ve la IA en el tablero** (FND-343): `activa` acepta el nombre de la tarea, `set` acepta la etapa sin tildes ni mayúsculas, y la herramienta `qdd_estado` acepta `tarea` igual que la terminal.
+- **Un comando largo ya no apaga la tarea en curso** (FND-344): mientras corre, el panel la sigue marcando «● running».
+- **Un pedido que espera a otro ya no desaparece** cuando la IA anota el resultado del primero (FND-345).
+- **Pedir el merge de un PR «después de #N» ya no borra el pedido de #N** (FND-346).
+- **Cuando el tablero rechaza un dato personal, dice cuál y en qué campo** (FND-347, MEJ-124): «"bloqueo" trae lo que parece un correo», sin repetirlo. Ya no rechaza textos sin datos, como el nombre de una variable, «secret: hecho», un remoto git@github.com o un número que parece RUT pero no calza con su dígito verificador.
+- **Pedir una aprobación ya no termina en «no espera aprobación»** (FND-348, MEJ-124). El rechazo de un ✅ sin aprobar dice cómo pedirla; `--aprobado` deja la celda esperándote; `qdd estado aprobar` entiende la etapa sin tilde, y el 🔑 solo se retira si cambia la celda que apruebas, no otra de la tarea.
+- **`qdd doctor` avisa de las consolas que no guardan su conversación** (FND-349). Una consola abierta desde otra sesión de Claude Code (por ejemplo, al reabrirlas todas tras un apagón) hereda una marca de subsesión y Claude Code deja de guardarla: si se cierra, no se puede retomar. doctor dice cuáles son y cómo reabrirlas bien.
 
 ## [2.11.0-rc.2] - 2026-11-30
 
