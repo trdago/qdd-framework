@@ -1313,6 +1313,26 @@ async function avisar($) {
   for (const a of listos.filter((x) => !reclamados.has(x.id))) await entregar($, a, mia)
 }
 
+// MEJ-108: lo que el panel le manda solo a la IA (el resultado de un pedido, el aviso de la cola de mejoras, el
+// recordatorio del modo goal) no es un mensaje de la persona. Si marcara su ciclo, qdd anotaría otra huella y olvidaría
+// que el pedido acababa de terminar, y la nota de avance de la IA retiraría el pedido que esperaba a ese. Lo que manda un
+// botón del panel o el teléfono sí es de la persona y sigue marcándolo. Cada texto se descuenta una vez.
+const AUTOMATICOS_TOPE = 20
+const automaticos = []
+
+function aLaIASolo($, texto) {
+  automaticos.push(String(texto).trim())
+  if (automaticos.length > AUTOMATICOS_TOPE) automaticos.shift()
+  return $.prompt.submit({ text: texto })
+}
+
+function fueAutomatico(prompt) {
+  const i = automaticos.indexOf(String(prompt || '').trim())
+  if (i < 0) return false
+  automaticos.splice(i, 1)
+  return true
+}
+
 async function entregar($, a, mia) {
   reclamados.add(a.id)
   const bin = await binario($)
@@ -1331,7 +1351,7 @@ async function entregar($, a, mia) {
   // anterior no imprime nada y va el de la lectura.
   const alReclamar = String(r.stdout || '').trim()
   const mensaje = /^[✓✗]/.test(alReclamar) ? alReclamar : a.mensaje
-  $.prompt.submit({ text: mensaje }).catch((err) => $.ui.log('no se envió a la IA: ' + String(err?.message ?? err)))
+  aLaIASolo($, mensaje).catch((err) => $.ui.log('no se envió a la IA: ' + String(err?.message ?? err)))
   const fallo = mensaje.startsWith('✗')
   $.ui.notify((fallo ? '✗ ' : '✓ ') + a.etiqueta + (fallo ? ' falló' : ' terminó'), { title: 'qdd' }).catch((err) => $.ui.log('no se notificó: ' + String(err?.message ?? err)))
 }
@@ -4263,7 +4283,7 @@ async function pedirCicloMejoras($) {
   }
   if (!c?.mensaje || !String(c.mensaje).startsWith('🔁')) return
   try {
-    await $.prompt.submit({ text: c.mensaje })
+    await aLaIASolo($, c.mensaje)
   } catch (err) {
     $.ui.log('no se envió a la IA el aviso de la cola de mejoras: ' + String(err?.message ?? err))
     return
@@ -4457,7 +4477,7 @@ async function pedirCicloGoal($) {
   if (!c?.mensaje || !String(c.mensaje).startsWith('🎯')) return
   hubo()
   try {
-    await $.prompt.submit({ text: c.mensaje })
+    await aLaIASolo($, c.mensaje)
   } catch (err) {
     $.ui.log('no se le recordó a la IA el modo goal: ' + String(err?.message ?? err))
   }
@@ -4637,6 +4657,7 @@ export function register(on) {
   on('classic.UserPromptSubmit', async ($, e, next) => {
     resultado = null
     $.ui.invalidate('ui.render')
+    if (fueAutomatico(e.prompt)) return next(e)
     const contexto = await contextoDelMensaje($, String(e.permission_mode || ''))
     lleveDelChat($)
     const r = await next(e)
