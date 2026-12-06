@@ -1,7 +1,6 @@
 package comprension
 
 import (
-	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -46,9 +45,12 @@ type Resultado struct {
 	Evidencia  string `json:"evidencia"`
 }
 
-// VistaPregunta es una pregunta pendiente tal como se muestra: sin la correcta, el porqué ni la evidencia.
+// VistaPregunta es la tarjeta pendiente tal como se muestra: para qué es, la pregunta y qué se espera de la persona,
+// sin la correcta, el porqué ni la evidencia.
 type VistaPregunta struct {
 	Tipo         string   `json:"tipo"`
+	ParaQue      string   `json:"para_que,omitempty"`
+	Espero       string   `json:"espero,omitempty"`
 	Texto        string   `json:"texto"`
 	Alternativas []string `json:"alternativas"`
 	Reserva      bool     `json:"reserva,omitempty"`
@@ -74,7 +76,8 @@ func origenValido(dispositivo string) error {
 	return fmt.Errorf("solo la persona responde, con un clic en el panel o en el teléfono (llegó %q)", dispositivo)
 }
 
-// LeerRelato anota que la persona leyó el relato: recién ahí aparece la primera pregunta.
+// LeerRelato anota que la persona leyó el relato. Desde la tarjeta (2026-12-06) no hace falta para responder: el
+// relato se abre con «Explícame». Queda para los clientes que todavía mandan «leído».
 func LeerRelato(r *Registro, dispositivo string, ahora time.Time) error {
 	if err := origenValido(dispositivo); err != nil {
 		return err
@@ -87,9 +90,6 @@ func LeerRelato(r *Registro, dispositivo string, ahora time.Time) error {
 
 // Paso deduce qué toca de lo respondido.
 func (r Registro) Paso() Paso {
-	if r.RelatoLeido == nil {
-		return Paso{Tipo: PasoRelato}
-	}
 	for i := range r.Banco.Puntos {
 		principal, reserva := r.respuestaDe(i, false), r.respuestaDe(i, true)
 		if principal == nil {
@@ -130,9 +130,6 @@ func Responder(r *Registro, elegida int, dispositivo string, ahora time.Time) (R
 		return Resultado{}, err
 	}
 	p := r.Paso()
-	if p.Tipo == PasoRelato {
-		return Resultado{}, errors.New("primero se lee el relato de qué se construyó y cómo")
-	}
 	if p.Tipo != PasoPregunta {
 		return Resultado{}, fmt.Errorf("no hay pregunta pendiente: %s", r.Constancia())
 	}
@@ -154,7 +151,7 @@ func (r Registro) Entendido() bool {
 func (r Registro) Constancia() string {
 	p := r.Paso()
 	total := len(r.Banco.Puntos)
-	if p.Tipo == PasoRelato {
+	if len(r.Respuestas) == 0 && p.Tipo == PasoPregunta {
 		return "sin responder"
 	}
 	if p.Tipo == PasoPregunta {
@@ -187,8 +184,8 @@ func (r Registro) Vista() Vista {
 	if p.Tipo != PasoPregunta {
 		return v
 	}
-	q := r.pregunta(p)
-	v.Pregunta = &VistaPregunta{Tipo: r.Banco.Puntos[p.Punto].Tipo, Texto: q.Texto, Alternativas: q.Alternativas, Reserva: p.Reserva, Explicacion: q.Explicacion}
+	q, punto := r.pregunta(p), r.Banco.Puntos[p.Punto]
+	v.Pregunta = &VistaPregunta{Tipo: punto.Tipo, ParaQue: punto.ParaQue, Espero: punto.Espero, Texto: q.Texto, Alternativas: q.Alternativas, Reserva: p.Reserva, Explicacion: q.Explicacion}
 	return v
 }
 

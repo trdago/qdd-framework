@@ -57,14 +57,14 @@ func TestPRDeMerge_ReconoceElPRQueIntegraUnComando(t *testing.T) {
 	}
 }
 
-// contrato: comprension#45b60480
+// contrato: comprension#11131670
 func TestComprension_UnMergeConPreguntasSinResponderNoSeConfirma(t *testing.T) {
 	root := proyectoConCola(t)
 	prepararMergeConPreguntas(t, root, 69)
 	colaCon(t, root, Pedido{Comando: ComandoMergearPR(69), Motivo: "Integrar #69", Estado: EstadoPendiente})
 
 	a := accionDelPedido(t, root)
-	if a.Tecla != "" || !strings.Contains(a.Bloqueo, "Antes de integrar") || a.Comprension == nil || a.Comprension.Paso != comprension.PasoRelato {
+	if a.Tecla != "" || !strings.Contains(a.Bloqueo, "Antes de integrar") || a.Comprension == nil || a.Comprension.Paso != comprension.PasoPregunta {
 		t.Fatalf("acción = tecla %q, bloqueo %q, comprensión %+v", a.Tecla, a.Bloqueo, a.Comprension)
 	}
 	if _, err := aceptar(root, a.pedido, "", enCola); err == nil || !strings.Contains(err.Error(), "Antes de integrar") {
@@ -72,18 +72,15 @@ func TestComprension_UnMergeConPreguntasSinResponderNoSeConfirma(t *testing.T) {
 	}
 }
 
-// contrato: comprension#45b60480
+// contrato: comprension#11131670
 func TestComprension_RespondidasBienElMergeSeConfirma(t *testing.T) {
 	root := proyectoConCola(t)
 	prepararMergeConPreguntas(t, root, 69)
 	colaCon(t, root, Pedido{Comando: ComandoMergearPR(69), Motivo: "Integrar #69", Estado: EstadoPendiente})
 	id := prefijoPedido + accionDelPedido(t, root).pedido
 
-	if _, err := ResponderComprension(root, id, "0", comprension.DispositivoPanel, enCola); err == nil {
-		t.Fatal("respondió antes de leer el relato")
-	}
 	if _, err := ResponderComprension(root, id, ResponderLeido, comprension.DispositivoPanel, enCola); err != nil {
-		t.Fatal(err)
+		t.Fatalf("un cliente que todavía manda «leído» no falla: %v", err)
 	}
 	v, err := ResponderComprension(root, id, "0", comprension.DispositivoPanel, enCola)
 	if err != nil || v.Anterior == nil || !v.Anterior.Correcta || v.Paso != comprension.PasoEntendido {
@@ -139,7 +136,7 @@ func ghDeMerge(llamadas *[]string) gh {
 	}
 }
 
-// contrato: comprension#45b60480
+// contrato: comprension#11131670
 func TestMergearPR_ConPreguntasSinResponderEsTodaviaNo(t *testing.T) {
 	root := proyectoConCola(t)
 	prepararMergeConPreguntas(t, root, 69)

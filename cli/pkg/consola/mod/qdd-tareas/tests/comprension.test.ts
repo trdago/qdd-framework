@@ -144,3 +144,25 @@ test('una pregunta preparada antes de «Explícame», sin explicación, igual vu
   await pausa()
   expect(await ui.find({ type: 'Text', text: /Un paquete que revisa el banco\./ })).toBeDefined()
 })
+
+// La tarjeta (la persona, 2026-12-06: «deberían ser autoexplicativas con un formato definido, condensando la información
+// en secciones que permitan distinguir el objetivo, cuál es la pregunta y qué esperas de mí»): una por PR, con tres
+// secciones fijas, y sin apretar «Leído» antes: el relato queda detrás de «Explícame».
+// contrato: comprension#279bae3b
+const TARJETA = pedido({
+  pr: 365, paso: 'pregunta', relato: RELATO, punto: 1, total: 1, constancia: 'sin responder',
+  pregunta: { tipo: 'negocio', para_que: 'Cuando la IA te pide aprobar algo, la frase que lo acompaña dice en palabras qué hace.',
+    texto: 'La IA pide con la frase «Mergear #367». ¿Qué pasa?', espero: 'Que sepas qué verás cuando la IA escriba mal una frase.',
+    alternativas: ['Llega con un aviso', 'qdd la reescribe', 'No llega a tu panel', 'Llega sin tecla'] },
+}, { bloqueo: 'Antes de integrar #365: responde su tarjeta (sin responder)' })
+
+test('la tarjeta dice para qué es, la pregunta y qué se espera de ti, sin pasar antes por el relato', async ($, on) => {
+  const { ui } = await montado($, on, [TARJETA])
+  for (const texto of [/^\s*Para qué es$/, /dice en palabras qué hace/, /^\s*La pregunta$/, /«Mergear #367»/, /^\s*Qué espero de ti$/, /escriba mal una frase/]) {
+    expect(await ui.find({ type: 'Text', text: texto })).toBeDefined()
+  }
+  expect(await ui.find({ type: 'Text', text: /Punto 1 de 1/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /Un paquete que revisa el banco\./ })).toBeUndefined()
+  const alternativas = (await botones(ui)).filter((p) => /^comp-pedido:7-\d$/.test(String(p.key)))
+  expect(alternativas.map((p) => p.label)).toEqual(['Llega con un aviso', 'qdd la reescribe', 'No llega a tu panel', 'Llega sin tecla'])
+})

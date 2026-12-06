@@ -44,7 +44,7 @@ func TestPreparar_GuardaElBancoBarajadoEnLaCarpetaCentral(t *testing.T) {
 
 // FND-353: Barajar armaba el banco nuevo solo con el PR y los puntos, así que el registro guardaba el relato vacío y el
 // panel mostraba los títulos sin texto (#374 a #384).
-// contrato: comprension#45b60480
+// contrato: comprension#11131670
 func TestPreparar_GuardaElRelatoQueSeLeeAntesDeLasPreguntas(t *testing.T) {
 	raiz := t.TempDir()
 	if _, err := preparar(t, raiz, bancoDePrueba(), novedadDePrueba()); err != nil {
@@ -79,13 +79,13 @@ func TestPreparar_UnPRSinNadaNuevoNoGuardaPreguntas(t *testing.T) {
 func TestPreparar_UnBancoMalHechoSeRechazaSinGuardar(t *testing.T) {
 	raiz := t.TempDir()
 	b := bancoDePrueba()
-	b.Puntos = b.Puntos[:1]
+	b.Puntos = nil
 	_, err := preparar(t, raiz, b, novedadDePrueba())
 	var rechazo *Rechazo
 	if !errors.As(err, &rechazo) || len(rechazo.Motivos) == 0 {
 		t.Fatalf("err = %v, se esperaba un Rechazo con motivos", err)
 	}
-	if !strings.Contains(err.Error(), "de 3 a 5") {
+	if !strings.Contains(err.Error(), "una tarjeta por PR") {
 		t.Fatalf("el error no dice el motivo: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(raiz, "comprension")); !os.IsNotExist(err) {
@@ -113,7 +113,7 @@ func TestResumen_NoMuestraPreguntasNiAlternativas(t *testing.T) {
 		t.Fatal(err)
 	}
 	resumen := Resumen(registros[0])
-	if !strings.Contains(resumen, "#7") || !strings.Contains(resumen, "3 puntos (1 de negocio, 2 técnicos)") || !strings.Contains(resumen, "sin responder") {
+	if !strings.Contains(resumen, "#7") || !strings.Contains(resumen, "una tarjeta") || !strings.Contains(resumen, "sin responder") {
 		t.Fatalf("resumen = %q", resumen)
 	}
 	for _, secreto := range []string{"falla la red", "Se reintenta solo", "Avisa a la persona", "invariante"} {

@@ -57,7 +57,10 @@ func bloqueoComprension(r comprension.Registro) string {
 	if p.Tipo == comprension.PasoSinEntender {
 		return fmt.Sprintf("Antes de integrar #%d: el punto %d quedó sin entender; pídele a la IA que te lo explique y prepare uno nuevo", r.Banco.PR, p.Punto+1)
 	}
-	return fmt.Sprintf("Antes de integrar #%d: lee el relato y responde %d preguntas (%s)", r.Banco.PR, len(r.Banco.Puntos), r.Constancia())
+	if len(r.Banco.Puntos) == 1 {
+		return fmt.Sprintf("Antes de integrar #%d: responde su tarjeta (%s)", r.Banco.PR, r.Constancia())
+	}
+	return fmt.Sprintf("Antes de integrar #%d: responde sus %d preguntas (%s)", r.Banco.PR, len(r.Banco.Puntos), r.Constancia())
 }
 
 // ResponderComprension aplica lo que la persona eligió en el panel o en el teléfono para el pedido id («pedido:N»):

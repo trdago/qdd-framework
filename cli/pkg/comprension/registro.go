@@ -117,6 +117,10 @@ func Listar(raiz, proyecto string) ([]Registro, error) {
 
 // Resumen es una línea por PR, sin preguntas, alternativas ni correctas.
 func Resumen(r Registro) string {
+	fecha := r.Preparado.Local().Format("2006-01-02 15:04")
+	if len(r.Banco.Puntos) == puntosPorPR {
+		return fmt.Sprintf("#%d · una tarjeta · preparado %s · %s", r.Banco.PR, fecha, r.Constancia())
+	}
 	negocio := 0
 	for _, p := range r.Banco.Puntos {
 		if p.Tipo == TipoNegocio {
@@ -125,7 +129,7 @@ func Resumen(r Registro) string {
 	}
 	tecnicos := len(r.Banco.Puntos) - negocio
 	return fmt.Sprintf("#%d · %d puntos (%d de negocio, %d %s) · preparado %s · %s",
-		r.Banco.PR, len(r.Banco.Puntos), negocio, tecnicos, plural(tecnicos, "técnico", "técnicos"), r.Preparado.Local().Format("2006-01-02 15:04"), r.Constancia())
+		r.Banco.PR, len(r.Banco.Puntos), negocio, tecnicos, plural(tecnicos, "técnico", "técnicos"), fecha, r.Constancia())
 }
 
 func plural(n int, uno, varios string) string {
