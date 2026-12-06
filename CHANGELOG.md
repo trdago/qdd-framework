@@ -6,6 +6,8 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+## [2.11.0-rc.7] - 2026-12-06
+
 ### Added
 - **Las preguntas de «Para ti» traen el formato de la tarjeta.** Una pregunta a la persona muestra «Qué espero de ti», «Para qué» y «La pregunta» entera, sin cortarla al ancho. La IA las escribe con `qdd estado set --para-que --espero` (`para_que` y `espero` en `qdd_estado`), y qdd rechaza la pregunta si le faltan o si nombra el día, el chat o un código.
 
