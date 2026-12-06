@@ -2,6 +2,7 @@ package modules
 
 import (
 	"bufio"
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -23,7 +24,7 @@ import (
 var reCita = regexp.MustCompile(`contrato: ([a-z0-9][a-z0-9_-]{0,63})#([0-9a-f]{8})\b`)
 
 // carpetasFuera no tienen pruebas del proyecto.
-var carpetasFuera = map[string]bool{".git": true, "node_modules": true, "vendor": true, "tmp": true, ".claude": true, "dist": true, "build": true}
+var carpetasFuera = map[string]bool{".git": true, "node_modules": true, "vendor": true, "tmp": true, ".claude": true, "dist": true, "build": true, "__pycache__": true}
 
 // IDInvariante son 8 hexadecimales del texto del invariante, con los espacios normalizados.
 func IDInvariante(texto string) string {
@@ -80,6 +81,9 @@ func anotarCitas(root, p string, citas map[string][]string) {
 		return
 	}
 	defer f.Close()
+	if esBinario(f) {
+		return
+	}
 	rel, _ := filepath.Rel(root, p)
 	s := bufio.NewScanner(f)
 	s.Buffer(make([]byte, 64<<10), 1<<20)
@@ -89,6 +93,17 @@ func anotarCitas(root, p string, citas map[string][]string) {
 			citas[clave] = append(citas[clave], fmt.Sprintf("%s:%d", filepath.ToSlash(rel), n))
 		}
 	}
+}
+
+// esBinario: un byte NUL en los primeros 8 KB (como lo decide git). Un binario no es una prueba aunque lleve el texto de
+// una compilado (MEJ-109: un .pyc). Deja el archivo al principio para leerlo.
+func esBinario(f *os.File) bool {
+	cabeza := make([]byte, 8<<10)
+	n, _ := f.Read(cabeza)
+	if _, err := f.Seek(0, 0); err != nil {
+		return true
+	}
+	return bytes.IndexByte(cabeza[:n], 0) >= 0
 }
 
 // Contrato son los invariantes de la ficha, en su orden, con sus pruebas.
