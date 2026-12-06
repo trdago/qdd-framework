@@ -6,6 +6,8 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+## [2.11.0-rc.4] - 2026-12-06
+
 ### Fixed
 - **`qdd consola mergear-pr` ya no mueve un PR a main por una rama integrada que sigue viva (FND-361).** Una rama solo se da por muerta si su punta es todavía la del PR que la integró; el arreglo del FND-357 tomaba por muerta a `feat/panel-flujo` porque se integró a main en noviembre.
 - **`qdd estado ver <tarea>` muestra solo esa tarea (FND-359, MEJ-107).** Antes ignoraba la tarea e imprimía el tablero entero; ahora muestra cada etapa con su evidencia o lo que espera, y un id mal escrito sugiere el correcto.
