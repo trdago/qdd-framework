@@ -17,7 +17,6 @@ import (
 	"github.com/qdd-framework/qdd/pkg/gitenv"
 	"github.com/qdd-framework/qdd/pkg/integration"
 	"github.com/spf13/cobra"
-	"gopkg.in/yaml.v3"
 )
 
 // Rule: Prohibido usar 'else'
@@ -114,9 +113,9 @@ func prepararComprension(root string, datos []byte, pr int, base, titulo string)
 	if pr <= 0 {
 		return "", errors.New("falta --pr con el número del PR")
 	}
-	var banco comprension.Banco
-	if err := yaml.Unmarshal(datos, &banco); err != nil {
-		return "", fmt.Errorf("las preguntas no son YAML ni JSON válido: %w", err)
+	banco, err := comprension.LeerBanco(datos)
+	if err != nil {
+		return "", err
 	}
 	banco.PR = pr
 	d, err := datosDelPR(root, pr, base, titulo)
