@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 // MEJ-057 (la persona eligió «Arriba con botones», 2026-11-15): una pregunta que la IA hace en la terminal va primero
-// en «▶ Para ti», con su texto y un botón por opción; no queda plegada en «? N», donde estuvo 19 min sin que la persona
+// en «▶ Para ti», con su texto y un botón por opción; no queda plegada en «◆ Decidir · N», donde estuvo 19 min sin que la persona
 // la viera. Los ⏳ siguen plegados. Varias preguntas juntas, o una que qdd no registró, se responden en la terminal.
 
 const PANEL = {
@@ -66,11 +66,11 @@ async function claves(ui) {
 test('una pregunta de la terminal va primero en «Para ti», a la vista y con un botón por opción', async ($, on) => {
   const { ui } = await montado($, on, [PEDIDO, ESPERA, ASK], [EN_LA_TABLA])
   expect(await ui.find({ type: 'Text', text: /▶ #15 ❓ Base · ¿Qué base usamos\?/ })).toBeDefined()
-  const orden = (await claves(ui)).filter((k) => ['pq-' + ASK.id + '-a', 'b-' + PEDIDO.id, 'preguntas-ver'].includes(k))
-  expect(orden).toEqual(['pq-' + ASK.id + '-a', 'b-' + PEDIDO.id, 'preguntas-ver'])
+  const orden = (await claves(ui)).filter((k) => ['pq-' + ASK.id + '-a', 'b-' + PEDIDO.id, 'esperas-decidir'].includes(k))
+  expect(orden).toEqual(['pq-' + ASK.id + '-a', 'b-' + PEDIDO.id, 'esperas-decidir'])
   expect((await ui.find({ key: 'pq-' + ASK.id + '-a' })).props.label).toBe('Postgres (Recommended)')
   expect((await ui.find({ key: 'pq-' + ASK.id + '-b' })).props.label).toBe('SQLite')
-  expect((await ui.find({ key: 'preguntas-ver' })).props.label).toContain('? 1')
+  expect((await ui.find({ key: 'esperas-decidir' })).props.label).toContain('◆ Decidir · 1')
   expect(await ui.find({ type: 'Text', text: /2 por responder/ })).toBeDefined()
 })
 
@@ -101,5 +101,5 @@ test('varias preguntas juntas van arriba, pero se responden en la terminal', asy
 test('sin preguntas de la terminal, «Para ti» queda como antes', async ($, on) => {
   const { ui } = await montado($, on, [PEDIDO, ESPERA], [EN_LA_TABLA])
   expect((await claves(ui)).filter((k) => String(k).startsWith('pq-'))).toEqual([])
-  expect((await ui.find({ key: 'preguntas-ver' })).props.label).toContain('? 1')
+  expect((await ui.find({ key: 'esperas-decidir' })).props.label).toContain('◆ Decidir · 1')
 })

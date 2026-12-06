@@ -2234,10 +2234,13 @@ function paraTi(Box, Text, Button, $, todas, preguntas, ancho, otros = []) {
   const enTurno = turnos.filter(esAccion).flatMap(fila)
   const arriba = [...enTerminal, ...locales].map((a) => preguntaArriba(Box, Text, Button, $, a))
   const cuerpo = [...arriba, ...enTurno, ...[...abiertos, ...hechos].map(tarjetaDe), ...seVa]
-  if (preguntas.length) cuerpo.push(...preguntasPlegadas(Button, $, preguntas.length, () => {
-    const enLaLista = turnos.filter((a) => !esAccion(a) && !esDeLaTerminal(a)).flatMap(fila)
-    return [...enLaLista, ...sueltas.flatMap(espera)]
-  }))
+  // «Para ti» por verbo (2026-11-26): los ⏳ van en la sección de lo que piden, cada una con sus botones y plegable.
+  const enLaLista = turnos.filter((a) => !esAccion(a) && !esDeLaTerminal(a)).flatMap((a) => (preguntaEn.has(a.id) ? [conLugarEnLaLista(preguntaEn.get(a.id), a)] : []))
+  const esperas = [...enLaLista, ...sueltas]
+  for (const [pide, titulo] of SECCIONES_ESPERA) {
+    const deEsta = esperas.filter((q) => seccionDe(q) === pide)
+    if (deEsta.length) cuerpo.push(...esperasPlegadas(Button, $, pide, titulo, deEsta.length, () => deEsta.flatMap(espera)))
+  }
   return [
     separador(Box, Text, 't-pedidos', '▶ Para ti', porHacer || porResponder ? COLOR.espera : undefined, resumen, ancho),
     Box({ key: 'pedidos', flexDirection: 'column', rowGap: 1, children: [...cuerpo, ...otrosEnUnaLinea(Button, $, otros)] }),
@@ -2260,17 +2263,31 @@ function esConfirmacionDe(a) {
   return confirmando?.id === a.id
 }
 
-// preguntasPlegadas: el botón «? N» y, salvo que la persona lo plegó, las preguntas debajo. filas se calcula solo abierto.
-let preguntasAbiertas = true
+// Las secciones de los ⏳ por lo que piden, en este orden. Uno sin pide (un qdd o una IA anterior) va en Decidir.
+const SECCIONES_ESPERA = [
+  ['decidir', '◆ Decidir'],
+  ['verificar', '✓ Por verificar'],
+  ['hacer', '✋ Hacer'],
+]
 
-function preguntasPlegadas(Button, $, n, filas) {
-  const boton = Button({ key: 'preguntas-ver', label: (preguntasAbiertas ? '▾ ' : '▸ ') + '? ' + n + (n === 1 ? ' pregunta' : ' preguntas'), plain: true, onPress: () => alternarPreguntas($) })
-  if (!preguntasAbiertas) return [boton]
+function seccionDe(q) {
+  return q.pide === 'verificar' || q.pide === 'hacer' ? q.pide : 'decidir'
+}
+
+// esperasPlegadas: el título de la sección con cuántas tiene y, salvo que la persona la plegó, sus ⏳ debajo. filas se
+// calcula solo abierta.
+const seccionesPlegadas = new Set()
+
+function esperasPlegadas(Button, $, pide, titulo, n, filas) {
+  const abierta = !seccionesPlegadas.has(pide)
+  const boton = Button({ key: 'esperas-' + pide, label: (abierta ? '▾ ' : '▸ ') + titulo + ' · ' + n, plain: true, onPress: () => alternarSeccion($, pide) })
+  if (!abierta) return [boton]
   return [boton, ...filas()]
 }
 
-function alternarPreguntas($) {
-  preguntasAbiertas = !preguntasAbiertas
+function alternarSeccion($, pide) {
+  const plegar = !seccionesPlegadas.delete(pide)
+  if (plegar) seccionesPlegadas.add(pide)
   $.ui.invalidate('ui.render')
 }
 
@@ -2337,11 +2354,13 @@ function preguntaDeParaTi(Box, Text, Button, $, q, i, ancho) {
   const plano = Box({ key: 'espera-fila-' + i, flexDirection: 'column', children: [boton, donde] })
   const texto = materializa($, Text, 'q:' + q.atender, [[{ texto: corto, color: COLOR.espera }], [{ texto: q.donde, tenue: true }]], plano, q.texto)
   if (!q.pregunta) return texto
-  const botones = BOTONES_ESPERA.map(([valor, label]) => Button({ key: 'espera-' + valor + '-' + i, label, plain: true, dimColor: true, onPress: () => responderEspera($, q, valor) }))
+  const opciones = q.opciones?.length ? q.opciones.map((o) => [o.valor, o.etiqueta]) : BOTONES_ESPERA
+  const botones = opciones.map(([valor, label]) => Button({ key: 'espera-' + valor + '-' + i, label, plain: true, dimColor: true, onPress: () => responderEspera($, q, valor) }))
   return Box({ key: 'espera-con-botones-' + i, flexDirection: 'column', children: [texto, Box({ key: 'espera-botones-' + i, flexDirection: 'row', flexWrap: 'wrap', columnGap: 2, children: botones })] })
 }
 
-// Los botones de un ⏳, los mismos del teléfono: el valor que entiende «qdd consola pregunta responder» y su etiqueta.
+// Los botones de un ⏳ de un qdd que no los manda, los mismos del teléfono: el valor que entiende «qdd consola pregunta
+// responder» y su etiqueta. Uno nuevo los trae en «opciones», según lo que pide.
 const BOTONES_ESPERA = [
   ['hecho', 'Ya lo hice'],
   ['todavia_no', 'Todavía no'],

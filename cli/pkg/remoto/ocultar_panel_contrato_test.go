@@ -39,9 +39,12 @@ var estructurales = map[string]bool{
 	".Otros[].Esperas[].Pregunta": true, ".Otros[].Esperas[].Atender": true, ".Otros[].Esperas[].Donde": true,
 }
 
+// estructuralesDeEspera: lo que pide un ⏳ y sus botones, que qdd fija («Para ti» por verbo, 2026-11-26).
+var estructuralesDeEspera = []string{"Pide", "Opciones[].Valor", "Opciones[].Etiqueta", "Opciones[].Descripcion"}
+
 // estructuralesDeAccion son los de una acción, en el panel y en los demás proyectos.
 var estructuralesDeAccion = []string{"ID", "Tipo", "Carpeta", "Tecla", "Estado", "Sesion", "VersionNueva", "DeTarea", "Origen", "ResponderEn",
-	"RespondidaEn", "Preguntas[].ID", "Preguntas[].Opciones[].Valor", "Permiso.Herramienta", "Dispositivo", "Solicitud"}
+	"RespondidaEn", "Preguntas[].ID", "Preguntas[].Opciones[].Valor", "Permiso.Herramienta", "Dispositivo", "Solicitud", "Pide"}
 
 // estructuralesDeFila son los de una fila del tablero: las visibles y las ocultas que esperan a la persona (FND-296).
 var estructuralesDeFila = []string{"ID", "Estado", "Simbolos[]", "Objetivo", "Prefijo", "Actividad.Pulso", "Actividad.Fuente"}
@@ -50,6 +53,10 @@ func init() {
 	for _, c := range estructuralesDeFila {
 		estructurales[".Estado.Frentes[]."+c] = true
 		estructurales[".Estado.OcultasTuyas[]."+c] = true
+	}
+	for _, c := range estructuralesDeEspera {
+		estructurales[".EsperasPersona[]."+c] = true
+		estructurales[".Otros[].Esperas[]."+c] = true
 	}
 	for _, c := range estructuralesDeAccion {
 		estructurales[".Acciones[]."+c] = true

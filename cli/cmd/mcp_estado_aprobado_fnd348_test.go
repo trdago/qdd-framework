@@ -22,7 +22,7 @@ func TestEstadoTool_PedirAprobacionDejaUnPedidoQueSePuedeAprobar_FND348(t *testi
 	}
 	res, _ := handleEstadoTool(context.Background(), toolRequest(map[string]interface{}{
 		"accion": "set", "frente": "deploy", "nombre": "Deploy", "etapa": "produccion", "estado": "espera",
-		"bloqueo": "¿Despliego v1.0.0?", "de_quien": "persona", "aprobado": true,
+		"bloqueo": "¿Despliego v1.0.0?", "de_quien": "persona", "pide": "decidir", "aprobado": true,
 	}))
 	if res.IsError {
 		t.Fatalf("pedir la aprobación de un ⏳ se escribe: %q", resultText(t, res))

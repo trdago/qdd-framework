@@ -167,7 +167,7 @@ func TestEstadoTool_SetRecuerdaDeclararLaTareaSinEncenderla_MEJ021(t *testing.T)
 		}
 		return resultText(t, res)
 	}
-	if texto := set(map[string]interface{}{"estado": "espera", "bloqueo": "¿sigo?", "de_quien": "persona"}); strings.Contains(texto, "accion=activar") {
+	if texto := set(map[string]interface{}{"estado": "espera", "bloqueo": "¿sigo?", "de_quien": "persona", "pide": "decidir"}); strings.Contains(texto, "accion=activar") {
 		t.Errorf("una tarea que queda esperando a alguien no es trabajo en curso: %q", texto)
 	}
 	if texto := set(map[string]interface{}{"estado": "falla", "falla": "rompe"}); strings.Contains(texto, "accion=activar") {

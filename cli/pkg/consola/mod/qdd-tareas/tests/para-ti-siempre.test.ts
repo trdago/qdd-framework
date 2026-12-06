@@ -2,7 +2,7 @@ import { expect, mock, test } from 'claude-code/testing'
 
 // Sprint 8 (MEJ-057, MEJ-026): toda pregunta a la persona, de cualquier tipo, aparece en «▶ Para ti» mientras sigue
 // abierta. Lo abierto en la terminal va arriba a la vista (MEJ-057); las acciones (pedidos y fichas) se ven; los ⏳
-// cuentan en «? N» y se ven al desplegarlo. Todo cuenta en «N por responder». Una pregunta de la terminal aparece aunque QDD Móvil no esté activado, y aunque qdd no la registre.
+// cuentan en «◆ Decidir · N» y se ven al desplegarlo. Todo cuenta en «N por responder». Una pregunta de la terminal aparece aunque QDD Móvil no esté activado, y aunque qdd no la registre.
 
 const PANEL = {
   plugin: 'qdd-tareas',
@@ -100,7 +100,7 @@ function unDialogo($, r, herramienta: string, entrada: any) {
   }
 }
 
-test('cada tipo de pregunta aparece en «Para ti»: lo de la terminal y las acciones a la vista, los ⏳ en «? N»', async ($, on) => {
+test('cada tipo de pregunta aparece en «Para ti»: lo de la terminal y las acciones a la vista, los ⏳ en «◆ Decidir · N»', async ($, on) => {
   const r = nuevo({ acciones: Object.values(TIPOS), esperas: [ESPERA_EN_LA_TABLA] })
   const ui = await montado($, on, r)
   expect(await ui.find({ key: 'b-' + TIPOS.pedido.id })).toBeDefined()
@@ -109,7 +109,7 @@ test('cada tipo de pregunta aparece en «Para ti»: lo de la terminal y las acci
     expect(await ui.find({ type: 'Text', text: new RegExp('#' + a.turno + ' ') })).toBeDefined()
   }
   expect(await ui.find({ type: 'Text', text: /4 por responder/ })).toBeDefined()
-  expect((await ui.find({ key: 'preguntas-ver' })).props.label).toContain('? 1')
+  expect((await ui.find({ key: 'esperas-decidir' })).props.label).toContain('◆ Decidir · 1')
   expect(await ui.find({ key: 'espera-0' })).toBeDefined()
 })
 
@@ -117,7 +117,7 @@ for (const tipo of ['espera', 'ia', 'permiso', 'qdd']) {
   test('una sola pregunta (' + tipo + ') ya enciende «Para ti» y dice cuántas hay por responder', async ($, on) => {
     const r = nuevo({ acciones: [TIPOS[tipo]], esperas: tipo === 'espera' ? [ESPERA_EN_LA_TABLA] : [] })
     const ui = await montado($, on, r)
-    if (tipo === 'espera') expect((await ui.find({ key: 'preguntas-ver' }))?.props.label).toContain('? 1')
+    if (tipo === 'espera') expect((await ui.find({ key: 'esperas-decidir' }))?.props.label).toContain('◆ Decidir · 1')
     if (tipo !== 'espera') expect(await ui.find({ type: 'Text', text: new RegExp('#' + TIPOS[tipo].turno + ' ') })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /1 por responder/ })).toBeDefined()
   })
@@ -125,11 +125,11 @@ for (const tipo of ['espera', 'ia', 'permiso', 'qdd']) {
 
 // La persona no veía ninguna de 30 preguntas (2026-11-25): todas se ven, sin tope ni «ver las N» (el modo goal eligió
 // la opción recomendada «Desplegadas, sin tope», 2026-11-26).
-test('muchas ⏳: «? N» las cuenta todas y se ven todas, sin tope', async ($, on) => {
+test('muchas ⏳: «◆ Decidir · N» las cuenta todas y se ven todas, sin tope', async ($, on) => {
   const esperas = Array.from({ length: 30 }, (_, i) => ({ pregunta: 'pregunta:e' + i, atender: 'atender:t:' + i, donde: 'T · ' + i, texto: '¿' + i + '?' }))
   const acciones = esperas.map((q, i) => ({ ...TIPOS.espera, id: q.pregunta, turno: 10 + i }))
   const ui = await montado($, on, nuevo({ acciones, esperas }))
-  expect((await ui.find({ key: 'preguntas-ver' })).props.label).toContain('? 30')
+  expect((await ui.find({ key: 'esperas-decidir' })).props.label).toContain('◆ Decidir · 30')
   expect(await ui.find({ key: 'espera-29' })).toBeDefined()
   expect(await ui.find({ key: 'esperas-todas' })).toBeUndefined()
 })
@@ -159,7 +159,7 @@ test('con QDD Móvil avisa que también se responde desde el teléfono', async (
 test('si qdd no registra la pregunta, «Para ti» igual la cuenta en la terminal hasta que se responde', async ($, on) => {
   const r = nuevo({ registrar: null })
   const ui = await montado($, on, r)
-  expect(await ui.find({ key: 'preguntas-ver' })).toBeUndefined()
+  expect(await ui.find({ key: 'esperas-decidir' })).toBeUndefined()
   const d = unDialogo($, r, 'AskUserQuestion', ASK)
   await pausa()
   expect(await ui.find({ type: 'Text', text: /Base · ¿Qué base usamos\?/ })).toBeDefined()
