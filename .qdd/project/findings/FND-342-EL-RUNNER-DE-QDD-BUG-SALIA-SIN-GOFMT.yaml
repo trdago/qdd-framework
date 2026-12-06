@@ -1,0 +1,9 @@
+id: "FND-342"
+title: "El runner que genera qdd bug salía sin gofmt y bloqueaba el gate"
+description: "MEJ-076 (un proyecto, 16 runners) y MEJ-131 (un proyecto Flutter): cada qdd bug crea .qdd/project/goldensets/bugs/FND-NNN_runner_test.go con un tab sobrante, y el siguiente qdd audit falla con FMT-01 por un archivo que nadie editó."
+impact: "El gate quedaba bloqueado después de cada hallazgo, también en proyectos sin código Go."
+action_taken: "La plantilla pasa por go/format antes de guardarse."
+test_result: "bugreport_test.go TestRunner_SaleConFormatoGo_FND342 (fallaba antes); go test ./pkg/bugreport/ pasa."
+status: resolved
+detectado_por: otro_proyecto
+date: "2026-12-04"

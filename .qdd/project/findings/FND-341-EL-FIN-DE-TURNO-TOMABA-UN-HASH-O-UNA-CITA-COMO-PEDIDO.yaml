@@ -1,0 +1,9 @@
+id: "FND-341"
+title: "El fin de turno tomaba un hash, una variable o una cita como algo para la persona"
+description: "Auditoría de las consolas del 2026-12-04: el hook de Stop devolvió turnos con «Le pediste a la persona que corra «9416a75»» (un hash de commit), «GIT_DIR» (una variable) y por la cita del soporte de Google («> Could you please give me the case number…?») como si fuera una pregunta de la IA."
+impact: "Turnos devueltos sin motivo: la IA gastaba una vuelta en explicar que no pedía nada."
+action_taken: "Entre comillas invertidas, un hash hexadecimal de 7 a 40 caracteres o un nombre en MAYÚSCULAS no es comando; se busca el siguiente. Una pregunta en una línea que empieza con «>» es una cita y no cuenta."
+test_result: "fin_de_turno_test.go TestFinDeTurno_UnHashUnaVariableOUnaCitaNoVuelven_FND341 (5 casos que fallaban) y un hash seguido de un comando real sigue volviendo."
+status: resolved
+detectado_por: ia
+date: "2026-12-04"

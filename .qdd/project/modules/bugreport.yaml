@@ -15,6 +15,7 @@ objetivo_tecnologico:
         - El estado se escribe con las constantes de pkg/findings (open, resolved), en su forma canónica.
         - Lo que registra qdd bug o qdd run lo detectó QDD, por eso escribe detectado_por qdd (RFC 0005 §3.8).
         - No escribe ni aplica la corrección ni inventa una prueba de regresión. La corrige una IA externa o una persona.
+        - 'El runner Go de un hallazgo sale con gofmt (FND-342, MEJ-076, MEJ-131): la plantilla pasa por go/format antes de guardarse, porque la regla FMT-01 del gate lo rechazaba en cada hallazgo nuevo.'
     invariantes:
         - Un finding recién registrado está abierto. Solo MarkResolved, tras una reparación confirmada, lo marca resuelto.
         - La evidencia original nunca se borra.
@@ -24,5 +25,5 @@ pruebas:
 fuentes:
     - cli/pkg/bugreport/bugreport.go
     - .qdd/project/findings/FND-061-FINDINGS-SIN-ESTADO.yaml
-ultima_revision: "2026-10-29"
-revisado_en_commit: 63b3e5f52458
+ultima_revision: "2026-12-04"
+revisado_en_commit: a55d04ae1bc0

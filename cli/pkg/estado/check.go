@@ -29,11 +29,6 @@ func (v Violacion) String() string {
 	return fmt.Sprintf("[%s] %s: %s", v.ID, lugar, v.Mensaje)
 }
 
-// secretoODatoPersonal: la lista mínima de la decisión del blueprint (EPF-C07): tokens con prefijo conocido (sk-, ghp_,
-// github_pat_, AKIA, xox, npm_), claves privadas, «Bearer …», «clave=», «token=», «password=», correos, teléfonos con
-// código de país y RUT (con o sin puntos).
-var secretoODatoPersonal = regexp.MustCompile(`(?i)(sk-[a-z0-9_-]{16,}|ghp_[a-z0-9]{16,}|github_pat_[a-z0-9_]{16,}|AKIA[0-9A-Z]{16}|xox[baprs]-[a-z0-9-]{10,}|\bnpm_[a-z0-9]{20,}|-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----|\bbearer\s+[a-z0-9._~+/=-]{8,}|(password|passwd|secret|token|api[_-]?key)\s*[:=]\s*\S+|\bclave\s*=\s*\S+|[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}|\+\d{1,3}(?:[\s.-]?\d){8,12}\b|\b\d{1,2}\.\d{3}\.\d{3}-[\dkK]\b|\b\d{7,8}-[\dkK]\b)`)
-
 // Check revisa el archivo. prev es la versión anterior (p. ej. la de git HEAD) para EPF-C05; nil si no hay.
 func Check(e Estado, prev *Estado) []Violacion {
 	var vs []Violacion
@@ -65,7 +60,7 @@ func checkFrente(e Estado, f Frente, vistos map[string]bool) []Violacion {
 		vs = append(vs, Violacion{ID: "EPF-C01", Frente: f.ID, Mensaje: "id repetido"})
 	}
 	vs = append(vs, checkCierre(f)...)
-	vs = append(vs, checkTexto(f.ID, "", f.Nombre, f.MotivoCierre)...)
+	vs = append(vs, checkTexto(f.ID, "", campo{"nombre", f.Nombre}, campo{"motivo_cierre", f.MotivoCierre})...)
 	for nombre := range f.Celdas {
 		if e.tieneEtapa(f, nombre) {
 			continue
@@ -101,14 +96,17 @@ func checkCierre(f Frente) []Violacion {
 }
 
 func checkCelda(frente, etapa string, c Celda) []Violacion {
-	vs := checkTexto(frente, etapa, c.Evidencia, c.Bloqueo, c.DeQuien, c.Falla, c.RequiereAprobacion)
+	vs := checkTexto(frente, etapa, campo{"evidencia", c.Evidencia}, campo{"bloqueo", c.Bloqueo}, campo{"de_quien", c.DeQuien},
+		campo{"falla", c.Falla}, campo{"requiere_aprobacion", c.RequiereAprobacion})
 	switch NormalizarEstado(c.Estado) {
 	case Hecho:
 		if evidenciaSuelta(c.Evidencia) {
 			vs = append(vs, Violacion{ID: "EPF-C02", Frente: frente, Etapa: etapa, Mensaje: "✅ sin evidencia que diga cómo se sabe (commit, versión, n/n pruebas, id de corrida o lo que confirmó la persona)"})
 		}
 		if c.RequiereAprobacion != "" && !c.Aprobado {
-			vs = append(vs, Violacion{ID: "EPF-C06", Frente: frente, Etapa: etapa, Mensaje: "requiere aprobación de " + c.RequiereAprobacion + " y todavía no la tiene: no puede estar en ✅"})
+			vs = append(vs, Violacion{ID: "EPF-C06", Frente: frente, Etapa: etapa, Mensaje: "requiere aprobación de " + c.RequiereAprobacion + " y todavía no la tiene: no puede estar en ✅. " +
+				"Déjala en ⏳ y pídela (qdd estado set <tarea> <etapa> espera --aprobado --bloqueo \"¿…?\" --de-quien persona); " +
+				"cuando la persona la apruebe en su pedido 🔑, pásala a ✅"})
 		}
 	case Espera:
 		if strings.TrimSpace(c.Bloqueo) == "" || strings.TrimSpace(c.DeQuien) == "" {
@@ -156,11 +154,21 @@ func evidenciaDeDespliegue(evidencia string, prod Celda) bool {
 	return soloDespliegue.MatchString(ev)
 }
 
-func checkTexto(frente, etapa string, textos ...string) []Violacion {
-	for _, t := range textos {
-		if secretoODatoPersonal.MatchString(t) {
-			return []Violacion{{ID: "EPF-C07", Frente: frente, Etapa: etapa, Mensaje: "parece una credencial o un dato personal: no va en la tabla"}}
+// campo es un texto del estado con el nombre con que se escribe, para que un rechazo diga dónde está lo que rechaza.
+type campo struct {
+	nombre, texto string
+}
+
+// checkTexto rechaza el primer campo que trae una credencial o un dato personal, diciendo qué parece y en qué campo,
+// sin repetirlo (FND-347: sin eso, las consolas reescribían el texto a ciegas).
+func checkTexto(frente, etapa string, campos ...campo) []Violacion {
+	for _, c := range campos {
+		que := pareceSecreto(c.texto)
+		if que == "" {
+			continue
 		}
+		return []Violacion{{ID: "EPF-C07", Frente: frente, Etapa: etapa, Mensaje: "«" + c.nombre + "» trae lo que parece " + que +
+			": no va en la tabla; reescríbelo diciendo de quién o de qué es, sin el dato"}}
 	}
 	return nil
 }

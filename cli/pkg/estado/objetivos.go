@@ -192,7 +192,7 @@ func checkObjetivo(o Objetivo, vistos map[string]bool) []Violacion {
 	if vistos[o.ID] {
 		vs = append(vs, Violacion{ID: "EPT-O01", Frente: o.ID, Mensaje: "id de objetivo repetido"})
 	}
-	vs = append(vs, checkTexto(o.ID, "", o.Nombre, o.Criterio, o.Evidencia, o.Motivo)...)
+	vs = append(vs, checkTexto(o.ID, "", campo{"nombre", o.Nombre}, campo{"criterio", o.Criterio}, campo{"evidencia", o.Evidencia}, campo{"motivo", o.Motivo})...)
 	switch o.Estado {
 	case ObjetivoAbierto:
 	case ObjetivoCumplido:

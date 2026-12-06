@@ -131,7 +131,7 @@ cd "$HOME/proyecto" || exit 1
 paso "qdd init detecta Node y deja .qdd" bash -c 'qdd init && test -d .qdd'
 paso "qdd doctor sin ✗ ni ❌" bash -c 's=$(qdd doctor 2>&1); c=$?; printf "%s\n" "$s"; [ $c -eq 0 ] && ! grep -qE "❌|✗" <<<"$s"'
 paso "qdd estado: init, una tarea y su celda" tarea_en_el_estado
-paso "qdd consola pedir deja el pedido" contiene "echo hola" bash -c "qdd consola pedir -m 'Probar el ambiente' 'echo hola' && qdd consola pedidos"
+paso "qdd consola pedir deja el pedido" contiene "echo hola" bash -c "qdd consola pedir -m 'Probar que el ambiente limpio deja pedidos' 'echo hola' && qdd consola pedidos"
 paso "tokens: tools/list del MCP ≤ 18.000" presupuesto 18000 "tools/list" tools_list
 paso "tokens: qdd_project_context ≤ 8.000" presupuesto 8000 "qdd_project_context" qdd modules context suma.js
 paso "qdd learn" qdd learn
