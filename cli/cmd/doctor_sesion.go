@@ -1,8 +1,10 @@
 package cmd
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/qdd-framework/qdd/pkg/consola"
@@ -45,4 +47,29 @@ func carpetaDondeLate(projectPath, sesion string, now time.Time) string {
 		}
 	}
 	return ""
+}
+
+// tablaDeProcesos lee los procesos de la máquina; las pruebas la reemplazan.
+var tablaDeProcesos = consola.TablaProcesos
+
+// nombreTranscripcion es el nombre del check de las consolas que guardan su conversación.
+const nombreTranscripcion = "Consolas que guardan su conversación"
+
+// checkTranscripcion avisa de las consolas que heredaron la marca de subsesión (FND-349): no guardan su conversación y
+// no se podrán retomar. No las cierra: lo que no guardaron se pierde al cerrarlas.
+func checkTranscripcion(tabla map[int]consola.Proceso, medida bool) *CheckItem {
+	if !medida {
+		return &CheckItem{Name: nombreTranscripcion, Success: true, Error: "sin medir: en este sistema no se lee la tabla de procesos"}
+	}
+	afectadas := consola.ConsolasSinTranscripcion(tabla)
+	if len(afectadas) == 0 {
+		return &CheckItem{Name: nombreTranscripcion, Success: true, Error: "todas la guardan"}
+	}
+	carpetas := make([]string, 0, len(afectadas))
+	for _, p := range afectadas {
+		carpetas = append(carpetas, p.Carpeta)
+	}
+	return &CheckItem{Name: nombreTranscripcion, Error: fmt.Sprintf("%d consolas no guardan su conversación (%s): se abrieron desde otra sesión de Claude Code y heredaron "+
+		"CLAUDE_CODE_CHILD_SESSION. Pide a cada una que deje su estado en el tablero, ciérrala y ábrela tú desde una terminal nueva con "+
+		"'claude --resume <id>' o 'claude -c' en su carpeta", len(afectadas), strings.Join(carpetas, ", "))}
 }

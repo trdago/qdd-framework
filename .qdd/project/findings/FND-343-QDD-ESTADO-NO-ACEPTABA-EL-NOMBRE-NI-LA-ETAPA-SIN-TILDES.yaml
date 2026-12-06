@@ -1,0 +1,9 @@
+id: "FND-343"
+title: "qdd estado no aceptaba el nombre de la tarea, la etapa sin tildes ni tarea= en MCP"
+description: "Auditoría de las consolas del 2026-12-04 y MEJ-110, MEJ-121: «qdd estado activa \"<nombre>\"» fallaba porque solo aceptaba el id; «validacion-real» no calzaba con «Validación real»; y qdd_estado con tarea=<id>, como el CLI, respondía que no había una tarea \"\"."
+impact: "Vueltas de error en cada consola para algo que el tablero ya muestra; la tarea quedaba sin «en curso»."
+action_taken: "activa, pulso y terminar resuelven el nombre de una tarea abierta si calza con una sola; set acepta la etapa sin tildes, mayúsculas ni espacios si calza con una sola; qdd_estado lee «tarea» cuando falta «frente»."
+test_result: "nombres_fnd343_test.go y mcp_estado_tarea_fnd343_test.go (fallaban antes); go test ./pkg/estado/ ./cmd/ pasan, con tools/list dentro de su presupuesto."
+status: resolved
+detectado_por: ia
+date: "2026-12-04"

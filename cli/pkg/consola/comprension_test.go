@@ -109,7 +109,7 @@ func TestComprension_ElModoGoalNoRespondeNiLanzaElMerge(t *testing.T) {
 	if _, err := ResponderComprension(root, id, ResponderLeido, LugarGoal, enCola); err == nil {
 		t.Fatal("el modo goal leyó el relato")
 	}
-	if elegidas := correrPedidos(root, "qdd-que-no-existe", "", enCola); len(elegidas) != 0 {
+	if elegidas, _ := correrPedidos(root, "qdd-que-no-existe", "", enCola); len(elegidas) != 0 {
 		t.Fatalf("goal eligió el merge: %+v", elegidas)
 	}
 	if p := Pedidos(root)[0]; p.Estado != EstadoPendiente {
