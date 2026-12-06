@@ -7,6 +7,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ## [Unreleased]
 
 ### Fixed
+- **Un merge confirmado ya no espera escondido cuando le llega una tarjeta (FND-365).** Si queda armado y su PR recibe una tarjeta antes de integrar, vuelve a pendiente y la tarjeta aparece en «Para ti».
 - **`qdd blueprint release` ya no falla cuando todo está publicado (FND-364, MEJ-112).** Sin cambios desde el último tag dice «Ya publicado» y sale con 0.
 
 ## [2.11.0-rc.6] - 2026-12-06
