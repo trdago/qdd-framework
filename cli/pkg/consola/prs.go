@@ -321,6 +321,7 @@ type CheckPR struct {
 type VistaPR struct {
 	Estado       string    `json:"state"`
 	Borrador     bool      `json:"isDraft"`
+	Base         string    `json:"baseRefName"`
 	Checks       []CheckPR `json:"statusCheckRollup"`
 	ConWorkflows bool      `json:"-"`
 }
@@ -359,7 +360,7 @@ func MergearPR(root string, n int, salida io.Writer) int {
 
 func mergearPRCon(correr gh, root string, n int, salida io.Writer) int {
 	num := strconv.Itoa(n)
-	b, err := correr(root, "pr", "view", num, "--json", "state,isDraft,statusCheckRollup")
+	b, err := correr(root, "pr", "view", num, "--json", "state,isDraft,baseRefName,statusCheckRollup")
 	if err != nil {
 		fmt.Fprintf(salida, "No se pudo leer el #%d con gh: %v\n", n, err)
 		return 1
@@ -371,6 +372,10 @@ func mergearPRCon(correr gh, root string, n int, salida io.Writer) int {
 	}
 	v.ConWorkflows = exists(filepath.Join(root, ".github", "workflows"))
 	if codigo, dice := veredictoPR(n, v); codigo >= 0 {
+		fmt.Fprintln(salida, dice)
+		return codigo
+	}
+	if codigo, dice := moverDeBaseIntegrada(correr, root, n, v.Base); codigo >= 0 {
 		fmt.Fprintln(salida, dice)
 		return codigo
 	}
@@ -393,6 +398,43 @@ func mergearPRCon(correr gh, root string, n int, salida io.Writer) int {
 	}
 	fmt.Fprintf(salida, "#%d mergeado.\n", n)
 	return 0
+}
+
+// maxCadenaDeBases corta una cadena de bases integradas que no termina (un ciclo de ramas).
+const maxCadenaDeBases = 30
+
+// moverDeBaseIntegrada (FND-357): si la base de N es la rama de un PR ya integrado, GitHub no la movió (solo lo hace si
+// la rama se borra) e integrar N lo dejaría en esa rama muerta. Mueve N a la base de ese PR, siguiendo la cadena, y
+// dice «todavía no»: el CI tiene que correr contra la base nueva. -1 si la base sigue vigente; 1 si no se puede saber.
+func moverDeBaseIntegrada(correr gh, root string, n int, base string) (int, string) {
+	if base == "" {
+		return -1, ""
+	}
+	destino, integrado := base, 0
+	for range maxCadenaDeBases {
+		b, err := correr(root, "pr", "list", "--state", "merged", "--head", destino, "--json", "number,baseRefName", "--limit", "1")
+		var prs []struct {
+			Numero int    `json:"number"`
+			Base   string `json:"baseRefName"`
+		}
+		if err != nil || json.Unmarshal(b, &prs) != nil {
+			return 1, fmt.Sprintf("No se pudo ver con gh si la base del #%d (%s) sigue vigente: no se mergea.", n, destino)
+		}
+		if len(prs) == 0 || prs[0].Base == "" {
+			break
+		}
+		if integrado == 0 {
+			integrado = prs[0].Numero
+		}
+		destino = prs[0].Base
+	}
+	if destino == base {
+		return -1, ""
+	}
+	if _, err := correr(root, "pr", "edit", strconv.Itoa(n), "--base", destino); err != nil {
+		return 1, fmt.Sprintf("El #%d apunta a %s, la rama del #%d ya integrado, y no se pudo mover a %s: %v", n, base, integrado, destino, err)
+	}
+	return CodigoTodaviaNo, fmt.Sprintf("Todavía no: el #%d apuntaba a %s, la rama del #%d ya integrado; ahora apunta a %s y espera su CI.", n, base, integrado, destino)
 }
 
 func exists(p string) bool {
