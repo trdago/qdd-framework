@@ -3,6 +3,7 @@ package cmd
 import (
 	"bufio"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -535,8 +536,9 @@ func runBlueprintPropose(cmd *cobra.Command, args []string) {
 func runBlueprintRelease(cmd *cobra.Command, args []string) {
 	pub, err := blueprints.Publicar(modulesRoot(), blueprintOrigen)
 	if err != nil {
-		fmt.Printf("[!] %v\n", err)
-		os.Exit(1)
+		dice, codigo := salidaDeRelease(err)
+		fmt.Println(dice)
+		os.Exit(codigo)
 	}
 	fmt.Printf("[+] Publicada la versión %s (cambio %s).\n", pub.Tag, pub.Cambio)
 	if pub.Via != "" {
@@ -546,6 +548,15 @@ func runBlueprintRelease(cmd *cobra.Command, args []string) {
 		fmt.Printf("    - %s: %s → %s\n", c.ID, c.Actual, c.Disponible)
 	}
 	fmt.Println("    Cada proyecto la recibe con: qdd blueprint sync")
+}
+
+// salidaDeRelease: sin cambios desde el último tag ya está publicado y sale con 0 (MEJ-112: un pedido de release
+// fallaba con 1 cuando no quedaba nada que etiquetar); otro error sale con 1.
+func salidaDeRelease(err error) (string, int) {
+	if errors.Is(err, blueprints.ErrSinCambios) {
+		return fmt.Sprintf("[=] Ya publicado: %v. No hay nada que etiquetar.", err), 0
+	}
+	return fmt.Sprintf("[!] %v", err), 1
 }
 
 // migrationNotice migra, una sola vez, los blueprints del esquema anterior

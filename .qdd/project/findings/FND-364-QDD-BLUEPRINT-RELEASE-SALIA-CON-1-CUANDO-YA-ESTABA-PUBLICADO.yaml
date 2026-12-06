@@ -1,0 +1,9 @@
+id: "FND-364"
+title: "qdd blueprint release salía con 1 cuando ya estaba todo publicado"
+description: "MEJ-112 (encuesta a las consolas, 2026-11-28): un pedido de «qdd blueprint release» falló con exit 1 cuando lo integrado ya estaba publicado. Verificado el 2026-12-06 leyendo el código: sin cambios desde el último tag, Publicar devolvía un error común («no hay cambios en los blueprints desde vX») y el comando salía con 1."
+impact: "Un pedido de publicación repetido, o uno que corría después de que otro ya publicara, quedaba como ✗ en el panel y volvía a la IA como una falla que no había."
+action_taken: "Publicar devuelve ErrSinCambios en ese caso; qdd blueprint release lo dice como «[=] Ya publicado: … No hay nada que etiquetar.» y sale con 0. Cualquier otro error sigue saliendo con 1."
+test_result: "release_ya_publicado_mej112_test.go (pkg/blueprints) y blueprint_release_mej112_test.go (cmd) fallaron antes (ErrSinCambios y salidaDeRelease no existían) y pasan después; las pruebas de Publicar siguen igual."
+status: resolved
+detectado_por: ia
+date: "2026-12-06"
