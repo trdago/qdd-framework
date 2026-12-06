@@ -33,7 +33,7 @@ objetivo_tecnologico:
         - Un PR trae algo nuevo solo si agrega una ficha, cambia el objetivo operativo o tecnológico (decisiones e invariantes incluidas) de una ficha que ya existía, o su título empieza con feat; lo decide git, no la IA.
         - 'Un PR sin nada nuevo no guarda preguntas: integra como hoy.'
         - 'Un banco se acepta solo con una tarjeta: un punto de negocio que, si el PR trae fichas nuevas o cambiadas, nombra una de ellas.'
-        - 'Una tarjeta trae para qué es (hasta 280 caracteres), la pregunta (hasta 200) y qué se espera de la persona (hasta 160), ninguna vacía.'
+        - Una tarjeta trae para qué es (hasta 280 caracteres), la pregunta (hasta 200) y qué se espera de la persona (hasta 160), ninguna vacía.
         - 'Una tarjeta se entiende sola en 3 meses: se rechaza si sus secciones, sus alternativas o sus explicaciones nombran el día («hoy», «ayer»…), la conversación («en el chat», «tu comentario»…) o un código (#N, FND-N, una ruta, un hash) fuera de lo citado entre «» o comillas invertidas.'
         - 'Cada pregunta, principal o de reserva, tiene texto, 4 alternativas distintas, una sola correcta, su porqué y una evidencia que existe en el PR: una invariante o decisión de una ficha (ficha#id) o una línea agregada o cambiada del diff (ruta:línea).'
         - La reserva de un punto no repite el texto de su principal, y ninguna alternativa de dos o más palabras aparece tal cual en el texto de su pregunta.
@@ -41,7 +41,7 @@ objetivo_tecnologico:
         - 'QDD baraja las alternativas antes de guardar: la posición de la correcta no la decide la IA.'
         - El registro vive en la carpeta central de QDD (QDD_HOME), fuera del repositorio, y qdd comprension estado nunca imprime las preguntas, las alternativas ni las correctas.
         - Un banco trae el relato con sus cinco partes (qué se construyó, cómo, lo que la IA decidió sola, lo que descartó y lo que no pudo verificar), ninguna vacía, y al menos un punto cita como evidencia una decisión de una ficha.
-        - 'La tarjeta se responde sin pasar antes por el relato, que se abre con «Explícame»; la reserva solo aparece si falló la principal, y si falla también la reserva la tarjeta queda sin entender y el PR no queda entendido.'
+        - La tarjeta se responde sin pasar antes por el relato, que se abre con «Explícame»; la reserva solo aparece si falló la principal, y si falla también la reserva la tarjeta queda sin entender y el PR no queda entendido.
         - 'Solo responde un clic del panel o del teléfono: cualquier otro origen, el modo goal incluido, se rechaza sin registrar nada.'
         - Lo que se muestra de una pregunta pendiente nunca trae cuál es la correcta; la correcta, el porqué y la evidencia aparecen solo después de responderla.
         - Volver a preparar un PR reemplaza sus preguntas y empieza de cero el relato leído y las respuestas.
@@ -55,4 +55,4 @@ pruebas:
 adrs:
     - rfcs/0028-preguntas-antes-de-integrar.md
 ultima_revision: "2026-12-06"
-revisado_en_commit: a96640b65285
+revisado_en_commit: 6bc59b2812fc
