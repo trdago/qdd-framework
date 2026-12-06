@@ -401,6 +401,12 @@ func (b *Bucle) lanzarPedido(ctx context.Context, s Solicitud, accion consola.Ac
 		b.yaAprobado(ctx, s, p)
 		return
 	}
+	// Un pedido bloqueado (la tarjeta sin responder, o uno que esperaba a otro descartado) se rechaza con su motivo:
+	// una app que no lo sabe mostrar no lo deja colgado ni lo cuenta como fallo.
+	if accion.Bloqueo != "" {
+		b.cerrar(ctx, s, EstadoRechazada, accion.Bloqueo)
+		return
+	}
 	var salida bytes.Buffer
 	codigo := accion.Lanzar(s.Ruta, b.Bin, prefijoSesion+s.Dispositivo, &salida)
 	if p, ok := pedidoDe(s.Ruta, s.Pedido); codigo != 0 && ok && !p.Ejecutable() && p.Sesion != prefijoSesion+s.Dispositivo {

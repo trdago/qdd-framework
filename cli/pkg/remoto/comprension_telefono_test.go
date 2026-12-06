@@ -1,6 +1,7 @@
 package remoto
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -58,7 +59,7 @@ func final(t *testing.T, tr *transporteFalso) AccionEstado {
 func TestComprension_ElTelefonoRecibeElRelatoYResponde(t *testing.T) {
 	root, clave, p := pedidoDeMergeConPreguntas(t)
 	_, tr, _ := bucleConFirma(t)
-	tr.eventos <- telefono("d1", "")
+	tr.eventos <- telefonoCon("d1", CapacidadComprension)
 	e := tr.esperar(t, time.Second, "estado")
 	if !strings.Contains(string(e.Payload), "Algo nuevo.") || !strings.Contains(string(e.Payload), `"comprension"`) {
 		t.Fatalf("el pedido llega al teléfono con su relato: %s", e.Payload)
@@ -84,7 +85,7 @@ func TestComprension_ElTelefonoRecibeElRelatoYResponde(t *testing.T) {
 func TestComprension_UnaEleccionRaraSeRechazaSinTocarNada(t *testing.T) {
 	root, clave, p := pedidoDeMergeConPreguntas(t)
 	_, tr, _ := bucleConFirma(t)
-	tr.eventos <- telefono("d1", "")
+	tr.eventos <- telefonoCon("d1", CapacidadComprension)
 	tr.esperar(t, time.Second, "estado")
 	mandarAccion(tr, firmada("sol-x", clave, prefijoComprender+"pedido:"+p.ID+":7", "d1", ahoraEn()))
 	if got := final(t, tr); got.Estado != EstadoRechazada {
@@ -110,5 +111,63 @@ func TestComprension_LaTarjetaViajaOcultadaAlTelefono(t *testing.T) {
 	}
 	if p.Espero != comprension.EsperoDeTi {
 		t.Fatalf("«Qué espero de ti» lo pone qdd y viaja igual: %q", p.Espero)
+	}
+}
+
+// contrato: comprension#a487a0d6
+// Acordado con qdd-movile (2026-12-06): la tarjeta viaja solo si algún teléfono declara comprension1 en su presence.
+// Una app vieja no sabe responderla: ve el merge bloqueado, con el motivo, y la tarjeta queda para el panel del PC.
+func TestComprension_SinLaCapacidadLaTarjetaNoViajaYElMergeVaBloqueado(t *testing.T) {
+	pedidoDeMergeConPreguntas(t)
+	_, tr, _ := bucleConFirma(t)
+	tr.eventos <- telefono("d1", "")
+	e := tr.esperar(t, time.Second, "estado")
+	if strings.Contains(string(e.Payload), `"comprension"`) || strings.Contains(string(e.Payload), "Algo nuevo.") {
+		t.Fatalf("sin comprension1 la tarjeta no viaja: %s", e.Payload)
+	}
+	if !strings.Contains(string(e.Payload), "responde su tarjeta") {
+		t.Fatalf("el merge viaja bloqueado, con el motivo legible: %s", e.Payload)
+	}
+	if !slices.Contains(CapacidadesPC, CapacidadComprension) {
+		t.Fatalf("el PC declara que sabe recibir comprender: %v", CapacidadesPC)
+	}
+}
+
+// Una app vieja que aprieta «Sí» en un merge con la tarjeta sin responder recibe un rechazo con el motivo, y el pedido
+// sigue esperando: no queda colgado ni cuenta como fallo.
+func TestComprension_UnTelefonoViejoQueApruebaElMergeRecibeUnRechazoLegible(t *testing.T) {
+	root, clave, p := pedidoDeMergeConPreguntas(t)
+	_, tr, _ := bucleConFirma(t)
+	tr.eventos <- telefono("d1", "")
+	tr.esperar(t, time.Second, "estado")
+	mandarAccion(tr, firmada("sol-si", clave, "pedido:"+p.ID, "d1", ahoraEn()))
+	got := final(t, tr)
+	if got.Estado != EstadoRechazada || !strings.Contains(got.Resultado, "responde su tarjeta") {
+		t.Fatalf("el «Sí» de una app vieja se rechaza con el motivo: %+v", got)
+	}
+	if q, ok := pedidoDe(root, p.ID); !ok || !q.Ejecutable() {
+		t.Fatalf("el pedido sigue esperando a la persona: %+v", q)
+	}
+}
+
+// Solo un merge pendiente o armado lleva la tarjeta: el relato y la explicación pesan, y uno hecho ya no se responde.
+func TestComprension_SoloUnMergePendienteLlevaLaTarjeta(t *testing.T) {
+	v := &comprension.Vista{Relato: comprension.Relato{Que: "Algo."}}
+	acciones := []consola.Accion{
+		{ID: "pedido:1", Tipo: consola.TipoPedido, Estado: consola.EstadoPendiente, Comprension: v},
+		{ID: "pedido:2", Tipo: consola.TipoPedido, Estado: consola.EstadoArmado, Comprension: v},
+		{ID: "pedido:3", Tipo: consola.TipoPedido, Estado: consola.EstadoHecho, Comprension: v},
+		{ID: "pedido:4", Tipo: consola.TipoPedido, Estado: consola.EstadoFallo, Comprension: v},
+	}
+	got := tarjetasParaTelefonos(acciones, true)
+	for i, quiere := range []bool{true, true, false, false} {
+		if (got[i].Comprension != nil) != quiere {
+			t.Fatalf("%s (%s) lleva la tarjeta: %v", got[i].ID, got[i].Estado, quiere)
+		}
+	}
+	for _, a := range tarjetasParaTelefonos(acciones, false) {
+		if a.Comprension != nil {
+			t.Fatalf("sin comprension1 ninguna lleva la tarjeta: %s", a.ID)
+		}
 	}
 }

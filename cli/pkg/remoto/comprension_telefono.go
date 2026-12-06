@@ -2,6 +2,7 @@ package remoto
 
 import (
 	"context"
+	"slices"
 	"strings"
 
 	"github.com/qdd-framework/qdd/pkg/comprension"
@@ -15,6 +16,55 @@ import (
 
 // prefijoComprender marca la acción con que el teléfono responde las preguntas de un merge.
 const prefijoComprender = "comprender:"
+
+// CapacidadComprension la declara en su presence un teléfono que sabe mostrar la tarjeta y responderla con
+// comprender: (acordado con qdd-movile, 2026-12-06). Sin ningún teléfono que la declare, la tarjeta no viaja: el merge
+// llega bloqueado, con su motivo, y se responde en el panel del PC.
+const CapacidadComprension = "comprension1"
+
+// algunoComprende: algún teléfono conectado declara comprension1. Una app vieja ignora el campo, así que basta uno.
+func (b *Bucle) algunoComprende() bool {
+	for _, t := range b.telefonos {
+		if slices.Contains(t.Capacidades, CapacidadComprension) {
+			return true
+		}
+	}
+	return false
+}
+
+// conTarjetas deja la tarjeta solo donde sirve, en el panel de cada proyecto y en lo que espera en los demás.
+func (b *Bucle) conTarjetas(e *Estado) {
+	comprende := b.algunoComprende()
+	for _, p := range e.Proyectos {
+		if p.Panel == nil {
+			continue
+		}
+		p.Panel.Acciones = tarjetasParaTelefonos(p.Panel.Acciones, comprende)
+		if p.Panel.Otros == nil {
+			continue
+		}
+		for i := range *p.Panel.Otros {
+			o := &(*p.Panel.Otros)[i]
+			o.Acciones = tarjetasParaTelefonos(o.Acciones, comprende)
+		}
+	}
+}
+
+// tarjetasParaTelefonos quita la tarjeta si ningún teléfono sabe responderla, y siempre de un merge que ya no espera
+// (hecho, fallido o retirado): el relato y la explicación pesan, y ese ya no se responde.
+func tarjetasParaTelefonos(acciones []consola.Accion, comprende bool) []consola.Accion {
+	out := slices.Clone(acciones)
+	for i, a := range out {
+		if a.Comprension == nil {
+			continue
+		}
+		if comprende && (a.Estado == consola.EstadoPendiente || a.Estado == consola.EstadoArmado) {
+			continue
+		}
+		out[i].Comprension = nil
+	}
+	return out
+}
 
 func (b *Bucle) comprender(ctx context.Context, s Solicitud, resto string) {
 	corte := strings.LastIndex(resto, ":")
