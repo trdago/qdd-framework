@@ -119,3 +119,46 @@ func TestRemove_CorreFueraDeUnProyecto(t *testing.T) {
 		t.Fatal("qdd remove no pasa por el gatekeeper de proyecto")
 	}
 }
+
+// RFC 0026, fase 3: --datos borra un dato solo con el sí de la persona en su terminal, en ese momento: todos juntos o
+// uno por uno. Sin terminal (una IA, un pedido) se niega.
+// contrato: quitar-qdd#f7c5901b
+func TestRemoveDatos_CadaUnoConSuSi(t *testing.T) {
+	e := maquinaDePrueba(t)
+	historial := filepath.Join(e.QDDHome, "puertas", "x.jsonl")
+	if err := os.MkdirAll(filepath.Dir(historial), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(historial, []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	baulQuitado := 0
+	h := quitar.HerramientasDeDatos{QuitarBaul: func() error { baulQuitado++; return nil }, Desemparejar: func() error { return nil }}
+	var salida bytes.Buffer
+	if err := quitarLosDatos(&salida, e, h, nil); err == nil || !strings.Contains(err.Error(), "tu terminal") {
+		t.Fatalf("sin terminal se niega: %v", err)
+	}
+	var preguntas []string
+	soloHistoriales := func(p string) bool {
+		preguntas = append(preguntas, p)
+		return strings.Contains(p, "Historiales")
+	}
+	if err := quitarLosDatos(&salida, e, h, soloHistoriales); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(preguntas[0], "todos") {
+		t.Fatalf("primero pregunta por todos juntos: %v", preguntas)
+	}
+	if _, err := os.Stat(historial); err == nil {
+		t.Fatal("el que dijo que sí se borra")
+	}
+	if _, err := os.Stat(filepath.Join(e.QDDHome, "baul", "indice.json")); err != nil || baulQuitado != 0 {
+		t.Fatal("el que no, queda")
+	}
+	if err := quitarLosDatos(&salida, e, h, func(string) bool { return true }); err != nil || baulQuitado != 1 {
+		t.Fatalf("todos juntos: %v (baúl %d)", err, baulQuitado)
+	}
+	if _, err := os.Stat(filepath.Join(e.QDDHome, "claude", "activo.json")); err != nil {
+		t.Fatal("--datos no toca lo instalado")
+	}
+}

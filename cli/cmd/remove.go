@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/qdd-framework/qdd/pkg/baul"
 	"github.com/qdd-framework/qdd/pkg/blueprints"
 	"github.com/qdd-framework/qdd/pkg/consola"
 	"github.com/qdd-framework/qdd/pkg/estado"
@@ -21,17 +22,21 @@ import (
 // Rule: Prohibido usar 'else'
 // qdd remove (RFC 0026, MEJ-031). --plan dice qué dejó QDD en la máquina fuera de los proyectos, pieza por pieza, y no
 // borra nada. Sin banderas quita lo instalado (fase 2) con el sí de la persona, en su terminal o en un pedido suyo
-// confirmado: una IA no puede. Los datos solo se listan; borrarlos con confirmación llega en la fase 3.
+// confirmado: una IA no puede. Los datos solo se listan. --datos (fase 3) borra cada dato con el sí de la persona en su
+// terminal, en ese momento: ni un pedido ni una IA.
 
 const grupoQuitarQDD = "Lo que QDD dejó en esta máquina"
 
-var removePlan bool
+var (
+	removePlan  bool
+	removeDatos bool
+)
 
 // comandoRemove es el que un pedido de la persona tiene que llevar para correr desde el panel.
 const comandoRemove = "qdd remove"
 
 var removeCmd = &cobra.Command{
-	Use: "remove [--plan]",
+	Use: "remove [--plan | --datos]",
 	// Es de la máquina, no de un proyecto: corre desde cualquier carpeta, sin el gatekeeper.
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error { return nil },
 	Short:             "Quita de la máquina lo que QDD instaló, con tu sí; tus datos solo los lista. --plan solo muestra qué dejó QDD",
@@ -42,6 +47,12 @@ var removeCmd = &cobra.Command{
 		}
 		if removePlan {
 			mostrarPlanDeQuitar(os.Stdout, quitar.Plan(e))
+			return
+		}
+		if removeDatos {
+			if err := quitarLosDatos(os.Stdout, e, herramientasDeDatos(cmd), preguntarSoloEnTerminal()); err != nil {
+				salirCon("%v", err)
+			}
 			return
 		}
 		if err := quitarLoInstalado(os.Stdout, e, herramientasDeQuitar(), confirmarRemove()); err != nil {
@@ -80,6 +91,73 @@ func herramientasDeQuitar() quitar.Herramientas {
 			return err
 		},
 	}
+}
+
+// preguntarSoloEnTerminal: --datos pregunta en la terminal de la persona; una IA o un pedido no tienen cómo (nil).
+func preguntarSoloEnTerminal() func(string) bool {
+	if os.Getenv("CLAUDECODE") != "" || os.Getenv(consola.VarPedido) != "" || !term.IsTerminal(int(os.Stdin.Fd())) {
+		return nil
+	}
+	return preguntarEnTerminal
+}
+
+// herramientasDeDatos: el baúl sale acceso por acceso (su valor deja el llavero o 1Password) y el teléfono, como qdd
+// remoto desactivar.
+func herramientasDeDatos(cmd *cobra.Command) quitar.HerramientasDeDatos {
+	return quitar.HerramientasDeDatos{
+		QuitarBaul: func() error {
+			indice, err := baul.Indice()
+			if err != nil {
+				return err
+			}
+			var errs []error
+			for _, x := range indice {
+				errs = append(errs, baul.Quitar(x.Nombre, time.Now()))
+			}
+			return errors.Join(errs...)
+		},
+		Desemparejar: func() error {
+			if remotoDesactivar(cmd.Context(), io.Discard, io.Discard) != 0 {
+				return errors.New("no se pudieron borrar las credenciales: prueba qdd remoto desactivar")
+			}
+			return nil
+		},
+	}
+}
+
+// quitarLosDatos lista los datos y borra los que la persona confirma: todos juntos o uno por uno.
+func quitarLosDatos(w io.Writer, e quitar.Entorno, h quitar.HerramientasDeDatos, preguntar func(string) bool) error {
+	if preguntar == nil {
+		return errors.New("qdd remove --datos se corre en tu terminal: cada dato se borra con tu sí en ese momento. Una IA o un pedido no pueden")
+	}
+	var datos []quitar.Pieza
+	for _, p := range quitar.Plan(e) {
+		if p.Dato {
+			datos = append(datos, p)
+		}
+	}
+	if len(datos) == 0 {
+		fmt.Fprintln(w, "[✓] No quedan datos tuyos de QDD en esta máquina.")
+		return nil
+	}
+	fmt.Fprintln(w, "Tus datos (no se recuperan):")
+	for _, p := range datos {
+		fmt.Fprintf(w, "  • %s · %s\n", p.Nombre, pesoLegible(p.Bytes))
+	}
+	todos := preguntar(fmt.Sprintf("¿Borrar todos juntos (%d)? No se recuperan. Si no, te pregunto uno por uno", len(datos)))
+	var errs []error
+	for _, p := range datos {
+		if !todos && !preguntar(fmt.Sprintf("¿Borrar «%s» (%s)? Se quita con: %s", p.Nombre, pesoLegible(p.Bytes), p.Quita)) {
+			continue
+		}
+		r := quitar.QuitarDato(p, h)
+		if r.Err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", p.Nombre, r.Err))
+			continue
+		}
+		fmt.Fprintf(w, "[✓] %s borrado.\n", p.Nombre)
+	}
+	return errors.Join(errs...)
 }
 
 // quitarLoInstalado muestra el plan, pide el sí y quita lo instalado. Los datos los lista y quedan.
@@ -221,5 +299,6 @@ func pesoLegible(b int64) string {
 
 func init() {
 	removeCmd.Flags().BoolVar(&removePlan, "plan", false, "muestra lo que QDD dejó en la máquina, sin borrar nada")
+	removeCmd.Flags().BoolVar(&removeDatos, "datos", false, "borra tus datos de QDD (colas, baúl, teléfono, historiales…), cada uno con tu sí en tu terminal")
 	rootCmd.AddCommand(removeCmd)
 }

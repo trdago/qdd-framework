@@ -101,3 +101,49 @@ func TestQuitar_UnaFallaNoDetieneLoDemas(t *testing.T) {
 		t.Fatal("lo demás se quita igual")
 	}
 }
+
+// RFC 0026, fase 3: qdd remove --datos borra un dato de la persona con su sí. El baúl sale con su propio borrado (que
+// quita también los valores del llavero o 1Password) y las credenciales del teléfono, desemparejando. Lo instalado no
+// pasa por aquí.
+// contrato: quitar-qdd#f7c5901b
+func TestQuitarDato_ElBaulYElTelefonoConSuComando(t *testing.T) {
+	e := maquina(t)
+	plan := Plan(e)
+	var baul, telefono int
+	h := HerramientasDeDatos{QuitarBaul: func() error { baul++; return nil }, Desemparejar: func() error { telefono++; return nil }}
+	for _, nombre := range []string{"Baúl", "Credenciales del teléfono", "Historiales"} {
+		p := pieza(t, plan, nombre)
+		if r := QuitarDato(p, h); r.Err != nil {
+			t.Fatalf("%s: %v", nombre, r.Err)
+		}
+		for _, ruta := range p.Rutas {
+			if _, err := os.Stat(ruta); err == nil {
+				t.Errorf("%s: %s sigue ahí", nombre, ruta)
+			}
+		}
+	}
+	if baul != 1 || telefono != 1 {
+		t.Fatalf("el baúl y el teléfono se quitan con su comando: baúl %d, teléfono %d", baul, telefono)
+	}
+	if _, err := os.Stat(filepath.Join(e.QDDHome, "proyectos.json")); err != nil {
+		t.Fatal("solo el dato elegido")
+	}
+	if r := QuitarDato(pieza(t, plan, "Caché"), h); r.Err == nil {
+		t.Fatal("lo instalado no se borra como dato")
+	}
+	if r := QuitarDato(pieza(t, Plan(e), "Proyectos de la máquina"), HerramientasDeDatos{}); r.Err != nil {
+		t.Fatalf("un dato sin comando propio se borra por sus rutas: %v", r.Err)
+	}
+	escribir(t, filepath.Join(e.QDDHome, "baul", "indice.json"), "[]")
+	if r := QuitarDato(pieza(t, Plan(e), "Baúl"), HerramientasDeDatos{}); r.Err == nil {
+		t.Fatal("sin el borrado del baúl, su carpeta no se borra: quedarían sus valores en el llavero")
+	}
+	h.QuitarBaul = func() error { return os.ErrPermission }
+	escribir(t, filepath.Join(e.QDDHome, "baul", "indice.json"), "[]")
+	if r := QuitarDato(pieza(t, Plan(e), "Baúl"), h); r.Err == nil {
+		t.Fatal("si el baúl no se pudo vaciar, no se borra su carpeta")
+	}
+	if _, err := os.Stat(filepath.Join(e.QDDHome, "baul", "indice.json")); err != nil {
+		t.Fatal("el índice queda para volver a intentarlo")
+	}
+}
