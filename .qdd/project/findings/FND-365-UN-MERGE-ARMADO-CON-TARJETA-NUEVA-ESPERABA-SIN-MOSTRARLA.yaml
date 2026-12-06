@@ -1,0 +1,9 @@
+id: "FND-365"
+title: "Un merge armado que recibía una tarjeta después esperaba sin mostrarla"
+description: "La persona confirmó el merge del PR #399 y quedó armado esperando su CI. Después la IA le preparó la tarjeta antes de integrar. mergear-pr respondía «todavía no» cada 30 s y el pedido seguía armado, pero el panel solo dibuja la tarjeta en un pedido pendiente o en espera: la persona no la veía y el merge habría esperado hasta el tope de 2 h sin decirle por qué. Visto el 2026-12-06 leyendo pedidos.go y register.js al confirmar el #399."
+impact: "Un merge confirmado quedaba trabado sin aviso, y la tarjeta que tenía que responder la persona no aparecía en «Para ti»."
+action_taken: "Cuando un pedido armado dice «todavía no» y lo que falta es responder la tarjeta de su PR, vuelve a pendiente con ese motivo: el panel muestra la tarjeta, y al responderla la persona lo confirma de nuevo. Un «todavía no» por otra cosa (el CI, otro pedido) sigue armado como siempre. El #399 se devolvió a mano con qdd consola desarmar."
+test_result: "armado_con_tarjeta_fnd365_test.go: con tarjeta sin responder falló antes (quedaba armado, sin bloqueo) y pasa después; sin tarjeta sigue armado. go test ./pkg/consola pasa."
+status: resolved
+detectado_por: ia
+date: "2026-12-06"
