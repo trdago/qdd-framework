@@ -6,6 +6,8 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+## [2.11.0-rc.3] - 2026-12-06
+
 ### Added
 - **«Explícame» en las preguntas antes de integrar (FND-352).** Junto a cada pregunta, el botón «? Explícame» abre una explicación en palabras simples (qué cambió, qué significan los términos y por qué importa) y vuelve a mostrar el relato, que antes desaparecía después de «Leído». Abrirlo no cuenta como respuesta. `qdd comprension preparar` exige ahora una `explicacion` en cada pregunta y rechaza la que nombra la correcta; las preguntas preparadas antes igual muestran el relato.
 - **La imagen de un paso del flujo llega al teléfono cuando la abres.** QDD Móvil la pide al abrir el paso y el PC la manda achicada (JPEG de 1280 px, hasta 200 KB), en partes; si no se puede, la app dice por qué; con un PC que todavía no sabe mandarla, lo dice de inmediato. Acordado con qdd-movile.
