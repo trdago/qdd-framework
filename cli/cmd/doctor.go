@@ -144,6 +144,9 @@ func runDeterministicChecks(projectPath string) *Checklist {
 	if g := buildPuertasChecks(projectPath); len(g.Items) > 0 {
 		list.Groups = append(list.Groups, g)
 	}
+	if g := buildQuitarChecks(); len(g.Items) > 0 {
+		list.Groups = append(list.Groups, g)
+	}
 	return list
 }
 
