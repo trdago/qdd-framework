@@ -1,0 +1,9 @@
+id: "FND-349"
+title: "Consolas reabiertas desde otra sesión no guardaban su conversación, y nada lo avisaba"
+description: "2026-12-01 22:01, tras apagarse el laptop: una sesión de Claude Code reabrió las 9 consolas de los proyectos desde su propio proceso. Cada terminal heredó CLAUDE_CODE_CHILD_SESSION=1 y Claude Code las tomó por subsesiones: «Transcript saving is off — inherited CLAUDE_CODE_CHILD_SESSION marker». La persona lo vio el 2026-12-04 y preguntó por qué."
+impact: "Lo que hicieron las consolas desde el 1/12 no se puede retomar con --resume si se cierran, y las auditorías de qdd que leen las conversaciones no lo ven. qdd doctor no lo detectaba."
+action_taken: "qdd doctor revisa las consolas de la máquina: un claude con la marca y sin otro claude entre sus padres la heredó por error. Las lista por carpeta y dice cómo arreglarlo (dejar el estado en el tablero, cerrarla y abrirla desde una terminal nueva); no las cierra. Fuera de Linux queda «sin medir»."
+test_result: "consolas_sin_transcripcion_fnd349_test.go, consolas_proc_linux_test.go y doctor_transcripcion_fnd349_test.go (no existían: nada lo detectaba). En esta máquina, doctor lista las 8 consolas que siguen abiertas."
+status: resolved
+detectado_por: persona
+date: "2026-12-04"
