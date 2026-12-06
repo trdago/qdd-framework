@@ -6,6 +6,8 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+## [2.11.0-rc.5] - 2026-12-06
+
 ### Fixed
 - **Una nota de avance de la IA ya no retira el pedido que espera en la cadena (FND-362, MEJ-108).** El resultado de un pedido, el aviso de la cola de mejoras y el recordatorio del modo goal, que el panel manda solo, ya no cuentan como un mensaje de la persona.
 
