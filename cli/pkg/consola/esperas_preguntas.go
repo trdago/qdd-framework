@@ -404,6 +404,9 @@ type EsperaDelPanel struct {
 	// Pide y Opciones: la sección de «Para ti» y sus botones («Para ti» por verbo, 2026-11-26).
 	Pide     string           `json:"pide,omitempty"`
 	Opciones []OpcionPregunta `json:"opciones,omitempty"`
+	// ParaQue y Espero: las secciones de la pregunta («Para qué» y «Qué espero de ti», 2026-12-06); vacías en una anterior.
+	ParaQue string `json:"para_que,omitempty"`
+	Espero  string `json:"espero,omitempty"`
 }
 
 // EsperasDelPanel son lo que el teléfono pregunta y todavía no se respondió, en el orden de la tabla. Una nota no
@@ -426,7 +429,8 @@ func EsperasDelPanel(root string, now time.Time) []EsperaDelPanel {
 				continue
 			}
 			q := p.Preguntas[0]
-			out = append(out, EsperaDelPanel{Pregunta: prefijoPregunta + p.ID, Atender: prefijoAtender + f.ID + ":" + strconv.Itoa(i), Donde: q.Encabezado, Texto: q.Texto, Pide: c.Pide, Opciones: q.Opciones})
+			out = append(out, EsperaDelPanel{Pregunta: prefijoPregunta + p.ID, Atender: prefijoAtender + f.ID + ":" + strconv.Itoa(i), Donde: q.Encabezado, Texto: q.Texto, Pide: c.Pide, Opciones: q.Opciones,
+				ParaQue: c.ParaQue, Espero: c.Espero})
 		}
 	}
 	return out

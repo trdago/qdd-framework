@@ -2392,6 +2392,7 @@ function conLugarEnLaLista(q, a) {
 // llega al chat como un ⏳ de la tabla, y ahí se responde. Debajo, los botones del teléfono (BOTONES_ESPERA), si qdd
 // trae el id de su pregunta.
 function preguntaDeParaTi(Box, Text, Button, $, q, i, ancho) {
+  if (q.para_que || q.espero) return preguntaConSecciones(Box, Text, Button, $, q, i)
   const corto = alAncho(q.texto, Math.max(8, ancho - 2))
   const donde = Text({ key: 'espera-donde-' + i, dimColor: true, size: 'caption', wrap: 'truncate-end', children: [q.donde] })
   const boton = Button({ key: 'espera-' + i, label: corto, plain: true, onPress: () => atender($, { id: q.atender, etiqueta: q.donde }, 'pedidos') })
@@ -2401,6 +2402,21 @@ function preguntaDeParaTi(Box, Text, Button, $, q, i, ancho) {
   const opciones = q.opciones?.length ? q.opciones.map((o) => [o.valor, o.etiqueta]) : BOTONES_ESPERA
   const botones = opciones.map(([valor, label]) => Button({ key: 'espera-' + valor + '-' + i, label, plain: true, dimColor: true, onPress: () => responderEspera($, q, valor) }))
   return Box({ key: 'espera-con-botones-' + i, flexDirection: 'column', children: [texto, Box({ key: 'espera-botones-' + i, flexDirection: 'row', flexWrap: 'wrap', columnGap: 2, children: botones })] })
+}
+
+// preguntaConSecciones (pedido de la persona, 2026-12-06: «auto explicativas con un formato definido … el objetivo,
+// cuál es la pregunta y qué esperas de mí»): el formato de la tarjeta antes de integrar. «Qué espero de ti», «Para qué» y
+// «La pregunta» entera, sin cortarla al ancho; tocar la pregunta se la pasa a la IA como siempre.
+function preguntaConSecciones(Box, Text, Button, $, q, i) {
+  const titulo = (clave, texto) => Text({ key: 'espera-' + clave + '-t-' + i, dimColor: true, size: 'caption', weight: 'semibold', children: [texto] })
+  const linea = (clave, texto) => Text({ key: 'espera-' + clave + '-' + i, wrap: 'wrap', children: [texto] })
+  const seccion = (clave, nombre, texto) => (texto ? [titulo(clave, nombre), linea(clave, texto)] : [])
+  const pregunta = Button({ key: 'espera-' + i, label: q.texto, plain: true, onPress: () => atender($, { id: q.atender, etiqueta: q.donde }, 'pedidos') })
+  const donde = Text({ key: 'espera-donde-' + i, dimColor: true, size: 'caption', wrap: 'truncate-end', children: [q.donde] })
+  const opciones = q.opciones?.length ? q.opciones.map((o) => [o.valor, o.etiqueta]) : BOTONES_ESPERA
+  const botones = opciones.map(([valor, label]) => Button({ key: 'espera-' + valor + '-' + i, label, plain: true, dimColor: true, onPress: () => responderEspera($, q, valor) }))
+  const fila = q.pregunta ? [Box({ key: 'espera-botones-' + i, flexDirection: 'row', flexWrap: 'wrap', columnGap: 2, children: botones })] : []
+  return Box({ key: 'espera-con-secciones-' + i, flexDirection: 'column', children: [donde, ...seccion('espero', 'Qué espero de ti', q.espero), ...seccion('para-que', 'Para qué', q.para_que), titulo('pregunta', 'La pregunta'), pregunta, ...fila] })
 }
 
 // Los botones de un ⏳ de un qdd que no los manda, los mismos del teléfono: el valor que entiende «qdd consola pregunta

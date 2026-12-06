@@ -6,6 +6,9 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Added
+- **Las preguntas de «Para ti» traen el formato de la tarjeta.** Una pregunta a la persona muestra «Qué espero de ti», «Para qué» y «La pregunta» entera, sin cortarla al ancho. La IA las escribe con `qdd estado set --para-que --espero` (`para_que` y `espero` en `qdd_estado`), y qdd rechaza la pregunta si le faltan o si nombra el día, el chat o un código.
+
 ### Fixed
 - **`qdd blueprint release` ya no falla cuando todo está publicado (FND-364, MEJ-112).** Sin cambios desde el último tag dice «Ya publicado» y sale con 0.
 

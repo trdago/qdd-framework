@@ -184,14 +184,14 @@ func ocultarDelPanel(root string, panel *consola.DatosConsola) {
 	}
 }
 
-// ocultarEsperas tapa el texto de cada ⏳ de la persona, en una copia.
+// ocultarEsperas tapa el texto de cada ⏳ de la persona y sus secciones («Para qué», «Qué espero de ti»), en una copia.
 func ocultarEsperas(o *Ocultador, lista []consola.EsperaDelPanel) []consola.EsperaDelPanel {
 	if len(lista) == 0 {
 		return lista
 	}
 	esperas := make([]consola.EsperaDelPanel, len(lista))
 	for i, e := range lista {
-		e.Texto = o.Ocultar(e.Texto)
+		e.Texto, e.ParaQue, e.Espero = o.Ocultar(e.Texto), o.Ocultar(e.ParaQue), o.Ocultar(e.Espero)
 		esperas[i] = e
 	}
 	return esperas
