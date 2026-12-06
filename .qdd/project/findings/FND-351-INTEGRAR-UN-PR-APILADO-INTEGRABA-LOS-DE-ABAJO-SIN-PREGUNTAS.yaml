@@ -1,0 +1,9 @@
+id: "FND-351"
+title: "Integrar un PR apilado integraba también los de abajo sin sus preguntas respondidas"
+description: "2026-12-05: el #371 se apilaba sobre el #370, que traía por un merge local el #369. Los dos tenían preguntas preparadas y sin responder. Al integrar el #371 en feat/panel-flujo, GitHub dio por integrados también el #369 y el #370, porque sus commits venían dentro. La puerta de comprensión miraba solo las preguntas del PR que se integraba."
+impact: "Dos PR quedaron integrados sin que la persona leyera su relato ni respondiera sus preguntas, y qdd comprension estado los sigue mostrando como «sin responder». La cadena #374 → #381 es apilada y podía repetirlo."
+action_taken: "qdd consola mergear-pr N revisa los otros PR con preguntas sin responder: si el último commit de uno abierto viene dentro de N, responde «todavía no» y dice cuál. Solo consulta los commits a gh cuando hay otro PR pendiente. Invariante nueva en la ficha comprension."
+test_result: "comprension_apilado_test.go: el caso del #71 que trae al #70 falló antes del arreglo (integraba) y pasa después; otro PR que no viene dentro o ya integrado no frena; sin pendientes no se gasta la llamada. go test ./pkg/consola pasa."
+status: resolved
+detectado_por: ia
+date: "2026-12-05"
