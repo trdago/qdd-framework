@@ -319,6 +319,7 @@ func normalizar(cola []Pedido, now, ciclo time.Time, huella func(tarea, etapa st
 		}
 		out = append(out, p)
 	}
+	out = bloquearPorRetirados(out)
 	// Una cola de qdd 2.6.0 no guardaba teclas: se reparten las libres, en orden.
 	for i := range out {
 		if out[i].Abierto() && out[i].Tecla == "" {

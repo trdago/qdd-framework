@@ -20,6 +20,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 - **CERT-031 tolera hasta complejidad 10** (antes 5). Cada cláusula de guarda suma 1, así que una función con cinco guardas, el estilo sin `else` que pide QDD, bloqueaba el gate del perfil enterprise. 10 es el límite clásico de McCabe.
 
 ### Fixed
+- **Una cadena de pedidos ya no se rompe sin avisar (FND-354).** Con la fila llena, un PR que es parte de una cadena ya no cede su lugar a un pedido nuevo. Lo que esperaba a un pedido retirado ahora dice qué se retiró, en vez de nombrar una tecla que ya tenía otro pedido, y se vuelve a enganchar cuando la IA lo pide de nuevo.
 - **Las preguntas antes de integrar ya no llegan cortadas** (FND-356). En el YAML que escribe la IA, « #» sin comillas abría un comentario y cortaba el texto («el motivo «Mergear»); `qdd comprension preparar` ahora lo rechaza y dice en qué línea va entre comillas.
 - **El panel vuelve a mostrar qué se construyó antes de las preguntas (FND-353).** Al preparar las preguntas de un PR, qdd guardaba el relato vacío, y el panel mostraba los títulos «Qué se construyó», «Cómo» y los demás sin texto. Ahora lo guarda entero, y el commit de merge también lo lleva.
 - **Un PR apilado ya no integra a escondidas los de abajo (FND-351).** Si el PR que se integra trae dentro otro PR abierto con preguntas sin responder, `qdd consola mergear-pr` espera y dice cuál; antes, GitHub daba por integrado también el de abajo.

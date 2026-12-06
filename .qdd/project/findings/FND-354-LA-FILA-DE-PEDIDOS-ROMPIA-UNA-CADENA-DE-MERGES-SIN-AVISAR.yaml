@@ -1,0 +1,9 @@
+id: "FND-354"
+title: "La fila de pedidos rompía una cadena de merges sin avisar: cedía un PR esperado y un retirado seguía bloqueando"
+description: "2026-12-05, rearmando la cadena #374 → #384 (10 PR, tope de 9 pedidos): (1) al pedir uno nuevo con la fila llena, cederUnPR quitó el pedido automático de PR más viejo (#381, después #375) aunque otro pedido lo esperaba, y qdd consola pedir dijo «Quedó en el panel» sin nombrar al que salió; (2) un pedido retirado sigue en la cola 24 h y los que lo esperaban siguen esperándolo, nombrado por su tecla vieja, que ya tenía otro pedido: el #377 quedó esperando a «[i]», que era el #380, un ciclo que nunca corría."
+impact: "La persona veía una cadena con huecos o trabada sin saber por qué; la IA tuvo que editar a mano las dependencias de la cola."
+action_taken: "cederUnPR no cede un PR automático que espera a otro o que otro espera: si no hay uno suelto, pedir dice que la fila está llena. Lo que esperaba a un pedido retirado queda bloqueado como con uno descartado, nombrado #N (su id, que no se repite) con su motivo y «se retiró porque su tarea siguió cambiando»; pedido de nuevo el mismo comando, se reengancha solo. Decisión nueva en la ficha estado."
+test_result: "pedidos_cadena_fnd354_test.go: con la fila llena cede el PR suelto y no los de la cadena, y sin uno suelto pedir falla sin romperla; el que esperaba a un retirado queda bloqueado sin nombrar la tecla reusada y se reengancha al pedirlo de nuevo. Las dos fallaron antes del arreglo; go test ./pkg/consola pasa."
+status: resolved
+detectado_por: ia
+date: "2026-12-05"

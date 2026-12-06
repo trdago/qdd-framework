@@ -81,9 +81,16 @@ func esperaA(p Pedido, cola []Pedido) []string {
 		}
 	}
 	for _, d := range p.Descartados {
-		faltan = append(faltan, d.Nombre+" (descartado)")
+		faltan = append(faltan, d.Nombre+" ("+salidaDe(d)+")")
 	}
 	return faltan
+}
+
+func salidaDe(d Descartado) string {
+	if d.Retirado {
+		return "retirado"
+	}
+	return "descartado"
 }
 
 func nombreDe(p Pedido) string {
@@ -241,6 +248,8 @@ type Descartado struct {
 	Motivo  string `json:"motivo"`
 	Comando string `json:"comando"`
 	Carpeta string `json:"carpeta"`
+	// Retirado: salió porque su tarea siguió cambiando (FND-354), no porque alguien lo descartó.
+	Retirado bool `json:"retirado,omitempty"`
 }
 
 // sinDependencia quita id de lo que esperan los demás.
@@ -265,6 +274,10 @@ func sinDependencia(cola []Pedido, id string) []Pedido {
 // nuevo o pida de nuevo lo descartado; uno ya confirmado (armado) deja de esperar.
 func bloquearDependientes(cola []Pedido, d Pedido) []Pedido {
 	marca := Descartado{Nombre: nombreDe(d), Motivo: d.Motivo, Comando: d.Comando, Carpeta: d.Carpeta}
+	if d.Estado == EstadoRetirado {
+		// Su tecla ya puede ser de otro pedido: se nombra por su id, que no se repite (FND-354).
+		marca.Nombre, marca.Retirado = "#"+d.ID, true
+	}
 	for i := range cola {
 		if !slices.Contains(cola[i].Despues, d.ID) || !cola[i].Abierto() {
 			continue
@@ -280,10 +293,29 @@ func bloquearDependientes(cola []Pedido, d Pedido) []Pedido {
 // bloqueoDe dice por qué un pedido no se confirma: lo que esperaba se descartó.
 func bloqueoDe(p Pedido) string {
 	var nombres []string
+	retirados := true
 	for _, d := range p.Descartados {
 		nombres = append(nombres, d.Nombre+" «"+d.Motivo+"»")
+		retirados = retirados && d.Retirado
 	}
-	return "esperaba a " + strings.Join(nombres, ", ") + ", que se descartó: la IA tiene que pedirlo de nuevo o descartarlo"
+	salio := "que se descartó"
+	if retirados {
+		salio = "que se retiró porque su tarea siguió cambiando"
+	}
+	return "esperaba a " + strings.Join(nombres, ", ") + ", " + salio + ": la IA tiene que pedirlo de nuevo o descartarlo"
+}
+
+// bloquearPorRetirados: lo que esperaba a un pedido retirado queda bloqueado como si se hubiera descartado (FND-354).
+// Antes lo seguía esperando, nombrado por una tecla que ya podía ser de otro pedido; pedido de nuevo, se reengancha.
+func bloquearPorRetirados(cola []Pedido) []Pedido {
+	esperado := esperados(cola)
+	for _, p := range slices.Clone(cola) {
+		if p.Estado != EstadoRetirado || !esperado[p.ID] {
+			continue
+		}
+		cola = bloquearDependientes(cola, p)
+	}
+	return cola
 }
 
 // sinBloqueo: la IA pidió de nuevo un pedido bloqueado, sabiendo que lo que esperaba se descartó; vuelve a poder correr.
