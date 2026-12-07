@@ -411,7 +411,7 @@ func TestAportar_DosAportesEnParaleloNoSeMezclan_FND113(t *testing.T) {
 		t.Fatalf("volver a pedir auth vuelve a su espacio: %+v (%v)", otraVez, err)
 	}
 	writeFile(t, filepath.Join(nuevo.Carpeta, ManifestName), strings.Replace(strings.Replace(authBlueprint, "id: auth", "id: whatsapp-web", 1), "version: 1.0.0", "version: 0.1.0", 1))
-	if b, err := CarpetaDeAporte(root, "whatsapp-web"); err != nil || b.ID != "whatsapp-web" {
+	if b, err := CarpetaDeAporte(root, "whatsapp-web", ""); err != nil || b.ID != "whatsapp-web" {
 		t.Fatalf("certify encuentra el aporte nuevo en su espacio: %+v %v", b, err)
 	}
 	if _, rama, err := espacioEnRama(repo, "whatsapp-web"); err != nil || rama != "aporte/whatsapp-web" {

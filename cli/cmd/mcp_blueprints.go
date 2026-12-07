@@ -95,7 +95,7 @@ func handleBlueprintSyncTool(ctx context.Context, request mcp.CallToolRequest) (
 func handleBlueprintContributeTool(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 	id := strings.TrimSpace(stringArg(request, "blueprint"))
 	if modo := strings.TrimSpace(stringArg(request, "certificar")); modo != "" {
-		return handleBlueprintCertify(id, modo)
+		return handleBlueprintCertify(id, modo, strings.TrimSpace(stringArg(request, "origen")))
 	}
 	if modulo := strings.TrimSpace(stringArg(request, "modulo")); modulo != "" {
 		d, err := blueprints.Destilar(projectRootForMCP(), modulo, id, strings.TrimSpace(stringArg(request, "origen")))
@@ -120,11 +120,11 @@ func handleBlueprintContributeTool(ctx context.Context, request mcp.CallToolRequ
 	return mcp.NewToolResultText(fmt.Sprintf("Aporte listo: rama %s de %s.\nCarpeta: %s\n%s%sNo cambies 'version:' (la fija QDD). Al terminar, muéstrale el cambio al humano y, con su OK, qdd_blueprint_propose (blueprint=%s).", ap.Rama, ap.Repo, ap.Carpeta, mapa, guia, id)), nil
 }
 
-func handleBlueprintCertify(id, modo string) (*mcp.CallToolResult, error) {
+func handleBlueprintCertify(id, modo, origen string) (*mcp.CallToolResult, error) {
 	if modo != "preparar" && modo != "verificar" {
 		return mcp.NewToolResultError("certificar: preparar o verificar"), nil
 	}
-	texto, _, err := certificar(projectRootForMCP(), id, modo == "verificar")
+	texto, _, err := certificar(projectRootForMCP(), id, origen, modo == "verificar")
 	if err != nil {
 		return mcp.NewToolResultError(err.Error()), nil
 	}
