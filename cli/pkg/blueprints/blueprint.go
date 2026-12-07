@@ -152,6 +152,20 @@ func ParseDir(dir string) (Blueprint, error) {
 	return b, nil
 }
 
+// ManifiestoIlegible dice si el blueprint.yaml de una carpeta existe y no se puede leer, con el archivo y la línea.
+// Sin blueprint.yaml (un aporte nuevo) no hay error: todavía no se escribió (MEJ-116).
+func ManifiestoIlegible(dir string) error {
+	ruta := filepath.Join(dir, ManifestName)
+	data, err := os.ReadFile(ruta)
+	if err != nil {
+		return nil
+	}
+	if _, err := Parse(data); err != nil {
+		return fmt.Errorf("%s no se puede leer: %w", ruta, err)
+	}
+	return nil
+}
+
 // Validate devuelve los problemas del blueprint; vacío significa válido.
 func (b Blueprint) Validate() []string {
 	var problems []string

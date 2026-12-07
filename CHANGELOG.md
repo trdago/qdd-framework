@@ -6,6 +6,9 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Fixed
+- **`qdd blueprint contribute` avisa de un `blueprint.yaml` que no se puede leer (FND-370, MEJ-116).** Antes decía «Aporte listo» y el error salía recién al certificar; ahora falla con el archivo y la línea.
+
 ## [2.11.0-rc.10] - 2026-12-06
 
 ### Fixed

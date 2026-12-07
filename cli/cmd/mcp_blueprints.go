@@ -108,6 +108,9 @@ func handleBlueprintContributeTool(ctx context.Context, request mcp.CallToolRequ
 	if err != nil {
 		return mcp.NewToolResultError(err.Error()), nil
 	}
+	if err := blueprints.ManifiestoIlegible(ap.Carpeta); err != nil {
+		return mcp.NewToolResultError(fmt.Sprintf("Aporte en la rama %s, pero %v. Corrígelo (un «:» dentro de un texto va entre comillas) y vuelve a llamar qdd_blueprint_contribute.", ap.Rama, err)), nil
+	}
 	guia := blueprints.ReglasDeReceta + "\n"
 	if b, err := blueprints.ParseDir(ap.Carpeta); err == nil {
 		c := blueprints.CalidadDe(b)
