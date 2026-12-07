@@ -317,7 +317,7 @@ detiene a la IA por sí misma; lo que frena es `qdd audit` en el CI y las [puert
 | Tool MCP | Qué hace | En la terminal |
 |---|---|---|
 | `qdd_project_context` | **Primera llamada de toda tarea.** Con las rutas que se van a tocar: propósito, método, autorización según el modo de la IA, cómo se prueba, las fichas de esos módulos (cada decisión en una línea) y los blueprints. `detalle=completo` trae las fichas enteras; sin rutas, el mapa de módulos. | `qdd modules context` |
-| `qdd_module_save` | Propone o actualiza una ficha. Se valida y **siempre queda en borrador**. | — |
+| `qdd_module_save` | Propone o actualiza una ficha. Se valida y **siempre queda en borrador**. Para sumar a una ficha existente se manda solo `agregar`, con líneas `id: <ficha>` y `decision|invariante|comando|ruta|fuente: <texto>`: QDD lo suma sin repetir y la IA no reescribe la ficha entera. | — |
 | `qdd_blueprint_add` | Importa blueprints (`ids`, `paquete`, `todos`, `origen`, `ref`, `reemplazar`). Sin repositorio registrado, la IA debe preguntar la URL. | `qdd blueprint add` |
 | `qdd_blueprint_list` | Una línea por blueprint. Con `blueprint`, su índice; con `seccion`, solo ese detalle (`preguntas`, `invariantes`, `decisiones`, `escenarios`, `vocabulario`, `alcance`, `pasos`, `parametros`, `calidad`, `todo`). | `qdd blueprint list`, `show` |
 | `qdd_blueprint_apply` | Genera la ficha del módulo. Si faltan respuestas, devuelve las preguntas sin escribir nada: son para la persona. | `qdd blueprint apply` |

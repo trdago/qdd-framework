@@ -48,16 +48,21 @@ func handleProjectContextTool(ctx context.Context, request mcp.CallToolRequest) 
 
 func registerModuleSaveTool(s *server.MCPServer) {
 	tool := mcp.NewTool("qdd_module_save",
-		mcp.WithDescription("Crea o actualiza una ficha (.qdd/project/modules/<id>.yaml); se valida y SIEMPRE queda en borrador: la aprueba un humano (qdd modules approve <id>). Básala en el código y las docs, cítalos en 'fuentes'; no inventes objetivos."),
-		mcp.WithString("ficha_yaml", mcp.Required(), mcp.Description("YAML: id, nombre, rutas[], objetivo_operativo{problema, usuarios, criterio_de_exito, caso_real}, objetivo_tecnologico{arquitectura, decisiones[], invariantes[]}, pruebas{comandos[]}, fuentes[] (plantilla: .qdd/core/templates/module.yaml).")),
+		mcp.WithDescription("Crea o actualiza una ficha; se valida y SIEMPRE queda en borrador: la aprueba un humano. Básala en código y docs, cítalos en 'fuentes'; no inventes objetivos. Si existe, súmale con agregar."),
+		mcp.WithString("agregar", mcp.Description("Líneas «id: X», «decision|invariante|comando|ruta|fuente: texto».")),
+		mcp.WithString("ficha_yaml", mcp.Description("Entera: id, nombre, rutas[], objetivo_operativo{problema, usuarios, criterio_de_exito, caso_real}, objetivo_tecnologico{arquitectura, decisiones[], invariantes[]}, pruebas{comandos[]}, fuentes[].")),
 	)
 	RegisterToolWithTelemetry(s, tool, handleModuleSaveTool)
 }
 
 func handleModuleSaveTool(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 	raw := stringArg(request, "ficha_yaml")
+	agregar := stringArg(request, "agregar")
+	if strings.TrimSpace(raw) == "" && strings.TrimSpace(agregar) != "" {
+		return agregarAFicha(agregar), nil
+	}
 	if strings.TrimSpace(raw) == "" {
-		return mcp.NewToolResultError("Falta 'ficha_yaml'. Usa la plantilla .qdd/core/templates/module.yaml."), nil
+		return mcp.NewToolResultError("Falta 'ficha_yaml' (ficha nueva: plantilla .qdd/core/templates/module.yaml) o, para sumar a una existente, 'agregar' con «id: X» y «decision: …»"), nil
 	}
 	m, err := modules.Parse([]byte(raw))
 	if err != nil {
@@ -67,7 +72,28 @@ func handleModuleSaveTool(ctx context.Context, request mcp.CallToolRequest) (*mc
 	if len(problems) > 0 {
 		return mcp.NewToolResultError("Ficha rechazada. Corrige y vuelve a enviarla:\n- " + strings.Join(problems, "\n- ")), nil
 	}
-	return mcp.NewToolResultText(fmt.Sprintf("Ficha guardada en %s como BORRADOR. Ya le llega a la persona en «▶ Para ti» del panel (y al teléfono) para que la revise y la apruebe (qdd modules approve %s): avísale en una línea; no la pidas con qdd_consola_pedir ni la dejes solo en el chat.", path, m.ID)), nil
+	return mcp.NewToolResultText(textoFichaGuardada(path, m.ID)), nil
+}
+
+// agregarAFicha suma a una ficha existente solo lo nuevo (RFC 0030): la IA no reescribe la ficha entera.
+func agregarAFicha(texto string) *mcp.CallToolResult {
+	id, a, problemas := modules.LeerAgregado(texto)
+	if len(problemas) > 0 {
+		return noSeAgrego(problemas)
+	}
+	m, problemas := modules.Agregar(projectRootForMCP(), id, a)
+	if len(problemas) > 0 {
+		return noSeAgrego(problemas)
+	}
+	return mcp.NewToolResultText(textoFichaGuardada(m.File, m.ID))
+}
+
+func noSeAgrego(problemas []string) *mcp.CallToolResult {
+	return mcp.NewToolResultError("No se agregó nada:\n- " + strings.Join(problemas, "\n- "))
+}
+
+func textoFichaGuardada(path, id string) string {
+	return fmt.Sprintf("Ficha guardada en %s como BORRADOR. Ya le llega a la persona en «▶ Para ti» del panel (y al teléfono) para que la revise y la apruebe (qdd modules approve %s): avísale en una línea; no la pidas con qdd_consola_pedir ni la dejes solo en el chat.", path, id)
 }
 
 // projectRootForMCP resuelve la raíz real del proyecto aunque el servidor MCP
