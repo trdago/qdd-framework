@@ -77,14 +77,14 @@ func TestLogrado_UnPedidoHechoQuedaAunqueSalgaDeLaCola(t *testing.T) {
 		t.Fatalf("el hecho ya salió de la cola: %+v", PedidosA(root, mas))
 	}
 	l := porID(Logrado(root, mas))
-	got, ok := l[prefijoLogroPedido+bien.ID]
+	got, ok := l[idLogroPedido(bien)]
 	if !ok || got.Tipo != LogroPedido || got.Titulo != "Publicar la rc.52" || got.Detalle != "echo listo" || got.Origen != OrigenPanel {
 		t.Fatalf("el pedido hecho queda en lo logrado: %+v", got)
 	}
 	if len([]rune(got.Salida)) > TopeSalidaLogro || !strings.HasSuffix(got.Salida, "fin") {
 		t.Fatalf("la salida va recortada, con su final: %d", len(got.Salida))
 	}
-	if _, ok := l[prefijoLogroPedido+mal.ID]; ok {
+	if _, ok := l[idLogroPedido(mal)]; ok {
 		t.Fatal("un pedido que falló no va")
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"sort"
+	"strconv"
 	"time"
 
 	"github.com/qdd-framework/qdd/pkg/estado"
@@ -98,11 +99,17 @@ func anotarPedidosLogrados(root string, cola []Pedido) {
 			continue
 		}
 		nuevos = append(nuevos, Logro{
-			Tipo: LogroPedido, ID: prefijoLogroPedido + p.ID, Titulo: p.Motivo, En: p.Fin.UTC().Format(time.RFC3339),
+			Tipo: LogroPedido, ID: idLogroPedido(p), Titulo: p.Motivo, En: p.Fin.UTC().Format(time.RFC3339),
 			Detalle: p.Comando, Salida: finalDe(p.Salida, TopeSalidaLogro-1), Origen: OrigenPanel,
 		})
 	}
 	anotarLogrados(root, nuevos)
+}
+
+// idLogroPedido distingue el pedido de otro con el mismo número: la cola vuelve a numerar desde 1 cada vez que se
+// vacía, y lo logrado descarta lo que ya tiene anotado (FND-367). El id es opaco para el teléfono (qdd-movile).
+func idLogroPedido(p Pedido) string {
+	return prefijoLogroPedido + p.ID + "-" + strconv.FormatInt(p.Creado.Unix(), 10)
 }
 
 // anotarTelefonoLogrado anota lo del teléfono que terminó bien: un comando como pedido de origen telefono, una
