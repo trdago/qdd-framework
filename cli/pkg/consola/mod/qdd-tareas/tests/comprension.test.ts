@@ -170,3 +170,30 @@ test('la tarjeta dice qué cambia (antes y ahora), para qué y la pregunta, sin 
   const alternativas = (await botones(ui)).filter((p) => /^comp-pedido:7-\d$/.test(String(p.key)))
   expect(alternativas.map((p) => p.label)).toEqual(['Llega con un aviso', 'qdd la reescribe', 'No llega a tu panel', 'Llega sin tecla'])
 })
+
+// La persona, 2026-12-07 (captura de la tarjeta de #437: «se ve muy desordenado»): las líneas largas volvían a la columna
+// 0 porque la sangría eran espacios dentro del texto; las secciones iban pegadas, sin aire; las alternativas se
+// repartían de a dos por línea con anchos distintos y «Explícame» quedaba entre la pregunta y sus respuestas. Ahora la
+// sangría es de una caja, cada sección lleva un espacio arriba, las alternativas van una por línea y «Explícame» después.
+test('la tarjeta se lee ordenada: sangría de caja, secciones con aire y una alternativa por línea', async ($, on) => {
+  const largo = 'Una prueba decía de qué corrida salió, pero para ver sus capturas había que buscar la carpeta del run a mano.'
+  const conSecciones = pedido({
+    pr: 365, paso: 'pregunta', relato: RELATO, punto: 1, total: 1, constancia: 'sin responder',
+    pregunta: { tipo: 'negocio', espero: 'Que confirmes que entiendes.', antes: largo, ahora: 'Un botón 📷.', para_que: 'Mirar sin salir.', texto: '¿Qué pasa?', alternativas: ['Una', 'Dos', 'Tres', 'Cuatro'], explicacion: 'Piensa.' },
+  })
+  const { ui } = await montado($, on, [conSecciones])
+
+  const cuerpo = await ui.find({ key: 'comp-cuerpo-pedido:7' })
+  expect(cuerpo?.props.paddingLeft).toBe(3)
+  const textosDe = (n): { text: string }[] => (n?.type === 'Text' ? [{ text: (n.children || []).filter((h) => typeof h === 'string').join('') }] : (n?.children || []).filter((h) => typeof h === 'object').flatMap(textosDe))
+  const textos = textosDe(cuerpo)
+  expect(textos.some((t) => t.text.includes('buscar la carpeta del run a mano'))).toBe(true)
+  for (const t of textos) expect(t.text).not.toMatch(/^\s/)
+
+  for (const s of ['cambia', 'para-que', 'texto']) expect((await ui.find({ key: 'comp-seccion-' + s }))?.props.marginTop).toBe(1)
+
+  const fila = await ui.find({ key: 'comp-fila-pedido:7' })
+  expect(fila?.props.flexDirection).toBe('column')
+  const orden = (await botones(ui)).map((p) => String(p.key)).filter((k) => k.startsWith('comp-'))
+  expect(orden).toEqual(['comp-pedido:7-0', 'comp-pedido:7-1', 'comp-pedido:7-2', 'comp-pedido:7-3', 'comp-explicame-pedido:7'])
+})
