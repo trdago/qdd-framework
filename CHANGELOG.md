@@ -9,6 +9,9 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ### Added
 - **Cuánto tardó cada paso de una prueba (MEJ-041).** `qdd flujo item marcar` recibe `--inicio` y `--fin` de la corrida; el panel muestra ⏱ en cada prueba y en la fila de su nodo, y marca con 🐢 el nodo más lento. La duración queda en el historial del flujo para comparar corridas, y el skill de qdd-human pasa las horas del run.
 
+### Fixed
+- **Un merge que choca con su base lo dice (FND-377).** `qdd consola mergear-pr` ya no intenta un PR con conflictos: dice contra qué base choca. Espera («todavía no») mientras GitHub lo calcula, y si gh falla muestra lo que dijo en vez de «exit status 1».
+
 ## [2.11.0-rc.16] - 2026-12-07
 
 ### Added
