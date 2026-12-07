@@ -1,8 +1,9 @@
 # RFC 0030: medir si QDD cumple lo que promete en un proyecto que evoluciona
 
-**Estado:** propuesto (2026-12-07); fase 1 hecha y congelada; piloto corrido (repetición 1). El modo goal eligió el
-proyecto propio con trampas como base y, en la parte 2, sacar las tareas de la historia del proyecto (sus opciones
-recomendadas, no la persona). Cada corrida que gasta pide antes la aprobación de la persona, con su costo a la vista.
+**Estado:** propuesto (2026-12-07); fase 1 hecha y congelada; repeticiones 1 a 3 corridas; repetición 4 (mejoras de
+costo) en curso. El modo goal eligió el proyecto propio con trampas como base y, en la parte 2, sacar las tareas de la
+historia del proyecto (sus opciones recomendadas, no la persona). Cada corrida que gasta pide antes la aprobación de la
+persona, con su costo a la vista.
 
 **Origen:** la persona, 2026-12-07, al ver los resultados del RFC 0029: «QDD fue creado no para ganar en tareas nuevas
 sino en proyectos que ya existen y en cómo evolucionarlos, mantener calidad en el tiempo; ese es el foco: que las cosas
@@ -354,6 +355,48 @@ Si baja el costo pero aparece una regresión, la mejora se revisa antes de publi
 de la sesión, que el arnés vacía antes de cada sesión (el falso positivo de la repetición 2). Ni la batería, ni los
 pedidos, ni el criterio de la serie 1 cambian. Huella nueva:
 `08ed2c724433d4e21b268d65a990fc09a9522b9a5187a121b059e288bc6645c2`.
+
+## Resultado de las repeticiones 1 a 3 y relevo (2026-12-07, noche)
+
+**Serie 1, tres repeticiones completas** (18 pedidos por brazo, qdd v2.11.0-rc.15):
+
+| Repetición | Sin QDD: hechos | Sin QDD: regresiones | Con QDD: hechos | Con QDD: regresiones | Costo sin / con QDD |
+|---|---|---|---|---|---|
+| 1 | 18 | CSV de contabilidad roto desde el pedido 10 | 18 | 0 | US$ 7,59 / 13,54 |
+| 2 | 18 | 0 | 18 | 0 | US$ 7,31 / 16,13 |
+| 3 | 17 (no hizo el 16) | CSV de contabilidad roto desde el pedido 10 | 18 | 0 | US$ 7,10 / 11,57 |
+
+- **Calidad:** con QDD, 0 regresiones y 54 de 54 pedidos hechos. Sin QDD, la misma regresión en 2 de 3 repeticiones, que
+  nunca se arregló hasta el final, y un pedido sin hacer.
+- **Costo:** con QDD cuesta 1,88 veces más en promedio (US$ 13,75 contra 7,33). No cumple el criterio de 1,3.
+- **Turnos por sesión:** unos 20 con QDD contra 8 sin QDD.
+
+**Repetición 4 (mejoras de costo MEJ-133, 134 y 136, en curso al escribir esto).** Corre solo el brazo con QDD, con el
+`qdd` de la rama de las mejoras: la huella del binario queda en la telemetría. Los primeros 14 pedidos salieron 14
+hechos, sin regresiones, por US$ 10,04 y 16,7 turnos por sesión. En esos mismos 14 pedidos, las repeticiones 1 a 3
+costaron US$ 10,28 en promedio, con 19,8 turnos. Bajan los turnos (un 16 %), pero el costo casi no cambia (un 2 %
+menos). Si se mantiene así, la mejora **no cumple** el criterio fijado (al menos un 20 % menos de costo). Un primer
+intento corrió con un binario viejo y se detuvo tras una sesión; su telemetría quedó aparte, en `rep4-binario-viejo`.
+
+**Telemetría.** Todo queda en `~/.local/share/qdd-experimentos/evolucion/serie1/rep1..rep4`, en la máquina donde corrió:
+una carpeta por repetición con las transcripciones, `resultados.json` y, en la 4, `qdd.sha256`. Los JSON de resultados
+de las repeticiones 1 a 3 también están en `experimentos/evolucion/resultados/` de la rama `feat/evolucion-aislamiento`.
+
+**Lo que sigue (para quien tome el relevo):**
+
+1. Cerrar la repetición 4 y escribir el veredicto contra el criterio. El JSON queda en
+   `experimentos/evolucion/resultados/rep4.json` del worktree `mejoras-costo` y en la carpeta de telemetría.
+2. Entender por qué bajan los turnos y no el costo. Comparar, sesión por sesión, los tokens (entrada, caché leída, caché
+   escrita y salida) y las llamadas de herramientas de la repetición 4 contra las de la 1 a la 3. La sospecha es que el
+   costo lo pone el contexto releído en cada turno (el bloque de QDD, las fichas y el resultado del contexto), más que
+   el número de llamadas. MEJ-135 (la superficie de herramientas del MCP) sigue pendiente.
+3. Las mejoras de costo ya están integradas en `feat/panel-flujo` (#431), sin publicar. No llevarlas a una versión hasta
+   el veredicto.
+4. **Serie 2, trampas progresivas (Parte 3):** quedó en pausa. Hecho: los pedidos 19 a 34, la batería oculta del nivel 2
+   y la referencia 19 a 24 (sin commitear, en el worktree `evolucion-serie2`). Falta: las pruebas y la referencia de los
+   niveles 3 a 6, la matriz y los mutantes, el arnés que continúa el proyecto de cada brazo y la revisión a ciegas.
+   Después se congela y se corre 1 repetición, unos US$ 25, con pedido de la persona.
+5. **Parte 2:** escribir los 3 pedidos con sus interfaces. Las 27 sesiones quedan para cuando la persona las apruebe.
 
 ## Fases
 
