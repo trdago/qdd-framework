@@ -6,6 +6,9 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Added
+- **Ver las capturas de cada prueba desde su nodo (MEJ-040).** Una prueba marcada con la carpeta de su run lleva un botón 📷 en el panel que abre sus capturas (`screenshots/` del run de qdd-human). `qdd flujo item evidencia <flujo> <nodo> <item>` dice dónde están y las lista; `--abrir` las abre. Solo se abre lo que está dentro del proyecto.
+
 ## [2.11.0-rc.16] - 2026-12-07
 
 ### Added

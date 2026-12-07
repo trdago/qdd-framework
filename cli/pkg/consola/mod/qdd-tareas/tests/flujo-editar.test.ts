@@ -465,3 +465,18 @@ test('un comentario que qdd no guarda no se pierde', async ($, on) => {
   expect(comandos(r, 'comentar').length).toBe(2)
   expect(await ui.find({ key: 'fl-texto' })).toBeUndefined()
 })
+
+// MEJ-040: 📷 abre la evidencia de la última corrida de una prueba (la carpeta del run con sus capturas). Una marca
+// «a mano», sin evidencia o que no es una prueba no lleva el botón.
+// contrato: flujo#95835624
+test('una prueba con la carpeta de su corrida tiene un botón que la abre', async ($, on) => {
+  const r = conItems(nuevo())
+  r.dibujo.nodos[0].items[1].evidencia = 'a mano'
+  const ui = await abrir($, on, r)
+  await elegir(ui)
+  await ui.press({ key: 'fl-item-evidencia-i1' })
+  await esperar()
+  expect(comandos(r, 'item')[0]).toEqual(['qdd', 'flujo', 'item', 'evidencia', '--abrir', '--', 'pago', 'llega', 'i1'])
+  expect(r.enviados.length).toBe(0)
+  for (const sin of ['i2', 'i3', 'i4']) expect(await ui.find({ key: 'fl-item-evidencia-' + sin })).toBeUndefined()
+})

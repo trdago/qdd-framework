@@ -1031,6 +1031,7 @@ function itemsDeNodo($, Box, Text, Button, id, n) {
     const botones = [
       ...(prueba ? [] : [Button({ key: 'fl-item-ver-' + it.id, label: compartida ? 'la ve el cliente' : 'interna', plain: true, dimColor: !compartida, onPress: compartir })]),
       ...(prueba ? [Button({ key: 'fl-item-pasa-' + it.id, label: '✓', plain: true, onPress: () => marcar('pasa') }), Button({ key: 'fl-item-falla-' + it.id, label: '✗', plain: true, onPress: () => marcar('falla') }), Button({ key: 'fl-item-probar-' + it.id, label: '↻', plain: true, onPress: probar })] : []),
+      ...(prueba && evidenciaEsRuta(it.evidencia) ? [Button({ key: 'fl-item-evidencia-' + it.id, label: '📷', plain: true, onPress: () => correrFlujo($, id, ['item', 'evidencia', '--abrir', '--', id, n.id, it.id]) })] : []),
       Button({ key: 'fl-item-quitar-' + it.id, label: '−', plain: true, dimColor: true, onPress: () => correrFlujo($, id, ['item', 'quitar', '--de', 'persona', '--', id, n.id, it.id]) }),
     ]
     const evidencia = it.evidencia ? [Text({ key: 'fl-item-ev-' + it.id, dimColor: true, size: 'caption', wrap: 'truncate-end', children: ['  ' + corridaDe(it)] })] : []
@@ -1040,6 +1041,12 @@ function itemsDeNodo($, Box, Text, Button, id, n) {
       children: [Box({ key: 'fl-item-fila-' + it.id, flexDirection: 'row', columnGap: 1, children: [Text({ key: 'fl-item-t-' + it.id, color, wrap: 'wrap', children: [texto] }), ...botones] }), ...evidencia],
     })
   })
+}
+
+// MEJ-040: la evidencia que cita una carpeta o un archivo del proyecto (la del run de qdd-human) se abre con 📷; «a mano»
+// o un commit no. qdd flujo item evidencia --abrir revisa que exista y no salga del proyecto.
+function evidenciaEsRuta(ev) {
+  return typeof ev === 'string' && ev.includes('/') && !/\s/.test(ev) && !ev.startsWith('/') && !ev.split('/').includes('..')
 }
 
 // corridaDe: la evidencia de la marca; en una prueba pendiente que ya corrió, es su última corrida y cuándo (MEJ-039).
