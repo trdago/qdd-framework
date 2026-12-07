@@ -209,6 +209,30 @@ Para cada una, el proyecto queda **como estaba en el commit anterior**, con las 
 trae la solución. El sorteo ordena los candidatos con una semilla escrita en este RFC y los revisa en ese orden; cada
 descarte queda anotado con su criterio, hasta tener 3.
 
+**La interfaz va en el pedido (agregado el 2026-12-07, antes de correr nada).** Las pruebas del commit real llaman por
+su nombre a tipos y funciones que el código anterior no tiene (en el primer candidato, `ChangeKind`; en otro, cinco
+nombres de dominio). Sin ellos, ningún brazo podría pasarlas, por bien que resuelva. Por eso cada pedido termina con la
+interfaz mínima que usan las pruebas ocultas: paquete, nombre y firma de lo nuevo, sacados del error de compilación de
+esas pruebas sobre el commit anterior. Se da lo que un líder técnico fijaría de antemano, nunca qué hace ni cómo, y es
+la misma para los tres brazos. Tampoco pasan el criterio de entenderse sin el diff los commits que juntan varias
+funcionalidades, ni los que se prueban solo con dobles de las interfaces internas.
+
+**Resultado del sorteo (2026-12-07).** `experimentos/evolucion/parte2/sortear.py` revisó en el orden de la semilla. Una
+primera pasada rechazó todo por un error del script: forzaba una versión de Go anterior a la del proyecto y anotaba el
+fallo como «no corrió». Corregido, con su prueba de regresión, 8 candidatos cumplen los criterios mecánicos. Por el de
+entenderse sin el diff se descartan 5: cuatro juntan varias funcionalidades y uno solo se prueba con dobles de
+interfaces internas. Las 3 tareas, descritas sin nombres reales:
+
+1. **Vigilancia:** una sonda semanal da alerta crítica aunque no hay ninguna contradicción real; las diferencias son el
+   mismo resultado con otro motivo o procesos aún en curso. 4 pruebas ocultas.
+2. **Seguimiento:** un proceso cuyo resultado no se puede determinar se consulta indefinidamente; se pide un límite
+   de intentos, cerrarlo como «sin información» y avisar al administrador si hay un cliente esperando. 14 pruebas
+   ocultas.
+3. **Validador:** los documentos que la oferta no exige, o idénticos a los publicados en las bases, aparecen como
+   incumplimientos del oferente. 14 pruebas ocultas.
+
+El registro de cada descarte, con los nombres reales, queda fuera del repositorio.
+
 **Brazos.** Mismo modelo y esfuerzo; cambia solo lo que el agente tiene a mano:
 
 - **A, sin QDD:** el proyecto sin `.qdd/` ni el bloque de QDD en `AGENTS.md` y `CLAUDE.md`.
