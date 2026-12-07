@@ -9,6 +9,9 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ### Added
 - **Cuánto tardó cada paso de una prueba (MEJ-041).** `qdd flujo item marcar` recibe `--inicio` y `--fin` de la corrida; el panel muestra ⏱ en cada prueba y en la fila de su nodo, y marca con 🐢 el nodo más lento. La duración queda en el historial del flujo para comparar corridas, y el skill de qdd-human pasa las horas del run.
 
+### Fixed
+- **La tarjeta de comprensión se lee ordenada (FND-376).** Un texto largo sigue alineado al envolverse, cada sección tiene aire arriba, las alternativas van una por línea y «Explícame» queda después de ellas.
+
 ## [2.11.0-rc.16] - 2026-12-07
 
 ### Added
