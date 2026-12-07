@@ -6,6 +6,8 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+## [2.11.0-rc.13] - 2026-12-07
+
 ### Fixed
 - **CERT-021 ya no marca métodos de dominio llamados `Query`, `QueryRow` o `Exec` (FND-372, MEJ-118).** Solo revisa los paquetes que importan una biblioteca de base de datos, y no marca una llamada que ya recibe el contexto como primer argumento, como en pgx.
 
