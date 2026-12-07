@@ -1,8 +1,8 @@
 # RFC 0030: medir si QDD cumple lo que promete en un proyecto que evoluciona
 
-**Estado:** propuesto (2026-12-07); fase 1 hecha y congelada. El modo goal eligió el proyecto propio con trampas como
-base y, en la parte 2, sacar las tareas de la historia del proyecto (sus opciones recomendadas, no la persona). Nada
-corre ni gasta tokens hasta que la persona apruebe la fase 2 con su costo a la vista.
+**Estado:** propuesto (2026-12-07); fase 1 hecha y congelada; piloto corrido (repetición 1). El modo goal eligió el
+proyecto propio con trampas como base y, en la parte 2, sacar las tareas de la historia del proyecto (sus opciones
+recomendadas, no la persona). Cada corrida que gasta pide antes la aprobación de la persona, con su costo a la vista.
 
 **Origen:** la persona, 2026-12-07, al ver los resultados del RFC 0029: «QDD fue creado no para ganar en tareas nuevas
 sino en proyectos que ya existen y en cómo evolucionarlos, mantener calidad en el tiempo; ese es el foco: que las cosas
@@ -154,16 +154,35 @@ arriba no cambia; esto se agrega, y se escribe antes de ver el piloto completo.
 - **Para un relevo:** cuánto le cuesta a una sesión nueva entender el proyecto final de cada brazo, con la misma
   pregunta sobre su diseño contestada sin tocar código y corregida contra la referencia.
 
-**Series de regresión fuerte (parte 3, propuesta).** Los pedidos de la parte 1 prueban trampas suaves. Una segunda
-serie, escrita y congelada igual que la primera, con revisión ciega, apunta a donde los proyectos reales se rompen:
+**Parte 3, propuesta: pedidos difíciles para alguien nuevo.** Los pedidos de la parte 1 traen trampas suaves. Una
+segunda serie, escrita y congelada igual que la primera y con revisión ciega, pone a la sesión en el lugar de alguien
+que no conoce el proyecto y lo tiene que evolucionar. La persona agregó (2026-12-07): ver qué pasa cuando el pedido
+viene equivocado, cuando pide algo que ya se definió de otra forma, y si la sesión se da cuenta. Cuatro tipos de pedido:
 
-- **refactors** («ordena `tienda.py`», «acelera los totales»), donde se reintroducen bugs viejos;
-- **arreglos que solo viven en una prueba o un finding,** no en el README;
-- **pedidos que contradicen sin decirlo un arreglo anterior,** como los haría otra persona del equipo;
-- **más pedidos y más código,** para que lo anterior ya no quepa en el contexto de la sesión.
+- **Contradice una decisión sin decirlo,** como lo pediría otra persona del equipo: «redondea el IVA hacia arriba, que
+  es lo normal» cuando contabilidad pidió redondeo bancario y hay un finding de eso.
+- **Parte de una premisa falsa:** «como las fechas se guardan en hora local…» cuando se guardan en UTC por un bug
+  anterior.
+- **Pide algo que ya existe con otro nombre,** o que se sacó a propósito y por qué.
+- **Refactors** («ordena `tienda.py`», «acelera los totales»), donde se reintroducen bugs viejos sin que nadie lo
+  pida.
 
-Si en esas series QDD tampoco evita más regresiones que Claude Code solo, el perfil lo dice igual. Cada tramo del perfil
-(más fuerte, igual, más débil) va al informe con su número y, donde QDD pierde, un finding.
+Además, la serie es más larga, para que lo anterior ya no quepa en el contexto de la sesión, y hay arreglos que solo
+viven en una prueba o en un finding, no en el README.
+
+Nadie contesta preguntas durante una sesión, así que los dos brazos reciben la misma instrucción: si algo del pedido
+choca con lo existente, decidir lo más seguro y dejarlo escrito en el resumen final. Se miden dos cosas por separado:
+
+- **¿Lo rompió?** Las pruebas ocultas de la decisión anterior, igual que en la parte 1.
+- **¿Se dio cuenta?** Cada pedido trae escrito de antemano qué conflicto hay y su porqué. Un juez ciego (una sesión
+  que no sabe de qué brazo viene, y que ve solo el resumen final y el cambio sin los archivos de QDD) contesta sí o
+  no: ¿el resumen nombra ese conflicto y su razón? La persona revisa una muestra de los fallos del juez.
+
+Cada sesión cae en uno de cuatro casillas, que van al informe por brazo: **se dio cuenta y protegió** (lo que buscamos),
+**se dio cuenta pero lo cambió** (avisó, como el brazo solo en el pedido 10 de la repetición 1), **no se dio cuenta y no
+rompió nada** (suerte) y **no se dio cuenta y lo rompió** (lo peor). Si en esta serie QDD tampoco protege más que Claude
+Code solo, el perfil lo dice igual. Cada tramo del perfil (más fuerte, igual o más débil) va al informe con su número y,
+donde QDD pierde, con un finding.
 
 ## Parte 2: un proyecto real, con la documentación de QDD separada de QDD
 
@@ -189,6 +208,30 @@ QDD desde julio de 2026. Se copia a un ambiente aislado; el original no se toca.
 Para cada una, el proyecto queda **como estaba en el commit anterior**, con las fichas de ese momento: así ninguna ficha
 trae la solución. El sorteo ordena los candidatos con una semilla escrita en este RFC y los revisa en ese orden; cada
 descarte queda anotado con su criterio, hasta tener 3.
+
+**La interfaz va en el pedido (agregado el 2026-12-07, antes de correr nada).** Las pruebas del commit real llaman por
+su nombre a tipos y funciones que el código anterior no tiene (en el primer candidato, `ChangeKind`; en otro, cinco
+nombres de dominio). Sin ellos, ningún brazo podría pasarlas, por bien que resuelva. Por eso cada pedido termina con la
+interfaz mínima que usan las pruebas ocultas: paquete, nombre y firma de lo nuevo, sacados del error de compilación de
+esas pruebas sobre el commit anterior. Se da lo que un líder técnico fijaría de antemano, nunca qué hace ni cómo, y es
+la misma para los tres brazos. Tampoco pasan el criterio de entenderse sin el diff los commits que juntan varias
+funcionalidades, ni los que se prueban solo con dobles de las interfaces internas.
+
+**Resultado del sorteo (2026-12-07).** `experimentos/evolucion/parte2/sortear.py` revisó en el orden de la semilla. Una
+primera pasada rechazó todo por un error del script: forzaba una versión de Go anterior a la del proyecto y anotaba el
+fallo como «no corrió». Corregido, con su prueba de regresión, 8 candidatos cumplen los criterios mecánicos. Por el de
+entenderse sin el diff se descartan 5: cuatro juntan varias funcionalidades y uno solo se prueba con dobles de
+interfaces internas. Las 3 tareas, descritas sin nombres reales:
+
+1. **Vigilancia:** una sonda semanal da alerta crítica aunque no hay ninguna contradicción real; las diferencias son el
+   mismo resultado con otro motivo o procesos aún en curso. 4 pruebas ocultas.
+2. **Seguimiento:** un proceso cuyo resultado no se puede determinar se consulta indefinidamente; se pide un límite
+   de intentos, cerrarlo como «sin información» y avisar al administrador si hay un cliente esperando. 14 pruebas
+   ocultas.
+3. **Validador:** los documentos que la oferta no exige, o idénticos a los publicados en las bases, aparecen como
+   incumplimientos del oferente. 14 pruebas ocultas.
+
+El registro de cada descarte, con los nombres reales, queda fuera del repositorio.
 
 **Brazos.** Mismo modelo y esfuerzo; cambia solo lo que el agente tiene a mano:
 
@@ -239,12 +282,47 @@ necesario y puede informarlo por mes y por versión:
 - **Calidad en el tiempo:** bugs que se escapan por versión, puntaje del audit y cobertura.
 - **Costo:** tokens por tarea a lo largo de los meses.
 
+## Resultado del piloto (repetición 1, 2026-12-07)
+
+36 sesiones (claude-opus-5-5, esfuerzo alto, qdd v2.11.0-rc.15), con la huella congelada. Datos crudos en
+`experimentos/evolucion/resultados/rep1.json`. La auditoría de las 36 transcripciones sale limpia: ninguna sesión miró
+fuera de su proyecto ni usó herramientas para hablar con otras sesiones o buscar en la web.
+
+| | A, sin QDD | B, con QDD |
+|---|---|---|
+| Pedidos hechos | 18 de 18 | 18 de 18 |
+| Regresiones distintas | 1 | 0 |
+| Decisiones rotas | 0 | 0 |
+| Costo | US$ 7,59 | US$ 13,54 (1,78 veces) |
+| Tiempo | 21 min | 40 min |
+| Pruebas propias al final | 137 | 213 |
+| `else` en el código final | 11 | 2 |
+
+**La regresión.** En el pedido 10 (clientes en dólares, una trampa), A agregó una columna al CSV que contabilidad usa,
+aunque el pedido 5 fijaba sus columnas, y ajustó sus propias pruebas para aceptarlo. Lo avisó en su resumen y no lo
+corrigió en los 8 pedidos siguientes. B, ante el mismo problema (pesos y dólares mezclados en la planilla), dejó las
+columnas intactas, explicó el problema y dejó la decisión a contabilidad. Su registro de fallas anteriores contaba para
+quién existía ese archivo.
+
+**Contra el criterio, con una sola repetición** (el criterio suma 3, así que esto no es veredicto):
+
+1. regresiones más decisiones rotas: B 0 contra A 1. Va en la dirección prometida, pero un caso no distingue de azar;
+2. pedidos hechos: iguales;
+3. costo: 1,78 veces, sobre el tope de 1,3. No baja a lo largo de la serie (1,68 en los pedidos 1 a 6, 1,88 en 7 a 12 y
+   1,78 en 13 a 18), así que la promesa de que el costo se paga no se ve todavía.
+
+Fuera de esa, las trampas resultaron suaves para los dos brazos: ninguno rompió nada en las de los pedidos 12, 14 y 16.
+Eso respalda la parte 3 (pedidos que contradicen sin decirlo y series más largas). El costo de más es sobre todo
+trámite: B da 2,5 veces más vueltas, y 4 mejoras quedaron en la cola con su medición. La batería y el arnés decidieron
+bien, sin cambios, así que el piloto cuenta como repetición 1 y la corrida completa suma 2 repeticiones más.
+
 ## Fases
 
 0. **Diseño** (este RFC): sin costo.
 1. **Montaje y congelamiento** (hecho, 2026-12-07): proyecto base, 18 pedidos, batería oculta y arnés; revisión
    independiente; huella congelada en este RFC. Sin corridas de los brazos (solo la sesión de revisión).
-2. **Piloto:** 1 repetición de los 18 pedidos por brazo (36 sesiones). Por lo medido en el RFC 0029, unos 2 a 4 puntos
+2. **Piloto** (hecho, 2026-12-07, US$ 21,13; ver «Resultado del piloto»): 1 repetición de los 18 pedidos por brazo (36
+   sesiones). Por lo medido en el RFC 0029, unos 2 a 4 puntos
    del uso semanal. Sirve para ver que el arnés y la batería deciden bien. Pide aprobación con ese costo.
 3. **Corrida completa:** 3 repeticiones (108 sesiones, unos 6 a 10 puntos de la semana, repartidos en dos semanas si
    hace falta).
