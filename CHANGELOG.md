@@ -6,6 +6,8 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+## [2.11.0-rc.9] - 2026-12-06
+
 ### Fixed
 - **Certificar un blueprint nuevo usa la fuente indicada (FND-368, MEJ-114).** `qdd_blueprint_contribute` con `certificar` y `origen` ya no dice que el proyecto no tiene repositorio, y `qdd blueprint certify` acepta `--origen`.
 
