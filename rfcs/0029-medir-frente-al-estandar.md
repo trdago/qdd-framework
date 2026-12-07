@@ -137,10 +137,33 @@ el arreglo fue más estrecho, dejó una prueba oculta sin pasar y rompió `test_
 tarea de diferencia no separa un efecto de QDD del azar del modelo. Toda la vuelta gastó 1 punto del uso semanal, muy
 por debajo de lo estimado (10 a 20 %).
 
-**Lo que dice hasta aquí:** en tareas sueltas de SWE-bench, QDD no resuelve más y cuesta más; sí escribe menos `else`.
-SWE-bench no mide lo que QDD promete (pruebas que quedan, findings, no romper lo anterior a lo largo de muchas tareas):
-solo si una tarea pasa. Las vueltas 2 y 3 sobre las mismas 20 separan el azar; después se decide si hace falta una
-prueba propia de mantenimiento.
+**Vuelta 2, mismas 20 (2026-12-07):**
+
+| | Claude Code solo | Claude Code con QDD |
+|---|---|---|
+| Resueltas | 15 de 20 (75 %) | 17 de 20 (85 %) |
+| Costo total | 10,52 USD | 13,00 USD (+24 %) |
+| Tiempo total | 59 min | 62 min (+5 %) |
+| Turnos | 311 | 377 (+21 %) |
+| Agregó pruebas | 20 de 20 | 20 de 20 |
+| Con regresiones | 1 | 0 |
+| `else` agregados | 13 | 8 (−38 %) |
+
+El resultado se dio vuelta. Las dos fallaron xarray-6992 y sympy-18199, como en la vuelta 1. Tres tareas cambiaron
+entre vueltas, y ninguna en la misma dirección:
+
+- **sphinx-8548:** la vuelta 1 la perdió QDD con la regresión en `test_instance_variable`; en la vuelta 2 la perdió
+  Claude solo con **la misma regresión**, y QDD la resolvió. El arreglo estrecho que rompe esa prueba lo escribe
+  cualquiera de los dos: es el azar del modelo, no QDD.
+- **pytest-10356:** falló en los dos brazos en la vuelta 1; en la 2 la resolvió QDD.
+- **sympy-13852:** la resolvieron los dos en la vuelta 1 y la fallaron los dos en la 2.
+
+**Lo que dice hasta aquí:** con dos vueltas, la diferencia en resueltas (−1 y +2) es del tamaño del azar entre
+corridas, así que en tareas sueltas de SWE-bench QDD no resuelve ni más ni menos. Lo que se repite en las dos vueltas
+es que QDD cuesta entre 15 y 24 % más (más turnos para leer el contexto, la prueba primero y el finding) y agrega
+cerca de 40 % menos `else`. SWE-bench no mide lo que QDD promete (pruebas que quedan, findings, no romper lo anterior a
+lo largo de muchas tareas): solo si una tarea pasa. La vuelta 3 se lanzó tras la 2 y se detuvo desde fuera antes de
+empezar; queda a decisión de la persona. Lo que sigue es una prueba propia de mantenimiento (RFC 0030).
 
 ## Fuentes
 
