@@ -1,0 +1,9 @@
+id: "FND-367"
+title: "Logrado descartaba los pedidos del panel con un número ya usado"
+description: "Reporte de qdd-movile (2026-12-06): el teléfono no mostraba en Logrado los pedidos confirmados en el panel desde el 27-11, aunque terminaron bien. Verificado en los archivos locales: los pedidos se numeran desde 1 cada vez que la cola se vacía, el logro se anotaba como «pedido:<n>» y anotarLogrados descartaba por repetido lo que ya tenía ese id en los últimos 14 días. En qdd-movile solo quedó «pedido:1» (la 146); la 150, la 151 y la revisión del relay se perdieron. En qdd pasó lo mismo desde que la cola volvió a numerar."
+impact: "Lo logrado del PC y del teléfono omitía pedidos que sí terminaron bien, así que la persona no veía su historial completo."
+action_taken: "El id del logro de un pedido suma la hora de creación del pedido: «pedido:<n>-<segundos unix>», único y estable mientras el pedido vive en la cola. qdd-movile confirmó que la app lo usa como texto opaco. Las entradas ya anotadas no cambian; lo perdido no se recupera."
+test_result: "logrado_id_repetido_fnd367_test.go falló antes (solo quedaba la 146) y pasa después; go test ./pkg/consola en verde."
+status: resolved
+detectado_por: ia
+date: "2026-12-06"

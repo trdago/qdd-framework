@@ -8,6 +8,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ### Fixed
 - **Un finding con un status que no existe ya no dice «no dice su estado» (FND-366, MEJ-113).** El gate nombra el valor, por ejemplo «verified», y lista los válidos.
+- **Logrado vuelve a mostrar los pedidos confirmados en el panel (FND-367).** Los pedidos se numeran desde 1 cada vez que la cola se vacía, y lo logrado descartaba como repetido el que traía un número ya usado en los últimos 14 días. Ahora cada pedido se anota con su hora de creación, así que dos pedidos con el mismo número quedan los dos. Lo que se perdió antes no se recupera.
 
 ## [2.11.0-rc.7] - 2026-12-06
 
