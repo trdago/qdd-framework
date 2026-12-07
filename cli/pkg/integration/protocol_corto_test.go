@@ -26,7 +26,7 @@ func TestProtocolo_ConservaCadaRegla_MEJ062(t *testing.T) {
 		"blueprints": {"qdd_blueprint_add", "never invent one", "qdd_blueprint_apply", "design questions exactly as returned", "never answer them yourself",
 			"not negotiable", "central folder", ".qdd/blueprints.lock.yaml", "never copy or edit", "qdd_blueprint_contribute", "qdd_blueprint_propose",
 			"user's confirmation", "never set a version", "BP-05-LEGACY", "BP-06-BEHIND", "qdd doctor --fix"},
-		"tarea en curso": {"CURRENT TASK", "accion=activar", "qdd estado activa", "2 minutes", "accion=terminar"},
+		"tarea en curso": {"CURRENT TASK", "skip it in claude -p", "accion=activar", "qdd estado activa", "2 minutes", "accion=terminar"},
 		"comandos para la persona": {"qdd_consola_pedir", "qdd consola pedir", "saying why", "never run it yourself", "qdd consola accion",
 			"--despues", "only what can run now", "exit 75", "One command per human step", "chain of merges", "Another repository"},
 		"preguntas":        {"QUESTIONS FOR THE HUMAN", "never stay only in the chat", "AskUserQuestion", "one question per call", "recommended option", "qdd_estado", "¿…?", "phone", "qdd estado check"},

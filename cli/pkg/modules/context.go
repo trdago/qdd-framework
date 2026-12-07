@@ -20,12 +20,28 @@ var workingMethod = []string{
 	"Cero 'else' y salida temprana (cláusulas de guarda) en todas las funciones, en cualquier lenguaje. No es una moda: " + PorQueCeroElse + ".",
 	"Todo bug se documenta como finding en .qdd/project/findings/ con su prueba de regresión.",
 	"Quien reporta valida: un reporte a otro proyecto o a QDD dice desde el inicio cómo lo vas a verificar (qdd reportar --verifico), y queda contigo un ⏳ para hacerlo. Cuando sale el arreglo lo repites y lo cierras con evidencia (qdd reportar --verifique REP-N --evidencia …, o --sigue-fallando para reabrir el mismo). Quien arregla lo deja arreglada, no hecho: se cierra solo con esa verificación.",
-	"No se commitea ni se despliega sin pasar el gate (qdd_audit): pruebas del proyecto + reglas QDD.",
+	"No se commitea ni se despliega sin pasar el gate (qdd_audit): pruebas del proyecto + reglas QDD. Córrelo una vez, al terminar; mientras trabajas bastan las pruebas del módulo (MEJ-136).",
 	"Si un módulo tiene un estándar de la organización (blueprint), se construye aplicándolo con qdd_blueprint_apply: sus preguntas las responde el humano (nunca tú) y sus invariantes no se discuten.",
 	"Lo temporal va en ./tmp (git lo ignora): scripts de un solo uso, pruebas manuales, descargas, logs y salidas. Nunca lo dejes en la raíz ni en las carpetas de código; si algo vale la pena conservar, muévelo a su lugar con su prueba.",
 	"Declara la tarea en la que trabajas con qdd_estado accion=activar: el tablero y el teléfono solo muestran como en curso la que se declara. Al terminarla o al quedar esperando a alguien, accion=terminar.",
 	"En desarrollo la app corre directo en el PC; Docker es solo para la base de datos. Si alguien igual lo quiere para la app, avísale antes que será más lento y por qué (docs/docker-en-desarrollo.md del repositorio de QDD), y hazlo solo si lo confirma.",
 	"Si lo que se explica tiene forma (un proceso, un pipeline, un camino de decisiones), dibújalo con qdd flujo crear (qdd flujo --help): el panel lo muestra en la pestaña Flujos y la persona ve lo mismo que tú.",
+}
+
+// reglaTareaEnCurso es la regla de declarar la tarea: sin persona no hay panel que la muestre.
+const reglaTareaEnCurso = "Declara la tarea en la que trabajas con qdd_estado accion=activar"
+
+// sinPersona reemplaza al panel cuando nadie lo mira (MEJ-133): declarar la tarea, dejar ⏳ o pedidos solo suma vueltas.
+const sinPersona = "Sesión sin persona (claude -p): nadie mira el panel. No declares la tarea en curso ni dejes ⏳ ni pedidos; " +
+	"decide lo más seguro dentro de la línea del proyecto y deja en tu respuesta final lo que la persona tenga que saber o decidir."
+
+// unaVez evita pedir el mismo contexto en cada paso (MEJ-134): cada llamada trae miles de tokens que se releen después.
+const unaVez = "Este contexto vale para toda la sesión: pídelo de nuevo solo para rutas de otro módulo."
+
+// SinPersona dice si la sesión de la IA corre sin nadie mirando: Claude Code por su SDK o claude -p
+// (CLAUDE_CODE_ENTRYPOINT=sdk-…; la consola usa cli). Ante la duda, hay persona.
+func SinPersona(getenv func(string) string) bool {
+	return strings.HasPrefix(getenv("CLAUDE_CODE_ENTRYPOINT"), "sdk-")
 }
 
 // MetodoDeTrabajo devuelve la forma de trabajo obligatoria, una regla por línea.
@@ -55,6 +71,8 @@ type ContextInput struct {
 	// TareasPorRevisar: tareas del estado cuya ficha cambió después de su última celda, una línea cada una (RFC 0017 §3;
 	// las calcula el paquete estado, que depende de este).
 	TareasPorRevisar []string
+	// SinPersona: la sesión corre sin nadie mirando el panel (SinPersona del entorno de la IA, MEJ-133).
+	SinPersona bool
 	// Completo trae las fichas enteras y el mapa aunque haya rutas. Por defecto las decisiones salen en una línea y el
 	// mapa solo sin rutas: con fichas grandes el contexto pasaba el tope de una herramienta (MEJ-073).
 	Completo bool
@@ -104,7 +122,8 @@ func BuildContext(in ContextInput) string {
 	writePurpose(&b, in.Root)
 
 	b.WriteString("## Forma de trabajo (obligatoria)\n")
-	for i, rule := range workingMethod {
+	fmt.Fprintf(&b, "%s\n", unaVez)
+	for i, rule := range reglasPara(in) {
 		fmt.Fprintf(&b, "%d. %s\n", i+1, rule)
 	}
 	writeAutorizacion(&b, in)
@@ -138,7 +157,25 @@ func writeTareasPorRevisar(b *strings.Builder, lineas []string) {
 	writeList(b, lineas, "")
 }
 
+// reglasPara: sin persona, la regla de la tarea en curso se cambia por lo que se hace en vez del panel.
+func reglasPara(in ContextInput) []string {
+	if !in.SinPersona {
+		return workingMethod
+	}
+	reglas := make([]string, 0, len(workingMethod))
+	for _, r := range workingMethod {
+		if strings.HasPrefix(r, reglaTareaEnCurso) {
+			r = sinPersona
+		}
+		reglas = append(reglas, r)
+	}
+	return reglas
+}
+
 func writeAutorizacion(b *strings.Builder, in ContextInput) {
+	if in.SinPersona {
+		return
+	}
 	b.WriteString("\n## Autorización según el modo de la IA\n")
 	if in.Modo != "" {
 		fmt.Fprintf(b, "Modo «%s» (visto a las %s).\n", in.Modo, in.ModoVisto)

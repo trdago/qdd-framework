@@ -11,6 +11,7 @@ import (
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 	"github.com/qdd-framework/qdd/pkg/estado"
+	"github.com/qdd-framework/qdd/pkg/modules"
 )
 
 // Rule: Prohibido usar 'else'
@@ -88,6 +89,9 @@ func handleEstadoTool(ctx context.Context, request mcp.CallToolRequest) (*mcp.Ca
 	}
 	if accion == "tarea" {
 		return resultadoEscritura(estado.GuardarTarea(root, cambioTareaDesde(request), now), "tarea actualizada")
+	}
+	if (accion == "activar" || accion == "terminar" || accion == "pulso") && modules.SinPersona(os.Getenv) {
+		return mcp.NewToolResultText(textoSinPersona), nil
 	}
 	if accion == "activar" {
 		return resultadoEscritura(estado.Activar(root, frenteDe(request), "mcp", now), "tarea en curso: el panel la muestra «● running» y se apaga sola a los 120 s sin pulsos")
@@ -192,7 +196,7 @@ func resultadoSet(root string, c estado.Cambio, aprobado bool, now time.Time) (*
 	if estado.NormalizarEstado(c.Estado) != estado.Hecho {
 		return mcp.NewToolResultText(hecho), nil
 	}
-	if estado.TareaDeLaSesion(estado.LeerActividad(root), estado.SesionActual(), now) != "" {
+	if estado.TareaDeLaSesion(estado.LeerActividad(root), estado.SesionActual(), now) != "" || modules.SinPersona(os.Getenv) {
 		return mcp.NewToolResultText(hecho), nil
 	}
 	return mcp.NewToolResultText(hecho + " Sin tarea en curso: si sigues en una, declárala con accion=activar."), nil

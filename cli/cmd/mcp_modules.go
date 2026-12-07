@@ -35,6 +35,7 @@ func handleProjectContextTool(ctx context.Context, request mcp.CallToolRequest) 
 		Estandares:   blueprints.Estandares(root),
 		Modo:         modo,
 		ModoVisto:    visto,
+		SinPersona:   modules.SinPersona(os.Getenv),
 
 		TareasPorRevisar: estado.LineasPorRevisar(root),
 		Completo:         stringArg(request, "detalle") == "completo",
