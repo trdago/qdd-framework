@@ -1,7 +1,8 @@
 # RFC 0029: medir QDD frente al estándar
 
-**Estado:** propuesto (2026-12-06). El modo goal eligió diseñar sin gastar (su opción recomendada), no la persona. Nada
-de este RFC corre ni gasta tokens hasta que una persona apruebe la fase 1 con su costo a la vista.
+**Estado:** aceptado (2026-12-07). El modo goal eligió diseñar sin gastar (2026-12-06); la persona lo aceptó al día
+siguiente: «medámoslo contra Claude a secas, mismo modelo, todo igual». Nada corre ni gasta tokens hasta que apruebe la
+fase 1 con su costo a la vista.
 
 **Origen:** la persona, 2026-12-06: «quiero saber si existe una forma estándar de medir los harness así como se miden
 los LLM, una forma estándar para saber qué tan bien o qué tan mal estamos frente al resto».
