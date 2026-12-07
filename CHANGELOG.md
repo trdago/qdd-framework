@@ -6,6 +6,8 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+## [2.11.0-rc.16] - 2026-12-07
+
 ### Fixed
 - **El modo goal ya no le recuerda a una sesión la tarea que otra tiene en curso (FND-375).** Con varias consolas en el proyecto, el recordatorio 🎯 nombraba como «la que puedes mover» una tarea declarada en curso por otra sesión, y las dos terminaban trabajando lo mismo. Si solo quedan tareas de otras sesiones, no recuerda nada ni se pausa.
 
