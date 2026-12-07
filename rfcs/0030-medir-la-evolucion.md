@@ -371,12 +371,29 @@ pedidos, ni el criterio de la serie 1 cambian. Huella nueva:
 - **Costo:** con QDD cuesta 1,88 veces más en promedio (US$ 13,75 contra 7,33). No cumple el criterio de 1,3.
 - **Turnos por sesión:** unos 20 con QDD contra 8 sin QDD.
 
-**Repetición 4 (mejoras de costo MEJ-133, 134 y 136, en curso al escribir esto).** Corre solo el brazo con QDD, con el
-`qdd` de la rama de las mejoras: la huella del binario queda en la telemetría. Los primeros 14 pedidos salieron 14
-hechos, sin regresiones, por US$ 10,04 y 16,7 turnos por sesión. En esos mismos 14 pedidos, las repeticiones 1 a 3
-costaron US$ 10,28 en promedio, con 19,8 turnos. Bajan los turnos (un 16 %), pero el costo casi no cambia (un 2 %
-menos). Si se mantiene así, la mejora **no cumple** el criterio fijado (al menos un 20 % menos de costo). Un primer
-intento corrió con un binario viejo y se detuvo tras una sesión; su telemetría quedó aparte, en `rep4-binario-viejo`.
+**Repetición 4 (mejoras de costo MEJ-133, 134 y 136), terminada.** Corrió solo el brazo con QDD, con el `qdd` de la rama
+de las mejoras; la huella del binario quedó en la telemetría (`qdd.sha256`). Un primer intento corrió con un binario
+viejo y se detuvo tras una sesión; su telemetría quedó aparte, en `rep4-binario-viejo`.
+
+| | Repeticiones 1 a 3 (promedio) | Repetición 4 |
+|---|---|---|
+| Pedidos hechos | 18 | 18 |
+| Regresiones y decisiones rotas | 0 | 0 |
+| Costo | US$ 13,75 | US$ 13,19 (−4 %) |
+| Turnos por sesión | 20,0 | 16,8 (−16 %) |
+| Tokens de caché leídos | 12,8 M | 10,1 M (−21 %) |
+| Tokens de caché escritos | 806 k | 792 k (−2 %) |
+| Tokens de salida | 237 k | 240 k (+1 %) |
+
+**Veredicto contra el criterio fijado:** la calidad se mantiene (criterio 1 cumplido), pero el costo baja un 4 %, lejos
+del 20 % (criterio 2 no cumplido). Las mejoras no dañan nada, pero no resuelven el costo.
+
+**Por qué.** Lo que bajó fueron las vueltas, y con ellas la caché leída, que es lo más barato. El costo lo ponen la
+caché escrita y, sobre todo, la salida. Contra el brazo sin QDD (promedio de las repeticiones 1 a 3), el brazo con QDD
+escribe 1,6 veces más caché (806 k contra 506 k) y produce 1,9 veces más salida (237 k contra 124 k). La salida es la
+parte más cara por token. La próxima mejora tiene que bajar lo que la IA escribe (fichas, estado y explicaciones) y lo
+que entra nuevo al contexto en cada sesión (el bloque de QDD, los esquemas de las herramientas del MCP, que es MEJ-135,
+y los resultados del contexto), no el número de llamadas.
 
 **Telemetría.** Todo queda en `~/.local/share/qdd-experimentos/evolucion/serie1/rep1..rep4`, en la máquina donde corrió:
 una carpeta por repetición con las transcripciones, `resultados.json` y, en la 4, `qdd.sha256`. Los JSON de resultados
@@ -384,18 +401,16 @@ de las repeticiones 1 a 3 también están en `experimentos/evolucion/resultados/
 
 **Lo que sigue (para quien tome el relevo):**
 
-1. Cerrar la repetición 4 y escribir el veredicto contra el criterio. El JSON queda en
-   `experimentos/evolucion/resultados/rep4.json` del worktree `mejoras-costo` y en la carpeta de telemetría.
-2. Entender por qué bajan los turnos y no el costo. Comparar, sesión por sesión, los tokens (entrada, caché leída, caché
-   escrita y salida) y las llamadas de herramientas de la repetición 4 contra las de la 1 a la 3. La sospecha es que el
-   costo lo pone el contexto releído en cada turno (el bloque de QDD, las fichas y el resultado del contexto), más que
-   el número de llamadas. MEJ-135 (la superficie de herramientas del MCP) sigue pendiente.
-3. Las mejoras de costo ya están integradas en `feat/panel-flujo` (#431), sin publicar. No llevarlas a una versión hasta
-   el veredicto.
+1. Medir qué escribe la IA con QDD: contar, por sesión, la salida que va a fichas, estado, pruebas y respuesta, en la
+   telemetría de las repeticiones 1 a 4.
+2. Con eso, diseñar la próxima mejora de costo (salida y caché escrita, más MEJ-135) y medirla igual que la repetición
+   4, con su criterio escrito antes de correr.
+3. Las mejoras de costo ya están integradas en `feat/panel-flujo` (#431), sin publicar. No dañan la calidad: pueden ir
+   en la próxima versión, sabiendo que bajan el costo solo un 4 %.
 4. **Serie 2, trampas progresivas (Parte 3):** quedó en pausa. Hecho: los pedidos 19 a 34, la batería oculta del nivel 2
-   y la referencia 19 a 24 (sin commitear, en el worktree `evolucion-serie2`). Falta: las pruebas y la referencia de los
-   niveles 3 a 6, la matriz y los mutantes, el arnés que continúa el proyecto de cada brazo y la revisión a ciegas.
-   Después se congela y se corre 1 repetición, unos US$ 25, con pedido de la persona.
+   y la referencia 19 a 24 (en el borrador #435, rama `feat/evolucion-serie2-avance`). Falta: las pruebas y la
+   referencia de los niveles 3 a 6, la matriz y los mutantes, el arnés que continúa el proyecto de cada brazo y la
+   revisión a ciegas. Después se congela y se corre 1 repetición, unos US$ 25, con pedido de la persona.
 5. **Parte 2:** escribir los 3 pedidos con sus interfaces. Las 27 sesiones quedan para cuando la persona las apruebe.
 
 ## Fases
