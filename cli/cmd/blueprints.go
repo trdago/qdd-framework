@@ -145,7 +145,7 @@ func init() {
 	blueprintAddCmd.Flags().StringVar(&blueprintPaquete, "paquete", "", "importa un paquete declarado en el catalogo.yaml del repositorio")
 	blueprintAddCmd.Flags().BoolVar(&blueprintTodos, "todos", false, "importa todos los blueprints del repositorio")
 	blueprintAddCmd.Flags().BoolVar(&blueprintReemplazar, "reemplazar", false, "reemplaza un blueprint importado desde otra fuente por el de este origen")
-	for _, c := range []*cobra.Command{blueprintContributeCmd, blueprintProposeCmd} {
+	for _, c := range []*cobra.Command{blueprintContributeCmd, blueprintProposeCmd, blueprintCertifyCmd} {
 		c.Flags().StringVar(&blueprintOrigen, "origen", "", "fuente (repositorio) de un blueprint nuevo; por defecto, la de la organización")
 	}
 	blueprintReleaseCmd.Flags().StringVar(&blueprintOrigen, "origen", "", "fuente (repositorio) que se etiqueta; por defecto, la de la organización")
