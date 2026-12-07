@@ -143,6 +143,10 @@ las herméticas, Windows, rendimiento en tres sistemas y certificar desde cero.
    fuera de `cli/`, siguen en su suite sin rutas, y la raíz y `ui`, sin pruebas, las cubre compilar. `qdd audit
    --verificar-rutas` dio completas las cinco suites con rutas.
 
+**macOS fuera de los PR.** El mismo día GitHub no le dio máquina macOS en 15 minutos a cuatro PR, que quedaron sin
+integrar sin que el código fallara. El rendimiento en macOS mide en `main`, al publicar y cada lunes; Linux y Windows siguen
+en cada PR. Lo eligió el modo goal (opción recomendada).
+
 **Límite.** Un PR que cambia algo que una suite usa sin declararlo no la corre en el CI. La red sigue siendo la misma de
 antes: la corrida completa en `main` y al publicar, que llega antes que cualquier persona.
 

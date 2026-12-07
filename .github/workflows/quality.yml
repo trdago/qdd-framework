@@ -3,8 +3,12 @@ name: Code Quality & Audit
 on:
   push:
     branches: [ "main" ]
+    # Al publicar corre todo, también el rendimiento en macOS (que no corre en los PR).
+    tags: [ "v*" ]
   pull_request:
     branches: [ "main", "feat/**" ]
+  schedule:
+    - cron: '0 3 * * 1' # Lunes: todo, también macOS.
 
 jobs:
   # En un PR corre lo estructural siempre y lo pesado solo si el PR toca su área: lo demás ya pasó antes del push (el hook
@@ -235,7 +239,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # macOS fuera de los PR: GitHub a veces no le da máquina en 15 minutos y el PR no se integra, sin que el código
+        # falle (2026-12-07: cuatro PR). Mide en main, al publicar y cada semana.
+        os: ${{ github.event_name == 'pull_request' && fromJSON('["ubuntu-latest", "windows-latest"]') || fromJSON('["ubuntu-latest", "windows-latest", "macos-latest"]') }}
 
     steps:
       - name: Checkout Code
