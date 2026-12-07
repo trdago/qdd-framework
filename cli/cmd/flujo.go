@@ -32,7 +32,8 @@ var flujoCmd = &cobra.Command{
 	Aliases: []string{"flujos"},
 	Short:   "Flujos del proyecto como nodos que el panel dibuja hacia abajo (RFC 0012)",
 	Long: `Un flujo muestra cómo funciona algo complejo con cajas y círculos, para que la persona y la IA vean lo mismo en vez
-de describirlo en prosa. Se guarda en ` + flujo.Carpeta + `/<id>.yaml, versionado. El panel lo abre en su propia pestaña.
+de describirlo en prosa. Se guarda en ` + flujo.Carpeta + `/<id>.yaml, versionado. Va en la pestaña Flujos del panel: un panel abierto la abre sola, uno que se abre o recarga después
+no (queda en su botón Flujos).
 
   qdd flujo crear <archivo.yaml|->   valida y guarda (o reemplaza) el flujo; conserva sus comentarios
   qdd flujo nuevo "<nombre>"         un flujo con un solo nodo, para seguir editándolo
@@ -108,7 +109,7 @@ var flujoCrearCmd = &cobra.Command{
 		if movidos > 0 {
 			fmt.Fprintf(cmd.OutOrStdout(), "[!] %d comentario(s) de nodos que ya no están pasaron al primer nodo.\n", movidos)
 		}
-		fmt.Fprintf(cmd.OutOrStdout(), "[+] Flujo '%s' guardado en %s/%s.yaml (%d nodos). El panel lo muestra en la pestaña Flujos.\n", f.ID, flujo.Carpeta, f.ID, len(f.Nodos))
+		fmt.Fprintf(cmd.OutOrStdout(), "[+] Flujo '%s' guardado en %s/%s.yaml (%d nodos). Un panel abierto abre la pestaña Flujos; si se abrió o recargó después, el flujo está en su botón Flujos.\n", f.ID, flujo.Carpeta, f.ID, len(f.Nodos))
 	},
 }
 

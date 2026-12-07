@@ -142,7 +142,7 @@ Un flujo dibuja cómo funciona algo, para que la persona y la IA vean lo mismo (
 
 | Comando | Qué hace |
 |---|---|
-| `qdd flujo crear <archivo.yaml\|->` | Valida y guarda un flujo en `.qdd/project/flujos/<id>.yaml`. El panel lo muestra en la pestaña Flujos. |
+| `qdd flujo crear <archivo.yaml\|->` | Valida y guarda un flujo en `.qdd/project/flujos/<id>.yaml`. Un panel abierto abre la pestaña Flujos; uno que se abre o recarga después lo deja en su botón Flujos. |
 | `qdd flujo ver <id> [--ancho N] [--nivel 1\|2\|3] [--abrir <grupo>,…] [--detalle] [--json]` | Dibuja un flujo hacia abajo, en el ancho que se pida. Cada nodo muestra solo su título; `--detalle` pone la descripción debajo, separada por una línea (en el panel, `h`). `--nivel 1` es el panorama: una caja por grupo, con sus hitos y cuántos pasos y desvíos esconde; `--abrir` muestra los pasos de esos grupos. `--nivel 2` es el camino principal, con los desvíos contados, y `--nivel 3` (por defecto) es el flujo entero. El panel abre en el panorama los flujos de 15 nodos o más. `--elegido <nodo>` lo dibuja resaltado. |
 | `qdd flujo lista [--json]` | Los flujos del proyecto; uno roto sale con su problema. |
 | `qdd flujo nuevo <nombre> [--json]` | Crea un flujo con un solo nodo, para seguirlo desde la pestaña Flujos. |
