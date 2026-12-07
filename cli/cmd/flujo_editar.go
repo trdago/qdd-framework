@@ -171,6 +171,7 @@ var flujoItemMarcarCmd = &cobra.Command{
 	Run: func(cmd *cobra.Command, args []string) {
 		corrida := flujo.Corrida{Inicio: flujoInicio, Fin: flujoFin}
 		editarFlujo(cmd, args[0], flujoDe, flujo.MarcarItemConCorrida(args[1], args[2], args[3], flujoEvidencia, corrida, time.Now()))
+		flujo.TerminarAvance(estadoRaiz(), args[0], args[1], args[2])
 	},
 }
 
