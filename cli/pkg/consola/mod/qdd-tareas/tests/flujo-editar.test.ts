@@ -406,6 +406,7 @@ const conTramos = (r) => {
   return r
 }
 
+// contrato: flujo#02db3dd8
 test('cada prueba y cada nodo dicen cuánto tardaron, y el nodo más lento se marca', async ($, on) => {
   const r = conTramos(nuevo())
   const ui = await abrir($, on, r)

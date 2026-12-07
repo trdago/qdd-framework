@@ -17,6 +17,7 @@ func conPruebaEnB(t *testing.T) string {
 	return root
 }
 
+// contrato: flujo#02db3dd8
 func TestItem_LaMarcaGuardaInicioYFinYLaDuracionVaAlHistorial_MEJ041(t *testing.T) {
 	root := conPruebaEnB(t)
 	corrida := Corrida{Inicio: "2026-11-06T10:00:00Z", Fin: "2026-11-06T10:01:05Z"}
@@ -30,6 +31,7 @@ func TestItem_LaMarcaGuardaInicioYFinYLaDuracionVaAlHistorial_MEJ041(t *testing.
 	}
 }
 
+// contrato: flujo#02db3dd8
 func TestItem_UnTramoIncompletoOAlRevesSeRechaza_MEJ041(t *testing.T) {
 	root := conPruebaEnB(t)
 	malos := map[string]Corrida{
