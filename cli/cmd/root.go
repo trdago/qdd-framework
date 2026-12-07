@@ -89,10 +89,16 @@ Para encadenar comandos con rollback automático si uno falla:
 		if name == "init" || name == "learn" || name == "doctor" || name == "bug" || deReportar(cmd) {
 			return nil
 		}
+		if sinProyectoQueExigir(cmd, args) {
+			return nil
+		}
 
 		// Para todo lo demás, el Gatekeeper bloquea si falta contexto crítico
 		if err := qcl.CheckMinimumAlignment(); err != nil {
 			fmt.Printf("[🛑 GATEKEEPER] %v\n", err)
+			if pista := pistaDelGatekeeper(cmd); pista != "" {
+				fmt.Println(pista)
+			}
 			desmarcarComando(cwd)
 			os.Exit(1)
 		}

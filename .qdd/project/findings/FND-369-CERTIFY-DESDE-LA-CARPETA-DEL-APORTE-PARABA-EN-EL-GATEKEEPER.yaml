@@ -1,0 +1,9 @@
+id: "FND-369"
+title: "qdd blueprint certify desde la carpeta del aporte paraba en el gatekeeper"
+description: "MEJ-115 (encuesta a las consolas, 2026-11-28): corrido desde la carpeta del aporte, qdd blueprint certify respondía «[🛑 GATEKEEPER] Este proyecto aún no usa QDD». Verificado el 2026-12-06 con el binario instalado (rc.9) en una carpeta fuera de todo proyecto: el gatekeeper exigía un proyecto a todo comando salvo init, learn, doctor, bug y reportar, aunque certify con una carpeta no lo usa."
+impact: "La certificación ciega de un aporte no se podía correr donde vive el aporte, y el mensaje mandaba a hacer qdd init donde no corresponde."
+action_taken: "El gatekeeper deja pasar qdd blueprint certify cuando su argumento es una carpeta con blueprint.yaml. Con un id fuera del proyecto sigue bloqueando y agrega cómo seguir: desde el proyecto, o con la carpeta."
+test_result: "certify_fuera_del_proyecto_mej115_test.go falló antes (no compilaba: no existía la excepción) y pasa; binario de la rama en una carpeta fuera de todo proyecto con HOME y QDD_HOME temporales: certify . prepara la certificación y certify demo bloquea con la pista; el instalado bloqueaba los dos."
+status: resolved
+detectado_por: ia
+date: "2026-12-06"

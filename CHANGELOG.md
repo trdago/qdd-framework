@@ -6,6 +6,9 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Fixed
+- **`qdd blueprint certify` corre desde la carpeta del aporte (FND-369, MEJ-115).** Con una carpeta ya no se detiene en «Este proyecto aún no usa QDD»; con un id fuera del proyecto, el aviso dice que se corre desde el proyecto o con la carpeta.
+
 ## [2.11.0-rc.9] - 2026-12-06
 
 ### Fixed
