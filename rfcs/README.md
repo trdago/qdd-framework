@@ -32,8 +32,8 @@ cada comando está en la [Command Reference](../docs/command-reference.md). No e
 | [0026](0026-qdd-remove.md) | `qdd remove`: quitar QDD de la máquina | Propuesto: el código, después de la 2.10.0 |
 | [0027](0027-cifrado-desde-el-telefono.md) | Cifrar en el teléfono lo que va al PC (FND-321) | Aceptado (2026-11-27): la 2.10.0 sale antes, con la política al día |
 | [0028](0028-preguntas-antes-de-integrar.md) | Preguntas socráticas antes de integrar lo nuevo | Aceptado (2026-11-29). En parte: fases 1 y 2 (terminal y panel). Faltan el teléfono y la activación por proyecto |
-| [0029](0029-medir-frente-al-estandar.md) | Medir QDD frente al estándar | Aceptado (2026-12-07): vuelta 1 y 2 sobre 20 tareas difíciles; la 3 se canceló porque SWE-bench mide tareas sueltas (ver 0030) |
-| [0030](0030-medir-la-evolucion.md) | Medir si QDD cumple lo que promete en un proyecto que evoluciona | Propuesto (2026-12-07) |
+| [0029](0029-medir-frente-al-estandar.md) | Medir QDD frente al estándar | Aceptado (2026-12-07): vueltas 1 y 2 sobre 20 tareas difíciles; la 3 espera la decisión de la persona |
+| [0030](0030-medir-la-evolucion.md) | Medir si QDD cumple lo que promete en un proyecto que evoluciona | Propuesto (2026-12-07): fase 1 hecha, experimento congelado; el piloto espera aprobación |
 
 ## Proponer uno
 

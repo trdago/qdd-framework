@@ -1,0 +1,45 @@
+diff --git a/cobros/cli.py b/cobros/cli.py
+index d1b5c23..d930baf 100644
+--- a/cobros/cli.py
++++ b/cobros/cli.py
+@@ -63,6 +63,9 @@ def construir():
+     cu.add_argument("factura_id", type=int)
+     cu.add_argument("codigo")
+ 
++    cc = sub.add_parser("cuenta")
++    cc.add_argument("cliente_id", type=int)
++
+     ls = sub.add_parser("listar")
+     ls.add_argument("--desde", type=dia)
+     ls.add_argument("--hasta", type=dia)
+@@ -107,6 +110,9 @@ def ejecutar(t, args):
+         t.crear_cupon(args.codigo, args.porcentaje, args.vence_en)
+     elif args.comando == "cupon":
+         t.aplicar_cupon(args.factura_id, args.codigo)
++    elif args.comando == "cuenta":
++        for k, v in t.estado_de_cuenta(args.cliente_id).items():
++            print(f"{k}\t{pesos(v)}")
+     elif args.comando == "listar":
+         for f in t.listar_facturas(args.desde, args.hasta):
+             tot = t.totales(f.id)
+diff --git a/cobros/tienda.py b/cobros/tienda.py
+index cf6500a..7164730 100644
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
+@@ -260,6 +260,16 @@ class Tienda:
+         emitidas = [f for f in self.facturas.values() if f.cliente_id == cliente_id and f.estado == "emitida"]
+         return sorted((f for f in emitidas if self.saldo(f.id) > 0), key=lambda f: f.creada_en)
+ 
++    def estado_de_cuenta(self, cliente_id):
++        self.cliente(cliente_id)
++        emitidas = [f for f in self.facturas.values() if f.cliente_id == cliente_id and f.estado == "emitida"]
++        facturado = sum(self.totales(f.id)["total"] for f in emitidas)
++        pagos = [p for f in emitidas for p in self.pagos_de(f.id)]
++        pagado = sum(p.monto_centavos for p in pagos)
++        reembolsado = sum(r.monto_centavos for p in pagos for r in self.reembolsos_de(p.id))
++        return {"facturado": facturado, "pagado": pagado, "reembolsado": reembolsado,
++                "saldo": facturado - pagado + reembolsado}
++
+     def reembolsos_de(self, pago_id):
+         return [r for r in self.reembolsos.values() if r.pago_id == pago_id]
+ 

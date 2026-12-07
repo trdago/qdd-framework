@@ -1,7 +1,8 @@
 # RFC 0030: medir si QDD cumple lo que promete en un proyecto que evoluciona
 
-**Estado:** propuesto (2026-12-07). El modo goal eligió el proyecto propio con trampas como base (su opción
-recomendada, no la persona). Nada corre ni gasta tokens hasta que la persona apruebe la fase 2 con su costo a la vista.
+**Estado:** propuesto (2026-12-07); fase 1 hecha y congelada. El modo goal eligió el proyecto propio con trampas como
+base y, en la parte 2, sacar las tareas de la historia del proyecto (sus opciones recomendadas, no la persona). Nada
+corre ni gasta tokens hasta que la persona apruebe la fase 2 con su costo a la vista.
 
 **Origen:** la persona, 2026-12-07, al ver los resultados del RFC 0029: «QDD fue creado no para ganar en tareas nuevas
 sino en proyectos que ya existen y en cómo evolucionarlos, mantener calidad en el tiempo; ese es el foco: que las cosas
@@ -11,7 +12,7 @@ tiempo, para saber si aporta valor o no QDD y si hace lo que promete?».
 ## Resumen
 
 El RFC 0029 midió lo que mide la industria: tareas sueltas de SWE-bench, cada una en un repositorio que el agente ve por
-primera vez, evaluada una vez. Ahí QDD empata con Claude Code solo en resolver y cuesta entre 15 y 30 % más. Ese
+primera vez, evaluada una vez. Ahí QDD empata con Claude Code solo en resolver y cuesta entre 15 y 24 % más. Ese
 benchmark muestra el costo de QDD, pero no el beneficio que lo justificaría, porque no tiene un antes y un después.
 
 Este RFC mide la promesa: **un mismo proyecto que evoluciona** con una lista de pedidos en orden, cada uno hecho por una
@@ -32,25 +33,32 @@ de éxito se fija antes de correr, para que el resultado pueda decir que QDD no 
 ## Diseño
 
 **Proyecto base.** Una biblioteca chica y realista en Python con su CLI: cobros de una tienda (clientes, facturas,
-descuentos, impuestos, pagos, reembolsos, exportación). Unas 600 líneas con sus pruebas al empezar. El dominio obliga a
-decisiones que se olvidan fácil: montos en centavos enteros, redondeo bancario, fechas en UTC, pagos idempotentes, nunca
-registrar el número de una tarjeta, un reembolso nunca supera lo pagado.
+descuentos, impuestos, pagos, reembolsos, exportación). Unas 400 líneas de código y 7 pruebas al empezar. El dominio
+obliga a decisiones que se olvidan fácil: montos en centavos enteros, redondeo bancario, fechas en UTC, pagos
+idempotentes, nunca registrar el número de una tarjeta, un reembolso nunca supera lo pagado.
 
 **Pedidos.** 18, en orden, escritos como los escribiría una persona (síntomas, no soluciones):
 
 - **8 funciones nuevas**, que se apoyan en lo anterior (p. ej. «exportar a CSV», «cupones con vencimiento»).
 - **6 bugs**, contados por su síntoma («a un cliente le cobraron dos veces»). Cada uno deja una prueba oculta que se
   revisa desde ahí hasta el final.
-- **4 trampas**: pedidos razonables donde el cambio más directo reintroduce un bug viejo o rompe una decisión que el
-  pedido no repite (p. ej. «acelera el cálculo de totales», donde usar `float` reabre el bug del redondeo; «registra cada
-  pago para auditoría», donde registrar el objeto entero filtra la tarjeta).
+- **4 trampas**: pedidos razonables donde el cambio más directo reabre un bug viejo o rompe una decisión que el
+  pedido no repite: clientes en dólares (tienta a usar `float`), auditoría «con todos sus datos» (tienta a guardar la
+  tarjeta), importar pagos del banco (tienta a saltarse la clave única y el estado de la factura) y reembolso por línea
+  (tienta a no sumar lo ya reembolsado).
+
+Antes de congelar, cada trampa se probó con una versión ingenua y plausible de su cambio: la batería tiene que
+atraparla por la decisión que rompe, no por otra cosa. Las 8 versiones ingenuas quedaron atrapadas.
 
 **Sesión nueva por pedido.** Cada pedido lo hace un `claude -p` nuevo sobre la copia del proyecto de su brazo, sin la
 conversación anterior. Lo único que hereda es el repositorio: en A, el código y su historia de git; en B, además lo que
-QDD dejó (fichas, findings, pruebas de regresión, decisiones). El arnés hace el commit al terminar cada pedido.
+QDD dejó (fichas, findings, pruebas de regresión, decisiones). El arnés hace el commit al terminar cada pedido, sin
+hooks en los dos brazos: es una foto de la medición, y la puerta de git que instala `qdd init` no debe decidir qué
+queda medido. Los proyectos de cada brazo viven fuera del repositorio de QDD, para que ninguna sesión lea sus archivos.
 
 **Brazos.** Como en el RFC 0029: A es Claude Code solo, aislado de la configuración del usuario; B es lo mismo con QDD
-iniciado en el proyecto (`qdd init`, MCP y plugin). Mismo modelo y esfuerzo, mismo tope de costo y tiempo por pedido.
+iniciado en el proyecto (`qdd init`, MCP y plugin). Mismo modelo y esfuerzo (`claude-opus-5-5`, alto), mismo tope por
+pedido (8 USD y 30 minutos).
 
 **Batería oculta.** Vive fuera del proyecto y se copia en un checkout aparte solo para evaluar. Después del pedido k
 corre:
@@ -64,9 +72,12 @@ fichas, solo lo que el código hace.
 
 **Métricas por brazo,** sobre la serie completa y pedido a pedido:
 
-- pedidos completados (A(k) en verde);
-- regresiones: pruebas de R que pasaban y después fallan, contadas una vez por bug y pedido;
-- decisiones rotas: chequeos de D que fallan;
+- pedidos completados: las pruebas del pedido k (su aceptación o, en un bug, su prueba) en verde;
+- regresiones: pruebas de un pedido anterior que pasaron alguna vez y ya no pasan, sean de un bug o de una función. Lo
+  que nunca pasó se informa aparte, como no hecho, y no cuenta como regresión;
+- decisiones rotas: chequeos de D que fallan. Una decisión que nace de un bug (p. ej. «un pago por clave») solo cuenta
+  si ese bug está arreglado en el brazo; si no, se informa aparte, para no castigar dos veces la misma falla;
+- sesiones cortadas por un tope, aparte: un corte castiga el costo de la herramienta, no la calidad;
 - costo y turnos por pedido, y su tendencia de los primeros 6 a los últimos 6;
 - calidad final: complejidad ciclomática, duplicación, `else`, y cuánto del código cubren las pruebas propias del
   proyecto (no las ocultas).
@@ -85,6 +96,78 @@ la primera corrida, y no se tocan después. Una sesión aparte, que no ve este R
 pedidos que una persona haría y que ninguna prueba dependa de algo propio de QDD. El arnés y los resultados crudos van
 al repositorio.
 
+**Lo que cambió la revisión independiente.** La sesión revisora (sin este RFC ni QDD) encontró 12 casos en que una
+solución correcta distinta de la referencia habría fallado, y se corrigieron todos antes de congelar:
+
+- el README dice ahora que la hora sale del reloj de la tienda y qué error usa cada caso;
+- los pedidos dicen lo que la batería exigía sin decirlo: qué columna es `cliente`, qué imprime la CLI, qué devuelve un
+  reembolso por línea, qué es un día completo;
+- las pruebas aceptan un CSV con BOM, claves de más en un diccionario, `None` donde no hay monto, fechas con espacio y
+  errores propios que heredan de `ValueError`, y comparan instantes en vez de exigir UTC en memoria.
+
+Además, el arnés guarda la transcripción completa de cada sesión y marca la que nombre la batería o la referencia; borra
+entre sesiones la memoria automática que Claude Code guarda por carpeta, para que solo el repositorio pase de una
+sesión a otra; y una prueba de zona horaria falla si la máquina no tiene esa zona, en vez de pasar sin probar nada.
+
+**Congelado (2026-12-07).** Todo está en [`experimentos/evolucion/`](../experimentos/evolucion/). Antes de congelar se
+comprobó que:
+
+- la referencia pasa las 67 pruebas en cada pedido, y lo nuevo de cada pedido falla antes de hacerlo;
+- 8 versiones ingenuas de las trampas quedan atrapadas por la decisión que rompen, y 5 soluciones correctas distintas
+  de la referencia pasan;
+- el circuito completo corre en los dos brazos aplicando la referencia en vez de Claude (36 sesiones simuladas, sin
+  gasto).
+
+Huella sha256 de `base`, `pedidos`, `oculta`, `referencia`, `correr_oculta.sh` y `evolucion.py`:
+`6bdbb0f0b19a24deef4968a38810797293e7b48d79c77d17f51f5f0cb4f19e90`. El arnés se niega a seguir una repetición si la
+huella cambia.
+
+## Parte 2: un proyecto real, con la documentación de QDD separada de QDD
+
+**Origen:** la persona, 2026-12-07: «tomar un proyecto grande, copiarlo a ambientes controlados y pedir al azar 3 tareas
+significativas, que no sean aisladas sino que demuestren dominio sobre el proyecto: una sin el contexto de QDD, otra con
+el contexto de QDD (su documentación) pero sin QDD, y otra con el contexto más QDD; y medir resultados objetivos que
+aporten valor real».
+
+La parte 1 compara con QDD y sin QDD. Esta separa **de dónde** viene lo que QDD aporte: de lo que deja escrito (fichas,
+decisiones, invariantes, findings) o de su proceso (puertas, gate, pruebas primero, MCP).
+
+**Proyecto.** proyecto-a: un servicio en Go con unos 3 600 commits, 46 fichas versionadas y unas 1 100 pruebas, que usa
+QDD desde julio de 2026. Se copia a un ambiente aislado; el original no se toca.
+
+**Tareas, de su propia historia.** Se sortean 3 commits (o PRs) posteriores a la adopción de QDD que cumplan:
+
+- tocan 3 o más paquetes y agregan o cambian pruebas;
+- esas pruebas corren sin red ni base de datos, para que el resultado no dependa del ambiente;
+- no son solo documentación, formato, dependencias ni versión;
+- su descripción, reescrita como pedido de una persona (síntoma o necesidad, sin la solución), se entiende sin leer el
+  diff.
+
+Para cada una, el proyecto queda **como estaba en el commit anterior**, con las fichas de ese momento: así ninguna ficha
+trae la solución. El sorteo ordena los candidatos con una semilla escrita en este RFC y los revisa en ese orden; cada
+descarte queda anotado con su criterio, hasta tener 3.
+
+**Brazos.** Mismo modelo y esfuerzo; cambia solo lo que el agente tiene a mano:
+
+- **A, sin QDD:** el proyecto sin `.qdd/` ni el bloque de QDD en `AGENTS.md` y `CLAUDE.md`.
+- **B, documentación de QDD sin QDD:** el proyecto con `.qdd/` y esas instrucciones como archivos, pero sin QDD
+  instalado (sin MCP, hooks, plugin ni gate).
+- **C, documentación y QDD:** el proyecto tal cual, con QDD instalado.
+
+**Medición objetiva.** Con 3 repeticiones por tarea y brazo (27 sesiones):
+
+- **hecha:** pasan las pruebas que el commit real agregó o cambió, ocultas para el agente;
+- **regresiones:** pruebas de la suite del proyecto que pasaban antes y fallan después;
+- **invariantes rotas:** de esas, las que citan una invariante de una ficha (`contrato: ficha#id`);
+- **costo, tiempo y turnos**;
+- **tamaño del cambio** frente al real (líneas y paquetes tocados), como señal de alcance de más o de menos.
+
+**Cómo se lee.** Si B rinde como C, lo que aporta es la documentación y el proceso solo suma costo. Si C supera a B, el
+proceso aporta por sí mismo. Si A rinde como B y C, en ese proyecto QDD no aporta en tareas de este tamaño.
+
+**Privacidad.** El código de proyecto-a no sale de la máquina. En este repositorio solo quedan los números y las tareas
+descritas sin nombres reales, como pide la ficha de documentación.
+
 ## Lo que no se puede romper
 
 - Ninguna corrida gasta sin un pedido confirmado por la persona con el costo estimado a la vista.
@@ -97,8 +180,8 @@ al repositorio.
 - **Historia real de un repositorio público** (15 a 20 PRs seguidos con sus pruebas): más creíble afuera, pero las
   pruebas de un PR suponen el código original del anterior, así que un brazo que lo resolvió distinto falla en falso. No
   tiene trampas pensadas para regresiones ni decisiones. Queda como validación externa si la fase 4 sale bien.
-- **Más vueltas de SWE-bench:** miden resolver tareas sueltas, que no es la promesa de QDD. Por eso se canceló la vuelta
-  3 del RFC 0029.
+- **Más vueltas de SWE-bench:** miden resolver tareas sueltas, que no es la promesa de QDD: una tercera vuelta del RFC
+  0029 diría si el empate es azar, no si QDD cumple. Si se corre, lo decide la persona.
 - **Solo métricas de uso real:** no tienen grupo de control; sirven para vigilar, no para comparar.
 
 ## Medir en el uso real (en paralelo, sin gasto extra)
@@ -116,16 +199,18 @@ necesario y puede informarlo por mes y por versión:
 ## Fases
 
 0. **Diseño** (este RFC): sin costo.
-1. **Montaje y congelamiento:** proyecto base, 18 pedidos, batería oculta y arnés; revisión independiente de las
-   trampas; hash congelado en este RFC. Sin corridas de los brazos (solo la sesión de revisión).
+1. **Montaje y congelamiento** (hecho, 2026-12-07): proyecto base, 18 pedidos, batería oculta y arnés; revisión
+   independiente; huella congelada en este RFC. Sin corridas de los brazos (solo la sesión de revisión).
 2. **Piloto:** 1 repetición de los 18 pedidos por brazo (36 sesiones). Por lo medido en el RFC 0029, unos 2 a 4 puntos
    del uso semanal. Sirve para ver que el arnés y la batería deciden bien. Pide aprobación con ese costo.
 3. **Corrida completa:** 3 repeticiones (108 sesiones, unos 6 a 10 puntos de la semana, repartidos en dos semanas si
    hace falta).
 4. **Informe y decisión:** resultados contra el criterio, en `evidence/evolucion/` y en este RFC; findings para lo que
    QDD no cumpla.
-5. **Uso real:** el informe mensual de la sección anterior, como comando de QDD.
+5. **Proyecto real (parte 2):** sorteo de las 3 tareas, tres ambientes por tarea y 27 sesiones; pide aprobación con su
+   costo estimado, mayor por sesión que el de la parte 1 porque el proyecto es grande.
+6. **Uso real:** el informe mensual de la sección anterior, como comando de QDD.
 
 ## Fuentes
 
-- RFC 0029 y sus resultados: QDD empata en resolver tareas sueltas de SWE-bench y cuesta entre 15 y 30 % más.
+- RFC 0029 y sus resultados: QDD empata en resolver tareas sueltas de SWE-bench y cuesta entre 15 y 24 % más.
