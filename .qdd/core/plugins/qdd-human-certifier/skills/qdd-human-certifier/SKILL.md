@@ -92,7 +92,9 @@ flujo que tiene esas pruebas:
 3. **Márcalas al terminar,** cada una con el veredicto del LLM y la carpeta del run como evidencia:
    `qdd flujo item marcar <id> <nodo> <item> pasa|falla --evidencia .qdd/evidence/run_<…>`. La persona lo ve en el mismo
    nodo (✓ o ✗) sin abrir el certificado. Agrega `--inicio` y `--fin` (RFC 3339, las horas del run en que la corrida
-   entró y salió de ese paso): el panel muestra cuánto tardó cada paso y marca el más lento con 🐢.
+   entró y salió de ese paso): el panel muestra cuánto tardó cada paso y marca el más lento con 🐢. La evidencia es la
+   carpeta del run, no un resumen: con ella el botón 📷 de la prueba abre sus `screenshots/`
+   (`qdd flujo item evidencia <id> <nodo> <item> --abrir`).
 4. **Una prueba que vuelve con «↻ … volver a probar»** la relanzó la persona desde el nodo: córrela de nuevo ahora y
    márcala igual. Mientras tanto queda `pendiente` y su evidencia anterior es la última corrida, no el resultado nuevo.
 5. **No inventes un resultado:** una prueba que no corriste queda `pendiente`. Las notas, características y funciones del
