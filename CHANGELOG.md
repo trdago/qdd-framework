@@ -6,14 +6,15 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+## [2.11.0-rc.17] - 2026-12-07
+
 ### Added
 - **Cuánto tardó cada paso de una prueba (MEJ-041).** `qdd flujo item marcar` recibe `--inicio` y `--fin` de la corrida; el panel muestra ⏱ en cada prueba y en la fila de su nodo, y marca con 🐢 el nodo más lento. La duración queda en el historial del flujo para comparar corridas, y el skill de qdd-human pasa las horas del run.
 - **Ver las capturas de cada prueba desde su nodo (MEJ-040).** Una prueba marcada con la carpeta de su run lleva un botón 📷 en el panel que abre sus capturas (`screenshots/` del run de qdd-human). `qdd flujo item evidencia <flujo> <nodo> <item>` dice dónde están y las lista; `--abrir` las abre. Solo se abre lo que está dentro del proyecto.
+- **Ver en vivo el paso en curso de una prueba en su nodo (MEJ-039, fase 2).** `qdd flujo item avance <flujo> <nodo> <item> --paso <texto>` dibuja en el nodo «▶ <item> <paso>» mientras qdd-human corre la prueba; el panel lo ve en menos de un segundo. El avance vive fuera del flujo versionado, `item marcar` lo borra y sin noticias por 10 minutos el nodo dice desde cuándo.
 
 ### Fixed
 - **La tarjeta de comprensión se lee ordenada (FND-376).** Un texto largo sigue alineado al envolverse, cada sección tiene aire arriba, las alternativas van una por línea y «Explícame» queda después de ellas.
-
-### Fixed
 - **Un merge que choca con su base lo dice (FND-377).** `qdd consola mergear-pr` ya no intenta un PR con conflictos: dice contra qué base choca. Espera («todavía no») mientras GitHub lo calcula, y si gh falla muestra lo que dijo en vez de «exit status 1».
 
 ## [2.11.0-rc.16] - 2026-12-07
