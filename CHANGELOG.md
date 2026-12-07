@@ -9,6 +9,9 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ### Added
 - **Volver a probar una prueba desde su nodo (MEJ-039).** En la tarjeta de un nodo, ↻ en cada prueba la deja pendiente y le pide a la IA en el acto que la corra de nuevo con qdd-human; la evidencia y el cuándo de la última corrida quedan a la vista hasta la nueva marca. En la CLI: `qdd flujo item probar <flujo> <nodo> [item]` (sin ítem, todas las pruebas del nodo).
 
+### Fixed
+- **El modo goal ya no le recuerda a una sesión la tarea que otra tiene en curso (FND-375).** Con varias consolas en el proyecto, el recordatorio 🎯 nombraba como «la que puedes mover» una tarea declarada en curso por otra sesión, y las dos terminaban trabajando lo mismo. Si solo quedan tareas de otras sesiones, no recuerda nada ni se pausa.
+
 ## [2.11.0-rc.15] - 2026-12-07
 
 ### Fixed

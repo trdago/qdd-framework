@@ -347,6 +347,10 @@ func vueltaGoal(root, bin string, g *goalGuardado, in EntradaGoal, now time.Time
 		r.Aviso = "🎯 Modo goal terminado: no quedan tareas abiertas."
 		return r
 	}
+	libres := sinLasDeOtraSesion(root, movibles, in.Sesion, now)
+	if len(libres) == 0 {
+		return r
+	}
 	if g.Recordado != nil && now.Sub(*g.Recordado) < SilencioGoal {
 		return r
 	}
@@ -361,8 +365,26 @@ func vueltaGoal(root, bin string, g *goalGuardado, in EntradaGoal, now time.Time
 	}
 	g.Recordatorios++
 	g.Recordado = &now
-	r.Mensaje = mensajeGoal(movibles, len(esperas))
+	r.Mensaje = mensajeGoal(libres, len(esperas))
 	return r
+}
+
+// sinLasDeOtraSesion (FND-375) quita las tareas que otra sesión tiene en curso (qdd_estado activar, con pulso vivo): son
+// suyas, y recordárselas a esta sesión ponía a dos a trabajar lo mismo. Sin id de sesión no se sabe cuáles son ajenas.
+func sinLasDeOtraSesion(root string, movibles []estado.Frente, sesion string, now time.Time) []estado.Frente {
+	if sesion == "" {
+		return movibles
+	}
+	enCurso := estado.EnCurso(estado.LeerActividad(root), now)
+	var libres []estado.Frente
+	for _, f := range movibles {
+		act, ok := enCurso[f.ID]
+		if ok && act.Sesion != "" && act.Sesion != sesion {
+			continue
+		}
+		libres = append(libres, f)
+	}
+	return libres
 }
 
 // reanudaConAvance (FND-331): detenido sin avance, el modo vuelve a trabajar si el tablero o git cambiaron desde el
