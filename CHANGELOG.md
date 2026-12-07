@@ -6,6 +6,9 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Added
+- **Volver a probar una prueba desde su nodo (MEJ-039).** En la tarjeta de un nodo, ↻ en cada prueba la deja pendiente y le pide a la IA en el acto que la corra de nuevo con qdd-human; la evidencia y el cuándo de la última corrida quedan a la vista hasta la nueva marca. En la CLI: `qdd flujo item probar <flujo> <nodo> [item]` (sin ítem, todas las pruebas del nodo).
+
 ## [2.11.0-rc.15] - 2026-12-07
 
 ### Fixed

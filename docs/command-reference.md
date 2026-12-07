@@ -162,6 +162,7 @@ Un flujo dibuja cómo funciona algo, para que la persona y la IA vean lo mismo (
 | `qdd flujo item agregar <flujo> <nodo> <prueba\|nota\|caracteristica\|funcion> <texto> [--de persona]` | Agrega un ítem al nodo, con id `i1`, `i2`…; una prueba nace pendiente. La IA ve qué hay que probar y cómo marcarlo. (qdd 2.10.0) |
 | `qdd flujo item marcar <flujo> <nodo> <item> <pendiente\|pasa\|falla> [--evidencia E] [--de persona]` | Marca una prueba del nodo. La evidencia es de esa marca: la carpeta del run de qdd-human, un commit o «a mano». (qdd 2.10.0) |
 | `qdd flujo item quitar <flujo> <nodo> <item> [--de persona]` | Quita un ítem del nodo. (qdd 2.10.0) |
+| `qdd flujo item probar <flujo> <nodo> [item] [--de persona]` | Vuelve a pendiente una prueba del nodo, o todas sin `item`, para que la IA la corra de nuevo con qdd-human y la marque; la evidencia y el cuándo de la última corrida quedan a la vista hasta la próxima marca. En el panel es el botón ↻ de cada prueba. (MEJ-039) |
 | `qdd flujo item compartir <flujo> <nodo> <item> [--interna] [--de persona]` | Deja que el cliente vea la nota, característica o función en el archivo compartido; con `--interna` vuelve a ser solo tuya. Una prueba nunca se comparte. (RFC 0025) |
 | `qdd flujo pedir-detalle <flujo> <nodo>` | Deja por enviar la pregunta de la persona por un nodo; lo usa el panel. |
 | `qdd flujo enviar <flujo> [--json]` | Reclama lo pendiente y escribe el mensaje para la IA; lo usa el panel. |
