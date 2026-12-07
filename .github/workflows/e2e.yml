@@ -8,9 +8,27 @@ on:
     branches: [ "main", "feat/**" ]
 
 jobs:
+  cambios:
+    name: Qué toca el cambio
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.areas.outputs.go }}
+      npm: ${{ steps.areas.outputs.npm }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Áreas
+        id: areas
+        run: sh .github/areas-del-pr.sh "${{ github.event_name }}" "origin/${{ github.base_ref }}" | tee -a "$GITHUB_OUTPUT"
+
   # Certifica la rama desde cero: Debian 12 fijo por digest, aislado con bubblewrap y sin red (e2e/limpio).
   limpio:
     name: Certificar desde cero (bwrap)
+    # En un PR, solo si toca Go, el núcleo o el instalador (RFC 0020, «El CI de un PR»); semanal y a mano, siempre.
+    needs: cambios
+    if: needs.cambios.outputs.go == 'true' || needs.cambios.outputs.npm == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

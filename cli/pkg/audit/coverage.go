@@ -421,6 +421,10 @@ func RunCoverageCheck(cwd string) []Violation {
 			})
 			continue
 		}
+		if base, sinCambios := sinCambiosDesdeLaBase(tc); sinCambios {
+			fmt.Fprint(os.Stderr, avisoSinCambiosDesde(base, tc.Label))
+			continue
+		}
 		huella := huellaDeSuite(tc)
 		if en, ok := yaPasoConEsaHuella(tc.Dir, huella); ok {
 			fmt.Fprintf(os.Stderr, "[QA] SIN CAMBIOS: %s (pasó a las %s con estos mismos archivos; qdd audit --completo la repite)\n", tc.Label, en.Local().Format("15:04"))
