@@ -70,12 +70,26 @@ var (
 	}
 )
 
-// opcionesDe son los botones de un ⏳ según lo que pide. «Otra» (respuesta libre) va siempre.
-func opcionesDe(pide string) []OpcionPregunta {
+// opcionesDe son los botones de un ⏳ según lo que pide. «Otra» (respuesta libre) va siempre. Uno sin pide que hace una
+// pregunta abierta (cuándo, dónde, qué…) se responde con texto, como uno que pide decidir: «Ya lo hice» no responde
+// nada ahí (MEJ-047).
+func opcionesDe(pide, pregunta string) []OpcionPregunta {
 	if o, ok := opcionesQuePide[pide]; ok {
 		return o
 	}
+	if pide == "" && esPreguntaAbierta(pregunta) {
+		return opcionesQuePide[estado.PideDecidir]
+	}
 	return opcionesEspera
+}
+
+// interrogativas abren una pregunta que no se responde con sí o no; van con tilde, como se escriben al preguntar.
+var interrogativas = regexp.MustCompile(`(?i)¿\s*(?:y\s+|o\s+|entonces\s+|pero\s+)?(?:qué|cuál|cuáles|cuándo|dónde|adónde|cómo|quién|quiénes|cuánto|cuánta|cuántos|cuántas|por qué|para qué)(?:[\s,?]|$)`)
+
+// esPreguntaAbierta: la primera pregunta del ⏳ empieza con una interrogativa.
+func esPreguntaAbierta(pregunta string) bool {
+	primera := frasePregunta.FindString(pregunta)
+	return primera != "" && interrogativas.MatchString(primera)
 }
 
 var (
@@ -242,7 +256,7 @@ func preguntaDeEspera(f estado.Frente, etapa, bloqueo, pide string, now time.Tim
 	return Pregunta{
 		ID: prefijoEspera + hex.EncodeToString(suma[:6]), Origen: OrigenEstado, Estado: PreguntaPendiente,
 		Etiqueta:  recortar("⏳ "+donde+": "+pregunta, MaxMotivo),
-		Preguntas: []ItemPregunta{{ID: "q1", Encabezado: donde, Texto: pregunta, Otra: true, Opciones: opcionesDe(pide)}},
+		Preguntas: []ItemPregunta{{ID: "q1", Encabezado: donde, Texto: pregunta, Otra: true, Opciones: opcionesDe(pide, pregunta)}},
 		SinSesion: true, Pide: pide,
 		Creada: now.UTC(), Vista: now.UTC(),
 		// El turno no depende del texto: reescribir la pregunta no la manda al final (RFC 0019).
