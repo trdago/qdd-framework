@@ -246,7 +246,7 @@ func writeRelevant(b *strings.Builder, in ContextInput, mods []Module) {
 	root, estandares, paths := in.Root, in.Estandares, in.Paths
 	b.WriteString("\n## Módulos que vas a tocar\n")
 	if !in.Completo {
-		b.WriteString("Decisiones en una línea: la ficha entera con qdd_project_context detalle=completo ('qdd modules context --completo <rutas>').\n")
+		b.WriteString("Decisiones en una línea: la ficha entera con qdd_project_context detalle=completo ('qdd modules context --completo <rutas>'). Para cambiar una, qdd_module_save agregar «id: <ficha>» y «cambia <id>: texto nuevo», sin reescribir la ficha.\n")
 	}
 	seen := map[string]bool{}
 	for _, p := range paths {
@@ -309,16 +309,22 @@ func writeModule(b *strings.Builder, root string, m Module, completo bool) {
 	writeItems(b, "Findings", m.Findings)
 }
 
-// decisionesDe: enteras con completo; si no, la primera frase de cada una, hasta largoDecision.
+// decisionesDe: cada una con su id corto, el de «cambia <id>» (plan 1 de tiempo); enteras con completo y si no, la
+// primera frase de cada una, hasta largoDecision.
 func decisionesDe(m Module, completo bool) []string {
-	if completo {
-		return m.ObjetivoTecnologico.Decisiones
-	}
 	out := make([]string, 0, len(m.ObjetivoTecnologico.Decisiones))
 	for _, d := range m.ObjetivoTecnologico.Decisiones {
-		out = append(out, primeraFrase(d, largoDecision))
+		out = append(out, "["+IDInvariante(d)[:4]+"] "+textoDeDecision(d, completo))
 	}
 	return out
+}
+
+// textoDeDecision: entera con completo; si no, su primera frase.
+func textoDeDecision(d string, completo bool) string {
+	if completo {
+		return d
+	}
+	return primeraFrase(d, largoDecision)
 }
 
 // primeraFrase corta en el primer punto seguido de espacio, o en max runas con «…».

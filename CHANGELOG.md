@@ -6,6 +6,9 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Added
+- **Cambiar una decisión de la ficha sin reescribirla (plan 1 de tiempo).** `qdd_module_save` con `agregar` acepta `cambia <id>: texto nuevo`, y el contexto muestra el id corto de cada decisión. La IA ya no reescribe la ficha entera para corregir una regla: el texto que escribe explica el 94 % del tiempo de una sesión.
+
 ## [2.11.0-rc.17] - 2026-12-07
 
 ### Added
