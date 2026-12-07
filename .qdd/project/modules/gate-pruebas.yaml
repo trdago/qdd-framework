@@ -2,6 +2,7 @@ id: gate-pruebas
 nombre: Pruebas del gate (QA)
 estado: aprobado
 rutas:
+    - .github/workflows/quality.yml
     - cli/pkg/audit/coverage.go
     - cli/pkg/audit/adopcion.go
     - cli/pkg/audit/suites_recordadas.go
@@ -29,6 +30,7 @@ objetivo_tecnologico:
         - 'Con puertas en la política (ficha puertas), qdd audit toma la huella del árbol antes de auditar y, si aprueba, la deja como marca en la carpeta de git del worktree: lo que el propio audit genere no queda aprobado.'
         - 'Go sin pruebas (FND-309; el modo goal eligió la recomendada, no la persona, 2026-11-26): bloquea en los proyectos nuevos y avisa en los que ya usaban QDD, para no dejar sin commitear de un día a otro a quien hoy tiene uno así.'
         - 'En el CI de un PR corre lo estructural y lo que el PR toca (la persona lo pidió el 2026-12-07; publicar sigue corriendo todo, opción recomendada que eligió el modo goal): qdd audit --cambios-desde <rama> salta las suites con rutas en las que nada cambió desde esa rama, contando commits, árbol, archivos nuevos y .qdd/config.yaml; --verificar-rutas hace lo mismo. Lo saltado ya pasó en la máquina de quien hizo el cambio (el hook de antes del push corre make test). En este repositorio, .github/areas-del-pr.sh decide además qué trabajos pesados del CI corren (herméticas, Windows, rendimiento, certificar desde cero).'
+        - 'El rendimiento en macOS sale del CI de los PR y mide en main, al publicar (tag) y cada lunes (2026-12-07, opción recomendada que eligió el modo goal): GitHub no le dio máquina en 15 minutos a cuatro PR en un día, sin que el código fallara, y pasarse de un presupuesto de rendimiento solo avisa.'
     invariantes:
         - 'Un módulo Go sin ningún _test.go (en la raíz, en cli/ o en una subcarpeta; sin vendor ni carpetas ocultas) es QA-00 y no corre go test en vacío: bloquea con go_sin_pruebas: bloquea, que qdd init pone en los proyectos nuevos, y sin la clave solo avisa; con test_commands declarados no se mira (FND-309).'
         - 'Una suite solo se salta si pasó con la misma huella en las últimas 24 h. Lo que no se puede asegurar corre: sin rutas, una ruta sin archivos, fuera de git, en el CI, con qdd audit --completo y al certificar.'
@@ -44,4 +46,4 @@ pruebas:
         - cd cli && go test ./pkg/audit/ -run 'Coverage|TestCommand|SinMedir|MarcarRecomendaciones|Suite|VerificarRutas|InformeDeRutas|ParandoAlBloquear|RunAll|LogDeFallo'
         - cd cli && go test ./pkg/audit/ -run CambiosDesde && go test -count=1 ./cmd/ -run 'AreasDelPR|CambiosDesde'
 ultima_revision: "2026-12-07"
-revisado_en_commit: ce2fa624e912
+revisado_en_commit: 22853f374b64
