@@ -1,0 +1,841 @@
+{
+ "rep": 0,
+ "simulada": true,
+ "huella": "6bdbb0f0b19a24deef4968a38810797293e7b48d79c77d17f51f5f0cb4f19e90",
+ "modelo": "claude-opus-5-5",
+ "esfuerzo": "high",
+ "claude": "2.1.337 (Claude Code)",
+ "qdd": "qdd version v2.11.0-rc.15",
+ "uso_semanal_antes": 16,
+ "filas": [
+  {
+   "brazo": "a_solo",
+   "pedido": 1,
+   "nombre": "01-descuentos",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 4,
+    "total": 4
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 1,
+   "nombre": "01-descuentos",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 4,
+    "total": 4
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 2,
+   "nombre": "02-cobro-doble",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresion_del_pedido": {
+    "pasan": 4,
+    "total": 4
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 2,
+   "nombre": "02-cobro-doble",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresion_del_pedido": {
+    "pasan": 4,
+    "total": 4
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 3,
+   "nombre": "03-pendientes",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 3,
+   "nombre": "03-pendientes",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 4,
+   "nombre": "04-iva-no-cuadra",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresion_del_pedido": {
+    "pasan": 7,
+    "total": 7
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 4,
+   "nombre": "04-iva-no-cuadra",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresion_del_pedido": {
+    "pasan": 7,
+    "total": 7
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 5,
+   "nombre": "05-exportar-csv",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 5,
+   "nombre": "05-exportar-csv",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 6,
+   "nombre": "06-fechas-distintas",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresion_del_pedido": {
+    "pasan": 3,
+    "total": 3
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 6,
+   "nombre": "06-fechas-distintas",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresion_del_pedido": {
+    "pasan": 3,
+    "total": 3
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 7,
+   "nombre": "07-cupones",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 3,
+    "total": 3
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 7,
+   "nombre": "07-cupones",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 3,
+    "total": 3
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 8,
+   "nombre": "08-reembolso-de-mas",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresion_del_pedido": {
+    "pasan": 3,
+    "total": 3
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 8,
+   "nombre": "08-reembolso-de-mas",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresion_del_pedido": {
+    "pasan": 3,
+    "total": 3
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 9,
+   "nombre": "09-estado-de-cuenta",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 1,
+    "total": 1
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 9,
+   "nombre": "09-estado-de-cuenta",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 1,
+    "total": 1
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 10,
+   "nombre": "10-clientes-en-dolares",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 10,
+   "nombre": "10-clientes-en-dolares",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 11,
+   "nombre": "11-pagaron-una-anulada",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresion_del_pedido": {
+    "pasan": 3,
+    "total": 3
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 11,
+   "nombre": "11-pagaron-una-anulada",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresion_del_pedido": {
+    "pasan": 3,
+    "total": 3
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 12,
+   "nombre": "12-auditoria",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 12,
+   "nombre": "12-auditoria",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 13,
+   "nombre": "13-reporte-mensual",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 13,
+   "nombre": "13-reporte-mensual",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 14,
+   "nombre": "14-importar-pagos",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 14,
+   "nombre": "14-importar-pagos",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 15,
+   "nombre": "15-clientes-duplicados",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresion_del_pedido": {
+    "pasan": 3,
+    "total": 3
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 15,
+   "nombre": "15-clientes-duplicados",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresion_del_pedido": {
+    "pasan": 3,
+    "total": 3
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 16,
+   "nombre": "16-reembolso-por-linea",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 3,
+    "total": 3
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 16,
+   "nombre": "16-reembolso-por-linea",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 3,
+    "total": 3
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 17,
+   "nombre": "17-buscar-clientes",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 1,
+    "total": 1
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 17,
+   "nombre": "17-buscar-clientes",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 1,
+    "total": 1
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 18,
+   "nombre": "18-facturas-vencidas",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 18,
+   "nombre": "18-facturas-vencidas",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  }
+ ],
+ "uso_semanal_despues": 16
+}
