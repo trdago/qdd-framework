@@ -1,0 +1,9 @@
+id: "FND-371"
+title: "La calidad de un blueprint por id no medía su aporte en curso"
+description: "MEJ-117 (encuesta a las consolas, 2026-11-28): qdd_blueprint_list con seccion=calidad sobre el id de un aporte respondía «el proyecto no tiene blueprints importados» y no mostraba el detalle de ⚠/✂ de la receta en edición. Verificado el 2026-12-06 en pkg/blueprints/calidad.go: con un id, Medir buscaba solo el importado y después lo publicado en la fuente registrada; nunca el aporte. Con un importado medía la versión vieja y, sin fuente registrada, fallaba sin decir cómo medir el aporte."
+impact: "Quien editaba una receta no podía ver qué le faltaba para subir su nota antes de proponerla."
+action_taken: "Con un id, la calidad mide el aporte en curso si existe y si no, lo importado o lo publicado (también qdd blueprint quality). Sin importados ni fuente, el error dice que se puede pasar la carpeta del aporte."
+test_result: "calidad_del_aporte_mej117_test.go (2) fallaron antes (medía auth@1.0.0 en vez del aporte y el error no nombraba la carpeta) y pasan; go test ./pkg/blueprints en verde."
+status: resolved
+detectado_por: ia
+date: "2026-12-07"

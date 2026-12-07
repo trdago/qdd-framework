@@ -6,6 +6,9 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Fixed
+- **La calidad de un blueprint por id mide el aporte que se está editando (FND-371, MEJ-117).** `qdd_blueprint_list` con `seccion: calidad` y `qdd blueprint quality <id>` ya no responden «no tiene blueprints importados» ni miden la versión vieja cuando hay un aporte en curso.
+
 ## [2.11.0-rc.11] - 2026-12-06
 
 ### Fixed
