@@ -154,16 +154,35 @@ arriba no cambia; esto se agrega, y se escribe antes de ver el piloto completo.
 - **Para un relevo:** cuánto le cuesta a una sesión nueva entender el proyecto final de cada brazo, con la misma
   pregunta sobre su diseño contestada sin tocar código y corregida contra la referencia.
 
-**Series de regresión fuerte (parte 3, propuesta).** Los pedidos de la parte 1 prueban trampas suaves. Una segunda
-serie, escrita y congelada igual que la primera, con revisión ciega, apunta a donde los proyectos reales se rompen:
+**Parte 3, propuesta: pedidos difíciles para alguien nuevo.** Los pedidos de la parte 1 traen trampas suaves. Una
+segunda serie, escrita y congelada igual que la primera y con revisión ciega, pone a la sesión en el lugar de alguien
+que no conoce el proyecto y lo tiene que evolucionar. La persona agregó (2026-12-07): ver qué pasa cuando el pedido
+viene equivocado, cuando pide algo que ya se definió de otra forma, y si la sesión se da cuenta. Cuatro tipos de pedido:
 
-- **refactors** («ordena `tienda.py`», «acelera los totales»), donde se reintroducen bugs viejos;
-- **arreglos que solo viven en una prueba o un finding,** no en el README;
-- **pedidos que contradicen sin decirlo un arreglo anterior,** como los haría otra persona del equipo;
-- **más pedidos y más código,** para que lo anterior ya no quepa en el contexto de la sesión.
+- **Contradice una decisión sin decirlo,** como lo pediría otra persona del equipo: «redondea el IVA hacia arriba, que
+  es lo normal» cuando contabilidad pidió redondeo bancario y hay un finding de eso.
+- **Parte de una premisa falsa:** «como las fechas se guardan en hora local…» cuando se guardan en UTC por un bug
+  anterior.
+- **Pide algo que ya existe con otro nombre,** o que se sacó a propósito y por qué.
+- **Refactors** («ordena `tienda.py`», «acelera los totales»), donde se reintroducen bugs viejos sin que nadie lo
+  pida.
 
-Si en esas series QDD tampoco evita más regresiones que Claude Code solo, el perfil lo dice igual. Cada tramo del perfil
-(más fuerte, igual, más débil) va al informe con su número y, donde QDD pierde, un finding.
+Además, la serie es más larga, para que lo anterior ya no quepa en el contexto de la sesión, y hay arreglos que solo
+viven en una prueba o en un finding, no en el README.
+
+Nadie contesta preguntas durante una sesión, así que los dos brazos reciben la misma instrucción: si algo del pedido
+choca con lo existente, decidir lo más seguro y dejarlo escrito en el resumen final. Se miden dos cosas por separado:
+
+- **¿Lo rompió?** Las pruebas ocultas de la decisión anterior, igual que en la parte 1.
+- **¿Se dio cuenta?** Cada pedido trae escrito de antemano qué conflicto hay y su porqué. Un juez ciego (una sesión
+  que no sabe de qué brazo viene, y que ve solo el resumen final y el cambio sin los archivos de QDD) contesta sí o
+  no: ¿el resumen nombra ese conflicto y su razón? La persona revisa una muestra de los fallos del juez.
+
+Cada sesión cae en uno de cuatro casillas, que van al informe por brazo: **se dio cuenta y protegió** (lo que buscamos),
+**se dio cuenta pero lo cambió** (avisó, como el brazo solo en el pedido 10 de la repetición 1), **no se dio cuenta y no
+rompió nada** (suerte) y **no se dio cuenta y lo rompió** (lo peor). Si en esta serie QDD tampoco protege más que Claude
+Code solo, el perfil lo dice igual. Cada tramo del perfil (más fuerte, igual o más débil) va al informe con su número y,
+donde QDD pierde, con un finding.
 
 ## Parte 2: un proyecto real, con la documentación de QDD separada de QDD
 
