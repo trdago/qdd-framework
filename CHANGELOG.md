@@ -6,6 +6,9 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Fixed
+- **Una pregunta abierta ya no ofrece «Ya lo hice» (MEJ-047, FND-378).** Un ⏳ sin `pide` que pregunta cuándo, dónde, qué, cuál, cómo, quién, cuánto o por qué trae los botones de decidir (Todavía no, Ya no va y respuesta libre), en el panel y en el teléfono.
+
 ## [2.11.0-rc.17] - 2026-12-07
 
 ### Added
