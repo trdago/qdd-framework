@@ -11,6 +11,7 @@ está todo lo necesario para repetirlo.
 | Una solución de referencia, un diff por pedido | `referencia/` |
 | El arnés: sesiones, brazos, commits y evaluación | `evolucion.py` |
 | La auditoría de cada sesión: ¿vio algo que no debía? | `auditar.py` (`pruebas/` la prueba) |
+| El sorteo de las tareas de la parte 2 en la historia de un proyecto real | `parte2/sortear.py` |
 
 ## Preparar
 
