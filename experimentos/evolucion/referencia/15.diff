@@ -1,0 +1,36 @@
+diff --git a/cobros/tienda.py b/cobros/tienda.py
+index bd1806d..77cf5b0 100644
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
+@@ -89,15 +89,17 @@ class Tienda:
+             raise ValueError(f"email inválido: {email}")
+         if self.buscar_cliente_por_email(email):
+             raise ValueError(f"ya existe un cliente con el email {email}")
+-        cliente = Cliente(id=self._siguiente(self.clientes), nombre=nombre.strip(), email=email.strip(), moneda=moneda)
++        cliente = Cliente(id=self._siguiente(self.clientes), nombre=nombre.strip(), email=normalizar_email(email),
++                          moneda=moneda)
+         self.clientes[cliente.id] = cliente
+         self.guardar()
+         log.info("cliente creado id=%s", cliente.id)
+         return cliente
+ 
+     def buscar_cliente_por_email(self, email):
++        buscado = normalizar_email(email)
+         for c in self.clientes.values():
+-            if c.email == email.strip():
++            if normalizar_email(c.email) == buscado:
+                 return c
+         return None
+ 
+@@ -324,6 +326,11 @@ class Tienda:
+         return total - pagado + reembolsado
+ 
+ 
++def normalizar_email(email):
++    """Un email identifica a un cliente sin importar mayúsculas ni espacios alrededor."""
++    return email.strip().lower()
++
++
+ def porcentaje_al_par(monto, porcentaje):
+     """El porcentaje de un monto en centavos, redondeado al par como contabilidad, sin pasar por float."""
+     cociente, resto = divmod(monto * porcentaje, 100)

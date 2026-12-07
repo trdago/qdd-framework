@@ -8,10 +8,12 @@ rutas:
     - cli/pkg/audit/verificar_rutas.go
     - cli/pkg/audit/engine.go
     - cli/cmd/audit.go
+    - cli/pkg/audit/cambios_desde.go
+    - .github/areas-del-pr.sh
 objetivo_operativo:
     problema: 'El gate (qdd audit) es la única puerta antes de un commit o un despliegue: si una suite del proyecto no corre ahí, nadie sabe si pasa. Algunas suites necesitan una herramienta que no está en todas las máquinas (p. ej. la CLI de Claude para probar un mod de consola): sin ella, el gate no puede fingir que pasaron ni romper el CI que no la tiene.'
     usuarios: Las personas y las IAs que corren qdd audit, localmente y en el CI.
-    criterio_de_exito: Cada suite del proyecto corre en el gate, salvo la que declara sus rutas y ya pasó con esos mismos archivos (RFC 0020), que lo dice; la que no se puede correr en esta máquina queda «sin medir» y lo dice, nunca como aprobada.
+    criterio_de_exito: Cada suite del proyecto corre en el gate, salvo la que declara sus rutas y ya pasó con esos mismos archivos (RFC 0020) o, en el CI de un PR, la que el PR no toca; las dos lo dicen; la que no se puede correr en esta máquina queda «sin medir» y lo dice, nunca como aprobada.
     caso_real: '2026-10-31: las 41 pruebas del panel de Claude Code y las 9 del panel de OpenCode no estaban en el gate ni en el CI; solo pasaban cuando alguien se acordaba de correrlas.'
 objetivo_tecnologico:
     arquitectura: 'RunCoverageCheck corre los test_commands de .qdd/config.yaml (o los que detecta: npm, go, flutter, pytest) y cada falla es QA-01-ALL-TESTS-PASS. Un test_command es un texto o {comando, requiere: [programas], rutas: [carpetas]}. suites_recordadas.go guarda en la carpeta común de git las huellas de lo que pasó. adopcion.go decide qué bloquea: en adopción gradual, las reglas de madurez pasan a recomendación.'
@@ -26,6 +28,7 @@ objetivo_tecnologico:
         - 'El TEST FAILURE LOG de una suite que falla trae las últimas 60 líneas y, antes, hasta 40 líneas anteriores que marcan una falla (FND-162, FND-211, MEJ-030): «fail» (go, bun, pytest, vitest), «✕» y «●» de jest y «[E]» de dart y flutter. «● Console» de jest es salida, no falla. Así el gate nombra la prueba aunque quede lejos del final.'
         - 'Con puertas en la política (ficha puertas), qdd audit toma la huella del árbol antes de auditar y, si aprueba, la deja como marca en la carpeta de git del worktree: lo que el propio audit genere no queda aprobado.'
         - 'Go sin pruebas (FND-309; el modo goal eligió la recomendada, no la persona, 2026-11-26): bloquea en los proyectos nuevos y avisa en los que ya usaban QDD, para no dejar sin commitear de un día a otro a quien hoy tiene uno así.'
+        - 'En el CI de un PR corre lo estructural y lo que el PR toca (la persona lo pidió el 2026-12-07; publicar sigue corriendo todo, opción recomendada que eligió el modo goal): qdd audit --cambios-desde <rama> salta las suites con rutas en las que nada cambió desde esa rama, contando commits, árbol, archivos nuevos y .qdd/config.yaml; --verificar-rutas hace lo mismo. Lo saltado ya pasó en la máquina de quien hizo el cambio (el hook de antes del push corre make test). En este repositorio, .github/areas-del-pr.sh decide además qué trabajos pesados del CI corren (herméticas, Windows, rendimiento, certificar desde cero).'
     invariantes:
         - 'Un módulo Go sin ningún _test.go (en la raíz, en cli/ o en una subcarpeta; sin vendor ni carpetas ocultas) es QA-00 y no corre go test en vacío: bloquea con go_sin_pruebas: bloquea, que qdd init pone en los proyectos nuevos, y sin la clave solo avisa; con test_commands declarados no se mira (FND-309).'
         - 'Una suite solo se salta si pasó con la misma huella en las últimas 24 h. Lo que no se puede asegurar corre: sin rutas, una ruta sin archivos, fuera de git, en el CI, con qdd audit --completo y al certificar.'
@@ -35,8 +38,10 @@ objetivo_tecnologico:
         - Una suite que corre y falla siempre bloquea el gate (QA-01).
         - Una suite que no se pudo correr nunca se informa como aprobada.
         - Una prueba que lee fuera del módulo de Go corre sin caché en el gate (FND-173), porque Go no vigila esos archivos.
+        - --cambios-desde nunca salta una suite sin rutas, una con una ruta sin archivos, una con una base que git no conoce ni nada con --completo; al publicar una versión y en main corre todo.
 pruebas:
     comandos:
         - cd cli && go test ./pkg/audit/ -run 'Coverage|TestCommand|SinMedir|MarcarRecomendaciones|Suite|VerificarRutas|InformeDeRutas|ParandoAlBloquear|RunAll|LogDeFallo'
-ultima_revision: "2026-11-26"
-revisado_en_commit: d0ddfc22c262
+        - cd cli && go test ./pkg/audit/ -run CambiosDesde && go test -count=1 ./cmd/ -run 'AreasDelPR|CambiosDesde'
+ultima_revision: "2026-12-07"
+revisado_en_commit: ce2fa624e912

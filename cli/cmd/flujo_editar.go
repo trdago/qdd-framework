@@ -177,6 +177,23 @@ var flujoItemQuitarCmd = &cobra.Command{
 	},
 }
 
+var flujoItemProbarCmd = &cobra.Command{
+	Use:   "probar <flujo> <nodo> [item]",
+	Short: "Vuelve a pendiente una prueba del nodo (o todas, sin item) para que la IA la corra de nuevo; la última corrida queda a la vista",
+	Args:  cobra.RangeArgs(2, 3),
+	Run: func(cmd *cobra.Command, args []string) {
+		editarFlujo(cmd, args[0], flujoDe, flujo.VolverAProbar(args[1], itemOpcional(args)))
+	},
+}
+
+// itemOpcional es el tercer argumento de item probar, o vacío para todas las pruebas del nodo.
+func itemOpcional(args []string) string {
+	if len(args) < 3 {
+		return ""
+	}
+	return args[2]
+}
+
 func editarFlujo(cmd *cobra.Command, id, de string, cambio flujo.Cambio) {
 	_, linea, err := flujo.Editar(estadoRaiz(), id, de, time.Now(), cambio)
 	if err != nil {
@@ -280,10 +297,10 @@ func init() {
 	flujoEnviarCmd.Flags().BoolVar(&flujoJSON, "json", false, "Salida JSON, para el panel")
 	flujoNuevoCmd.Flags().BoolVar(&flujoJSON, "json", false, "Salida JSON, para el panel")
 	flujoDevolverCmd.Flags().IntVar(&flujoN, "n", 0, "Cuántas líneas")
-	for _, c := range []*cobra.Command{flujoItemAgregarCmd, flujoItemMarcarCmd, flujoItemQuitarCmd} {
+	for _, c := range []*cobra.Command{flujoItemAgregarCmd, flujoItemMarcarCmd, flujoItemQuitarCmd, flujoItemProbarCmd} {
 		c.Flags().StringVar(&flujoDe, "de", flujo.DeIA, "Quién la hace: ia o persona, que la deja por enviar")
 	}
 	flujoItemMarcarCmd.Flags().StringVar(&flujoEvidencia, "evidencia", "", "De dónde sale la marca: la carpeta del run, un commit, «a mano»")
-	flujoItemCmd.AddCommand(flujoItemAgregarCmd, flujoItemMarcarCmd, flujoItemQuitarCmd)
+	flujoItemCmd.AddCommand(flujoItemAgregarCmd, flujoItemMarcarCmd, flujoItemQuitarCmd, flujoItemProbarCmd)
 	flujoCmd.AddCommand(append(ediciones, flujoItemCmd, flujoPreguntarCmd, flujoResponderCmd, flujoPedirDetalleCmd, flujoDeshacerCmd, flujoEnviarCmd, flujoDevolverCmd, flujoNuevoCmd)...)
 }

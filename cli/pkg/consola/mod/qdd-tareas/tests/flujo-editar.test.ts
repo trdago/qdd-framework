@@ -384,6 +384,26 @@ test('una prueba se marca desde el nodo', async ($, on) => {
   expect(comandos(r, 'item')[1]).toEqual(['qdd', 'flujo', 'item', 'quitar', '--de', 'persona', '--', 'pago', 'llega', 'i4'])
 })
 
+// MEJ-039: ↻ vuelve a probar una prueba desde su nodo y llama a la IA en el acto; la última corrida sigue a la vista.
+test('una prueba se vuelve a probar desde el nodo y la IA lo recibe en el acto', async ($, on) => {
+  const r = conItems(nuevo())
+  const ui = await abrir($, on, r)
+  await elegir(ui)
+  expect(await ui.find({ key: 'fl-item-probar-i4' })).toBeUndefined()
+  await ui.press({ key: 'fl-item-probar-i1' })
+  await esperar()
+  expect(comandos(r, 'item')[0]).toEqual(['qdd', 'flujo', 'item', 'probar', '--de', 'persona', '--', 'pago', 'llega', 'i1'])
+  expect(r.enviados.length).toBe(1)
+})
+
+test('una prueba pendiente que ya corrió muestra su última corrida', async ($, on) => {
+  const r = conItems(nuevo())
+  Object.assign(r.dibujo.nodos[0].items[0], { estado: 'pendiente', cuando: '2026-12-07T12:00:00Z' })
+  const ui = await abrir($, on, r)
+  await elegir(ui)
+  expect(await ui.find({ type: 'Text', text: /última corrida.*run_1/ })).toBeDefined()
+})
+
 // RFC 0025: una nota es interna hasta que la persona la comparte; solo entonces la ve el cliente en el archivo.
 test('una nota se comparte con el cliente y vuelve a ser interna desde el nodo', async ($, on) => {
   const r = conItems(nuevo())

@@ -1,0 +1,81 @@
+diff --git a/cobros/cli.py b/cobros/cli.py
+index 78fc5d5..87588ac 100644
+--- a/cobros/cli.py
++++ b/cobros/cli.py
+@@ -78,6 +78,11 @@ def construir():
+     ip = sub.add_parser("importar-pagos")
+     ip.add_argument("archivo")
+ 
++    rl = sub.add_parser("reembolsar-linea")
++    rl.add_argument("pago_id", type=int)
++    rl.add_argument("indice", type=int)
++    rl.add_argument("cantidad", type=int)
++
+     ls = sub.add_parser("listar")
+     ls.add_argument("--desde", type=dia)
+     ls.add_argument("--hasta", type=dia)
+@@ -132,6 +137,8 @@ def ejecutar(t, args):
+         print(f"cargados {r['cargados']}")
+         for fila, motivo in r["rechazados"]:
+             print(f"fila {fila}: {motivo}")
++    elif args.comando == "reembolsar-linea":
++        print(t.reembolsar_linea(args.pago_id, args.indice, args.cantidad).id)
+     elif args.comando == "listar":
+         for f in t.listar_facturas(args.desde, args.hasta):
+             tot = t.totales(f.id)
+diff --git a/cobros/modelo.py b/cobros/modelo.py
+index 8664efb..f9cb03d 100644
+--- a/cobros/modelo.py
++++ b/cobros/modelo.py
+@@ -48,6 +48,8 @@ class Reembolso:
+     pago_id: int
+     monto_centavos: int
+     creado_en: datetime
++    linea: int | None = None       # índice de la línea devuelta, si fue por línea
++    unidades: int | None = None
+ 
+ 
+ def a_dict(obj):
+diff --git a/cobros/tienda.py b/cobros/tienda.py
+index 77cf5b0..de5aa4a 100644
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
+@@ -283,7 +283,28 @@ class Tienda:
+     def pagos_de(self, factura_id):
+         return [p for p in self.pagos.values() if p.factura_id == factura_id]
+ 
+-    def reembolsar(self, pago_id, monto_centavos):
++    def reembolsar_linea(self, pago_id, indice_linea, cantidad):
++        """Devuelve unidades de una línea: su precio con el descuento de la factura y su IVA. Pasa por reembolsar, así
++        que nunca supera lo pagado."""
++        if pago_id not in self.pagos:
++            raise KeyError(f"no existe el pago {pago_id}")
++        factura = self.factura(self.pagos[pago_id].factura_id)
++        if not 0 <= indice_linea < len(factura.lineas):
++            raise ValueError(f"la factura {factura.id} no tiene la línea {indice_linea}")
++        if not isinstance(cantidad, int) or cantidad <= 0:
++            raise ValueError("la cantidad tiene que ser un entero positivo")
++        linea = factura.lineas[indice_linea]
++        devueltas = sum(r.unidades or 0 for p in self.pagos_de(factura.id) for r in self.reembolsos_de(p.id)
++                        if r.linea == indice_linea)
++        if devueltas + cantidad > linea.cantidad:
++            raise ValueError(f"la línea tiene {linea.cantidad} unidades y ya se devolvieron {devueltas}")
++        neto = linea.precio_centavos * cantidad
++        base = neto - neto * factura.descuento_porcentaje // 100
++        moneda = self.cliente(factura.cliente_id).moneda
++        iva = 0 if moneda == "USD" else porcentaje_al_par(base, IVA_PORCENTAJE)
++        return self.reembolsar(pago_id, base + iva, linea=indice_linea, unidades=cantidad)
++
++    def reembolsar(self, pago_id, monto_centavos, linea=None, unidades=None):
+         if pago_id not in self.pagos:
+             raise KeyError(f"no existe el pago {pago_id}")
+         if not isinstance(monto_centavos, int) or monto_centavos <= 0:
+@@ -294,7 +315,7 @@ class Tienda:
+             raise ValueError(f"el pago {pago_id} es de {pago.monto_centavos} y ya se reembolsaron {ya}: "
+                              f"no alcanza para {monto_centavos}")
+         reembolso = Reembolso(id=self._siguiente(self.reembolsos), pago_id=pago_id,
+-                              monto_centavos=monto_centavos, creado_en=self.reloj())
++                              monto_centavos=monto_centavos, creado_en=self.reloj(), linea=linea, unidades=unidades)
+         self.reembolsos[reembolso.id] = reembolso
+         self.guardar()
+         self._auditar("reembolso", reembolso)

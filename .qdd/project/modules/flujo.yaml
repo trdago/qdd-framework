@@ -33,6 +33,7 @@ objetivo_tecnologico:
         - El raíz es el de qdd estado (estadoRaiz), para que el panel y la IA vean la misma carpeta. Desde un worktree dentro de otro proyecto con tablero, el flujo queda en ese proyecto.
         - Las ediciones son comandos de qdd flujo, usados igual por el panel y la IA. Solo --de persona las deja por enviar, para que la IA no se llame a sí misma.
         - Un comentario y un pedido de detalle llaman a la IA en el acto, porque piden respuesta. Una edición espera a «Enviar a la IA» o al próximo mensaje del chat, para no gastar un turno por cambio.
+        - 'Volver a probar (MEJ-039): ↻ en cada prueba del nodo corre qdd flujo item probar, que la deja pendiente con su evidencia y su cuándo como la última corrida y llama a la IA en el acto, como un comentario, porque pide una respuesta; sin ítem vuelven todas las pruebas del nodo. La IA la corre con qdd-human y la marca. Ver la corrida en vivo, con su paso y sus capturas, espera a que qdd-human escriba su avance.'
         - Los comentarios viven en el YAML versionado. Lo que falta enviar y lo que se puede deshacer vive en .qdd/working/flujos/<id>.jsonl, sin versionar, con tope de 50.
         - 'Los comentarios viajan al teléfono pasados por el ocultador, y el teléfono edita y comenta con Pro (decisión de la persona, 2026-11-06; RFC 0013). Una operación del teléfono es un JSON de esquema cerrado (flujo.LeerOperacion) sin campo de autor: siempre es de la persona.'
         - 'Un nodo se elige y se trabaja sobre el dibujo (pedido de la persona, 2026-11-08: «no me gusta tener que bajar hasta abajo para una acción al nodo del flujo; me gustaría que fuera directa sobre el elemento para no perder el hilo»). Cada bloque del dibujo lleva sus tramos (qué columnas de qué línea son de qué nodo) y los mueve al apilarse, ponerse lado a lado o colgar con sangría; qdd flujo ver --json entrega cada línea partida en segmentos {texto, nodo}. El panel dibuja el tramo de un nodo como botón ahí donde se ve, la caja de un grupo del panorama lo abre, y la tarjeta del elegido se abre justo debajo de su última línea. La lista de nodos queda debajo, para el teclado y los nodos que el nivel esconde, sin repetir la tarjeta. Mover y las flechas se eligen con un clic en el otro nodo, en el dibujo o en la lista. Un qdd sin segmentos deja la tarjeta en la lista, como antes.'
@@ -89,5 +90,5 @@ fuentes:
     - cli/cmd/flujo_editar.go
     - cli/pkg/flujo/dibujo.go
     - cli/pkg/consola/mod/qdd-tareas/hooks/register.js
-ultima_revision: "2026-12-06"
-revisado_en_commit: 763c0352856a
+ultima_revision: "2026-12-07"
+revisado_en_commit: 8223e7150ac6

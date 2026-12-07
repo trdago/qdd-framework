@@ -115,6 +115,37 @@ Lo que enseñó:
 - **Una herramienta puede cambiar sin que cambie un archivo.** La versión de cada programa de `requiere` entra en la huella. Un programa que no esté declarado ahí solo lo cubre el vencimiento a las 24 h.
 - **Otros lenguajes pueden tener el mismo agujero de caché que FND-173.** Un proyecto que use la caché de su ejecutor tiene que declarar lo que esas pruebas leen.
 
+## El CI de un PR (2026-12-07)
+
+La persona pidió que el CI no corra todas las pruebas en cada PR: solo las estructurales generales y las de lo que
+cambió, con las pruebas pasando antes en la máquina de desarrollo. Para publicar una versión sigue corriendo todo: es la
+opción recomendada, y la eligió el modo goal.
+
+**Lo que se midió.** El CI de un PR tardaba unos 4 minutos con sus trabajos en paralelo, y corría las pruebas dos veces
+(`make test` y `make audit`). El trabajo de rendimiento en macOS tardó 1 a 2 minutos en 37 de 38 corridas; en la otra,
+GitHub no le dio máquina en 15 minutos y el PR no se pudo integrar. Un PR de documentos o del experimento corría igual
+las herméticas, Windows, rendimiento en tres sistemas y certificar desde cero.
+
+**Decisiones.**
+
+1. **Local primero.** El hook de antes del push ya corre `make build && make test`: lo pesado se paga en la máquina de
+   desarrollo, donde además queda recordado (decisión 2).
+2. **`qdd audit --cambios-desde <rama>`.** En el CI de un PR salta las suites con `rutas` en las que nada cambió desde esa
+   rama: cuenta commits, árbol, archivos nuevos y `.qdd/config.yaml`. Las reglas y las suites sin `rutas` corren siempre: son
+   lo estructural. `--verificar-rutas` hace lo mismo, porque una dependencia sin declarar llega cuando cambian los
+   archivos de la suite. Vale para cualquier proyecto con QDD, no solo para este.
+3. **Ante la duda, corre.** No se salta nada sin `rutas`, con una ruta sin archivos, con una base que git no conoce, ni
+   con `--completo`. En `main` y al publicar corre todo.
+4. **Los trabajos pesados, por área.** En este repositorio, `.github/areas-del-pr.sh` dice si el PR toca Go, el panel web
+   o el instalador. Las herméticas, Windows, rendimiento y certificar desde cero corren solo si toca su área. Un cambio en
+   `.github/` o en el `Makefile` corre todo.
+5. **Las rutas de este repositorio.** La suite grande de Go declara `cli` y `.qdd/core`. `cmd` y `blueprints`, que leen
+   fuera de `cli/`, siguen en su suite sin rutas, y la raíz y `ui`, sin pruebas, las cubre compilar. `qdd audit
+   --verificar-rutas` dio completas las cinco suites con rutas.
+
+**Límite.** Un PR que cambia algo que una suite usa sin declararlo no la corre en el CI. La red sigue siendo la misma de
+antes: la corrida completa en `main` y al publicar, que llega antes que cualquier persona.
+
 ## Pendiente
 
 - **Elegir pruebas dentro de una suite** (por ejemplo, `jest --findRelatedTests`): se declara como comando del proyecto, sin regla nueva de QDD.

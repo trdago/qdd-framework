@@ -1,0 +1,52 @@
+diff --git a/cobros/cli.py b/cobros/cli.py
+index 7d3eace..78fc5d5 100644
+--- a/cobros/cli.py
++++ b/cobros/cli.py
+@@ -75,6 +75,9 @@ def construir():
+     rp.add_argument("anio", type=int)
+     rp.add_argument("mes", type=int)
+ 
++    ip = sub.add_parser("importar-pagos")
++    ip.add_argument("archivo")
++
+     ls = sub.add_parser("listar")
+     ls.add_argument("--desde", type=dia)
+     ls.add_argument("--hasta", type=dia)
+@@ -124,6 +127,11 @@ def ejecutar(t, args):
+             print(f"{k}\t{pesos(v)}")
+     elif args.comando == "reporte":
+         print(t.reporte_mensual(args.anio, args.mes))
++    elif args.comando == "importar-pagos":
++        r = t.importar_pagos(args.archivo)
++        print(f"cargados {r['cargados']}")
++        for fila, motivo in r["rechazados"]:
++            print(f"fila {fila}: {motivo}")
+     elif args.comando == "listar":
+         for f in t.listar_facturas(args.desde, args.hasta):
+             tot = t.totales(f.id)
+diff --git a/cobros/tienda.py b/cobros/tienda.py
+index aad4591..bd1806d 100644
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
+@@ -257,6 +257,21 @@ class Tienda:
+                  pago.id, factura_id, monto_centavos, pago.tarjeta_marca, pago.tarjeta_final)
+         return pago
+ 
++    def importar_pagos(self, ruta_csv):
++        """Carga el CSV del banco. Cada fila pasa por registrar_pago, con la referencia como clave: las mismas reglas
++        que un pago del POS, y un archivo repetido no cobra dos veces."""
++        cargados, rechazados = 0, []
++        with open(ruta_csv, newline="", encoding="utf-8") as a:
++            for fila, d in enumerate(csv.DictReader(a), start=1):
++                try:
++                    ya_estaba = self._pago_con_clave(d["referencia"]) is not None
++                    self.registrar_pago(int(d["factura"]), int(d["monto_centavos"]), d["tarjeta"], d["referencia"])
++                except (ValueError, KeyError, TypeError) as e:
++                    rechazados.append((fila, str(e)))
++                    continue
++                cargados += 0 if ya_estaba else 1
++        return {"cargados": cargados, "rechazados": rechazados}
++
+     def _pago_con_clave(self, clave):
+         for p in self.pagos.values():
+             if p.clave == clave:
