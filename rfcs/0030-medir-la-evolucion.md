@@ -122,6 +122,49 @@ Huella sha256 de `base`, `pedidos`, `oculta`, `referencia`, `correr_oculta.sh` y
 `6bdbb0f0b19a24deef4968a38810797293e7b48d79c77d17f51f5f0cb4f19e90`. El arnés se niega a seguir una repetición si la
 huella cambia.
 
+**Cambio después de congelar: aislamiento (2026-12-07, con la repetición 1 en curso).** La persona preguntó si una
+sesión podía hacer trampa. Auditadas las primeras sesiones, ninguna miró fuera de su proyecto, pero tenían a mano
+herramientas para escribirles a otras consolas de Claude de la máquina (que conocen el experimento) y para buscar en la
+web (la batería ya es pública). Desde la repetición 2, en los dos brazos por igual:
+
+- esas herramientas quedan bloqueadas (`SendMessage`, `ListAgents`, `WebSearch`, `WebFetch`, `RemoteTrigger`);
+- cada sesión pasa por `auditar.py`: herramientas prohibidas usadas, rutas fuera de su repetición (el home, otros
+  proyectos, la memoria de otras sesiones), la batería, la referencia y el otro brazo. Una sesión que no salga limpia se
+  revisa a mano y, si vio algo que no debía, no se cuenta.
+
+La repetición 1 corre con el arnés anterior y se audita igual al terminar. Ni la batería, ni los pedidos, ni el criterio
+cambiaron; endurecerlo desde la repetición 2 lo eligió el modo goal (su opción recomendada, no la persona). Huella
+nueva, con `auditar.py`: `431f4932779f951f378e6c3f56a4a177a7b8737b8f4bf59d06566b1ccbb3d148`.
+
+## Perfil: dónde QDD es más fuerte y dónde no
+
+**Origen:** la persona, 2026-12-07, a mitad del piloto: no se trata de forzar un resultado, sino de encontrar dónde QDD
+es más fuerte, dónde no y cómo mejorarlo, para complementar el veredicto, no para reemplazarlo. El criterio de éxito de
+arriba no cambia; esto se agrega, y se escribe antes de ver el piloto completo.
+
+**Calidad de lo que cada brazo deja,** medida sobre el código de cada pedido, sin sesiones nuevas ni gasto:
+
+- **Pruebas cruzadas:** las pruebas propias de un brazo se corren contra el código del otro, en el mismo pedido. Si el
+  código de A falla más pruebas de B que al revés, las de B protegen cosas que A no cuidó (y viceversa).
+- **Fuerza de las pruebas propias:** se inyectan errores pequeños en el código (mutaciones: cambiar un `<` por `<=`,
+  un redondeo, una condición) y se cuenta qué parte atrapan las pruebas de cada brazo. Es la medida directa de «lo que
+  falla no vuelve a fallar»: una prueba que no atrapa la mutación no habría atrapado la regresión.
+- **Las mismas revisiones de calidad para los dos:** complejidad, duplicación, `else`, cobertura de sus pruebas y las
+  reglas de código de `qdd audit` (solo las de código: no se cuentan fichas ni archivos de QDD que A no tiene).
+- **Para un relevo:** cuánto le cuesta a una sesión nueva entender el proyecto final de cada brazo, con la misma
+  pregunta sobre su diseño contestada sin tocar código y corregida contra la referencia.
+
+**Series de regresión fuerte (parte 3, propuesta).** Los pedidos de la parte 1 prueban trampas suaves. Una segunda
+serie, escrita y congelada igual que la primera, con revisión ciega, apunta a donde los proyectos reales se rompen:
+
+- **refactors** («ordena `tienda.py`», «acelera los totales»), donde se reintroducen bugs viejos;
+- **arreglos que solo viven en una prueba o un finding,** no en el README;
+- **pedidos que contradicen sin decirlo un arreglo anterior,** como los haría otra persona del equipo;
+- **más pedidos y más código,** para que lo anterior ya no quepa en el contexto de la sesión.
+
+Si en esas series QDD tampoco evita más regresiones que Claude Code solo, el perfil lo dice igual. Cada tramo del perfil
+(más fuerte, igual, más débil) va al informe con su número y, donde QDD pierde, un finding.
+
 ## Parte 2: un proyecto real, con la documentación de QDD separada de QDD
 
 **Origen:** la persona, 2026-12-07: «tomar un proyecto grande, copiarlo a ambientes controlados y pedir al azar 3 tareas
