@@ -6,6 +6,9 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Fixed
+- **El audit avisa antes del commit cuando una función nueva no está en la ficha o una prueba existente pasa a esperar otra cosa (FND-379).** Dos recomendaciones nuevas, sin bloquear: HEART-05 nombra las definiciones públicas nuevas que la ficha no menciona y HEART-06 nombra cada prueba que ya existía y cambió. En la repetición 5 del RFC 0030 las dos cosas juntas rompieron el CSV por 9 sesiones sin que el audit dijera nada.
+
 ### Added
 - **Cambiar una decisión de la ficha sin reescribirla (plan 1 de tiempo).** `qdd_module_save` con `agregar` acepta `cambia <id>: texto nuevo`, y el contexto muestra el id corto de cada decisión. La IA ya no reescribe la ficha entera para corregir una regla: el texto que escribe explica el 94 % del tiempo de una sesión.
 

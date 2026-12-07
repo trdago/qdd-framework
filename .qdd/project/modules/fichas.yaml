@@ -6,6 +6,8 @@ rutas:
     - cli/pkg/modules/modules.go
     - cli/pkg/modules/agregar.go
     - cli/cmd/mcp_modules.go
+    - cli/pkg/modules/cambios_sin_ficha.go
+    - cli/pkg/audit/module_heart.go
 objetivo_operativo:
     problema: 'Una IA que cambia un módulo sin conocer su objetivo, sus decisiones y sus invariantes los rompe sin saberlo. La ficha es el contrato del módulo: la escribe una IA, la aprueba una persona y la lee la próxima IA antes de tocar código.'
     usuarios: Las IAs que trabajan con QDD (vía qdd_project_context) y las personas que aprueban cada ficha.
@@ -23,13 +25,15 @@ objetivo_tecnologico:
         - 'Rutas futuras (FND-340, 2026-12-04): guardar y aprobar una ficha aceptan una ruta que todavía no existe, porque el método pide la ficha y las pruebas antes del código (19 rechazos en 6 proyectos). Validate, que usa qdd audit (HEART-01), sigue exigiendo que exista: al commitear el código ya está, y ahí se atrapa una ruta mal escrita.'
         - 'Guardar por partes (RFC 0030, 2026-12-07): qdd_module_save con agregar (líneas planas «id: X» y «decision|invariante|comando|ruta|fuente: texto», sin YAML anidado) suma a la ficha existente sin repetir lo que ya tiene y la guarda como borrador por el mismo camino que una ficha entera. En las repeticiones 1 a 4, 85–90 % de cada guardado repetía la ficha anterior (17–42k tokens de salida por corrida) y 6 de 65 se rechazaron por YAML mal escrito. Cambiar objetivos o arquitectura sigue siendo con ficha_yaml entera. Las descripciones del MCP se acortaron para que el parámetro nuevo quepa en el tope de 16000 caracteres de tools/list.'
         - 'Cambiar por id (plan 1 de tiempo, la persona eligió 2026-12-07): agregar acepta «cambia <id>: texto nuevo», que reemplaza en su lugar la decisión o invariante cuyo id empieza así (al menos 4 letras). El contexto muestra cada decisión con sus 4 primeras letras entre corchetes. En la repetición 5 la única reescritura entera fuera de una ficha nueva fue para cambiar una decisión, y el texto que escribe la IA explica el 94 % del tiempo de una sesión. Cambiar una invariante le cambia el id y deja sus citas viejas por revisar, como al reescribirla.'
+        - 'El cambio sin commitear se mira antes del commit (FND-379, RFC 0030 rep 5, 2026-12-07): HEART-02 solo cuenta commits y el audit corre antes. HEART-05 recomienda anotar en la ficha una definición pública nueva (def, func, function, fn, class; en Go solo las exportadas; sin las que empiezan con _) que la ficha no nombra, salvo que la ficha cambie en el mismo cambio. HEART-06 recomienda revisar una prueba que ya existía y cambió líneas (cualquier línea, no solo las que dicen assert: en la rep 5 lo roto fue la continuación de una aserción): cambiar lo que una prueba esperaba es cambiar una promesa ya entregada. Las dos son recomendaciones, sin bloquear, hasta medir en una repetición si la IA les hace caso y cuánto ruido meten.'
     invariantes:
         - Una ficha guardada por una IA queda en borrador; solo una persona (o quien tenga la aprobación delegada) la aprueba.
         - 'Un invariante solo cuenta como probado si una prueba cita su id actual: cambiar el texto de la promesa invalida las citas viejas hasta que alguien revise la prueba y la cite de nuevo.'
         - 'Un «cambia» que no calza con exactamente una decisión o invariante, o que viene sin texto, no guarda nada de ese agregar: la ficha nunca queda a medias.'
+        - 'HEART-06 no cuenta mover una línea de lugar dentro del mismo archivo, una línea en blanco, un comentario ni un archivo de pruebas nuevo: solo lo que una prueba existente dejó de esperar.'
 pruebas:
     comandos:
         - cd cli && go test ./pkg/modules/ ./pkg/blueprints/ -run 'Module|Ficha|Conformar|Conformidad'
         - cd cli && go test -count=1 ./pkg/modules/ -run Agregar && go test -count=1 ./cmd/ -run ModuleSave
 ultima_revision: "2026-12-07"
-revisado_en_commit: 1976ebb6a52f
+revisado_en_commit: 1224a7f73401
