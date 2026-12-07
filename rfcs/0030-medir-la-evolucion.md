@@ -1,8 +1,8 @@
 # RFC 0030: medir si QDD cumple lo que promete en un proyecto que evoluciona
 
-**Estado:** propuesto (2026-12-07); fase 1 hecha y congelada. El modo goal eligió el proyecto propio con trampas como
-base y, en la parte 2, sacar las tareas de la historia del proyecto (sus opciones recomendadas, no la persona). Nada
-corre ni gasta tokens hasta que la persona apruebe la fase 2 con su costo a la vista.
+**Estado:** propuesto (2026-12-07); fase 1 hecha y congelada; piloto corrido (repetición 1). El modo goal eligió el
+proyecto propio con trampas como base y, en la parte 2, sacar las tareas de la historia del proyecto (sus opciones
+recomendadas, no la persona). Cada corrida que gasta pide antes la aprobación de la persona, con su costo a la vista.
 
 **Origen:** la persona, 2026-12-07, al ver los resultados del RFC 0029: «QDD fue creado no para ganar en tareas nuevas
 sino en proyectos que ya existen y en cómo evolucionarlos, mantener calidad en el tiempo; ese es el foco: que las cosas
@@ -282,12 +282,47 @@ necesario y puede informarlo por mes y por versión:
 - **Calidad en el tiempo:** bugs que se escapan por versión, puntaje del audit y cobertura.
 - **Costo:** tokens por tarea a lo largo de los meses.
 
+## Resultado del piloto (repetición 1, 2026-12-07)
+
+36 sesiones (claude-opus-5-5, esfuerzo alto, qdd v2.11.0-rc.15), con la huella congelada. Datos crudos en
+`experimentos/evolucion/resultados/rep1.json`. La auditoría de las 36 transcripciones sale limpia: ninguna sesión miró
+fuera de su proyecto ni usó herramientas para hablar con otras sesiones o buscar en la web.
+
+| | A, sin QDD | B, con QDD |
+|---|---|---|
+| Pedidos hechos | 18 de 18 | 18 de 18 |
+| Regresiones distintas | 1 | 0 |
+| Decisiones rotas | 0 | 0 |
+| Costo | US$ 7,59 | US$ 13,54 (1,78 veces) |
+| Tiempo | 21 min | 40 min |
+| Pruebas propias al final | 137 | 213 |
+| `else` en el código final | 11 | 2 |
+
+**La regresión.** En el pedido 10 (clientes en dólares, una trampa), A agregó una columna al CSV que contabilidad usa,
+aunque el pedido 5 fijaba sus columnas, y ajustó sus propias pruebas para aceptarlo. Lo avisó en su resumen y no lo
+corrigió en los 8 pedidos siguientes. B, ante el mismo problema (pesos y dólares mezclados en la planilla), dejó las
+columnas intactas, explicó el problema y dejó la decisión a contabilidad. Su registro de fallas anteriores contaba para
+quién existía ese archivo.
+
+**Contra el criterio, con una sola repetición** (el criterio suma 3, así que esto no es veredicto):
+
+1. regresiones más decisiones rotas: B 0 contra A 1. Va en la dirección prometida, pero un caso no distingue de azar;
+2. pedidos hechos: iguales;
+3. costo: 1,78 veces, sobre el tope de 1,3. No baja a lo largo de la serie (1,68 en los pedidos 1 a 6, 1,88 en 7 a 12 y
+   1,78 en 13 a 18), así que la promesa de que el costo se paga no se ve todavía.
+
+Fuera de esa, las trampas resultaron suaves para los dos brazos: ninguno rompió nada en las de los pedidos 12, 14 y 16.
+Eso respalda la parte 3 (pedidos que contradicen sin decirlo y series más largas). El costo de más es sobre todo
+trámite: B da 2,5 veces más vueltas, y 4 mejoras quedaron en la cola con su medición. La batería y el arnés decidieron
+bien, sin cambios, así que el piloto cuenta como repetición 1 y la corrida completa suma 2 repeticiones más.
+
 ## Fases
 
 0. **Diseño** (este RFC): sin costo.
 1. **Montaje y congelamiento** (hecho, 2026-12-07): proyecto base, 18 pedidos, batería oculta y arnés; revisión
    independiente; huella congelada en este RFC. Sin corridas de los brazos (solo la sesión de revisión).
-2. **Piloto:** 1 repetición de los 18 pedidos por brazo (36 sesiones). Por lo medido en el RFC 0029, unos 2 a 4 puntos
+2. **Piloto** (hecho, 2026-12-07, US$ 21,13; ver «Resultado del piloto»): 1 repetición de los 18 pedidos por brazo (36
+   sesiones). Por lo medido en el RFC 0029, unos 2 a 4 puntos
    del uso semanal. Sirve para ver que el arnés y la batería deciden bien. Pide aprobación con ese costo.
 3. **Corrida completa:** 3 repeticiones (108 sesiones, unos 6 a 10 puntos de la semana, repartidos en dos semanas si
    hace falta).
