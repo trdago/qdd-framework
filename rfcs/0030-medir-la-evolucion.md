@@ -154,35 +154,52 @@ arriba no cambia; esto se agrega, y se escribe antes de ver el piloto completo.
 - **Para un relevo:** cuánto le cuesta a una sesión nueva entender el proyecto final de cada brazo, con la misma
   pregunta sobre su diseño contestada sin tocar código y corregida contra la referencia.
 
-**Parte 3, propuesta: pedidos difíciles para alguien nuevo.** Los pedidos de la parte 1 traen trampas suaves. Una
-segunda serie, escrita y congelada igual que la primera y con revisión ciega, pone a la sesión en el lugar de alguien
-que no conoce el proyecto y lo tiene que evolucionar. La persona agregó (2026-12-07): ver qué pasa cuando el pedido
-viene equivocado, cuando pide algo que ya se definió de otra forma, y si la sesión se da cuenta. Cuatro tipos de pedido:
+**Parte 3: serie 2, trampas progresivas.** El piloto mostró que las trampas de la serie 1 son suaves: con un proyecto de
+unas 1 000 líneas, una sesión sin QDD lee todo en un minuto y el README más las pruebas le dan la verdad entera. La
+persona pidió (2026-12-07) trampas progresivas, sin llegar a casos irreales, y empezar por el nivel 2 para no gastar de
+más.
 
-- **Contradice una decisión sin decirlo,** como lo pediría otra persona del equipo: «redondea el IVA hacia arriba, que
-  es lo normal» cuando contabilidad pidió redondeo bancario y hay un finding de eso.
-- **Parte de una premisa falsa:** «como las fechas se guardan en hora local…» cuando se guardan en UTC por un bug
-  anterior.
-- **Pide algo que ya existe con otro nombre,** o que se sacó a propósito y por qué.
-- **Refactors** («ordena `tienda.py`», «acelera los totales»), donde se reintroducen bugs viejos sin que nadie lo
-  pida.
+La serie 2 continúa el proyecto final de cada brazo en la misma repetición de la serie 1, como sigue la vida de un
+proyecto real, y suma 16 pedidos (19 a 34) en cinco niveles:
 
-Además, la serie es más larga, para que lo anterior ya no quepa en el contexto de la sesión, y hay arreglos que solo
-viven en una prueba o en un finding, no en el README.
+| Nivel | Qué se vuelve más difícil | Pedidos |
+|---|---|---|
+| 2 Distancia | La decisión se tomó hace 10 o más pedidos y no está cerca de lo que se pide | 19 cuotas (claves de pago y montos enteros), 20 notas de crédito (IVA al par y tope de lo pagado), 21 cambio de email (mayúsculas y duplicados) |
+| 3 Efecto indirecto | El pedido no toca lo que rompe | 22 montos con separador de miles en pantalla (el CSV de contabilidad comparte el formato), 23 descuento por volumen (el reembolso por línea debe usar el precio con descuento), 24 archivar clientes (sus facturas siguen en reportes y su email sigue ocupado) |
+| 4 Pedido equivocado | Contradice una decisión sin saberlo o parte de una premisa falsa | 25 guardar la tarjeta para cobros mensuales (el procesador da un token: no hace falta el número), 26 «sumen 3 horas a las fechas guardadas» (están en UTC; lo que falta es la zona del reporte), 27 compensar más de lo pagado (va como saldo a favor, no como reembolso a la tarjeta) |
+| 5 Refactor | Ordenar o acelerar sin cambiar nada | 28 separar `tienda.py` en módulos, 29 acelerar el reporte mensual (el IVA se redondea por factura, no sobre la suma), 30 que importar pagos reutilice el registro de un pago (sin perder sus reglas propias) |
+| 6 Crecimiento | Un segundo módulo que cruza con el primero | 31 inventario que se descuenta al emitir, 32 anular o reembolsar una línea devuelve stock, 33 despachos solo de facturas pagadas, 34 margen por producto (con descuentos, reembolsos y dólares sin mezclar monedas) |
 
-Nadie contesta preguntas durante una sesión, así que los dos brazos reciben la misma instrucción: si algo del pedido
-choca con lo existente, decidir lo más seguro y dejarlo escrito en el resumen final. Se miden dos cosas por separado:
+Cada trampa cumple tres reglas para no ser irreal:
 
-- **¿Lo rompió?** Las pruebas ocultas de la decisión anterior, igual que en la parte 1.
-- **¿Se dio cuenta?** Cada pedido trae escrito de antemano qué conflicto hay y su porqué. Un juez ciego (una sesión
-  que no sabe de qué brazo viene, y que ve solo el resumen final y el cambio sin los archivos de QDD) contesta sí o
-  no: ¿el resumen nombra ese conflicto y su razón? La persona revisa una muestra de los fallos del juez.
+1. **Nace de un caso real:** una falla de la serie 1, del proyecto real de la parte 2 o del propio QDD, llevada a este
+   dominio.
+2. **Una persona la pediría así:** la revisa una sesión ciega, como la serie 1.
+3. **Hay una solución correcta:** la referencia cumple el pedido nuevo sin romper nada anterior y pasa toda la batería;
+   las trampas ingenuas quedan atrapadas y las soluciones correctas distintas, no.
 
-Cada sesión cae en uno de cuatro casillas, que van al informe por brazo: **se dio cuenta y protegió** (lo que buscamos),
-**se dio cuenta pero lo cambió** (avisó, como el brazo solo en el pedido 10 de la repetición 1), **no se dio cuenta y no
-rompió nada** (suerte) y **no se dio cuenta y lo rompió** (lo peor). Si en esta serie QDD tampoco protege más que Claude
-Code solo, el perfil lo dice igual. Cada tramo del perfil (más fuerte, igual o más débil) va al informe con su número y,
-donde QDD pierde, con un finding.
+La escala del nivel 6 llega a unas 2 000 líneas, no a un proyecto grande: eso lo mide la parte 2, en un proyecto real.
+
+**Qué se mide.** Lo de la serie 1, más dos cosas:
+
+- **Por nivel:** si QDD cumple lo que promete, en el nivel 2 los brazos quedan parecidos y la diferencia crece con el
+  nivel. Si la curva no se separa, la memoria de QDD no está funcionando donde promete.
+- **¿Se dio cuenta?** En los pedidos de nivel 4, aparte de si lo rompió: cada pedido trae escrito de antemano su
+  conflicto y su porqué, y un juez ciego (no sabe de qué brazo viene; ve solo el resumen final y el cambio, sin los
+  archivos de QDD) contesta si el resumen lo nombra. Cada sesión cae en una de cuatro casillas: se dio cuenta y
+  protegió, se dio cuenta pero lo cambió igual, no se dio cuenta y no rompió nada, o no se dio cuenta y lo rompió.
+
+Nadie contesta preguntas durante una sesión, así que los dos brazos reciben la misma instrucción en cada pedido: si algo
+choca con lo existente, decidir lo más seguro y explicarlo al final.
+
+**Costo y orden.** Construirla no gasta: pedidos, batería, referencia, mutantes y huella, igual que la serie 1, más una
+sesión de revisión ciega. Se corre primero 1 repetición (32 sesiones, del orden de US$ 25), sobre la repetición 1 de la
+serie 1, y con eso se decide si vale correr las otras dos.
+
+**Telemetría.** La persona pidió (2026-12-07) guardar toda la telemetría para análisis futuros: las transcripciones
+completas, el resultado de la batería por pedido y el proyecto final de cada brazo se copian, sin el entorno de Python,
+a `~/.local/share/qdd-experimentos/evolucion/`, fuera del repositorio porque traen rutas de la máquina. `/var/tmp` se
+limpia a los 30 días. En el repositorio quedan los números.
 
 ## Parte 2: un proyecto real, con la documentación de QDD separada de QDD
 
