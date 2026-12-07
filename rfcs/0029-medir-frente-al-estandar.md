@@ -107,6 +107,41 @@ evaluación, no desarrollo: la regla de Docker solo para la base de datos (docs/
 3. **Informe y decisión:** el informe en `evidence/estandar/` y, según lo que muestre, findings para lo que QDD empeore
    y una pregunta a la persona sobre publicarlo.
 
+## Resultados
+
+Mismo modelo (Opus 5.5) y esfuerzo («high») en los dos brazos, misma instrucción, mismo contenedor de pruebas, tope de
+1 h y 10 USD por corrida. Brazo A: Claude Code sin plugins, hooks ni MCP del usuario. Brazo B: lo mismo más `qdd init`,
+el MCP de QDD, sus hooks de git y el plugin. Deciden las pruebas ocultas de SWE-bench (`swebench` 5.0.2). Costo en USD
+equivalente de API; a la persona le cuenta en su uso semanal.
+
+**Calibración (2026-12-07):** astropy-12907 y django-11099, una vuelta. Las dos resueltas en ambos brazos con el mismo
+parche en ~35 s; QDD costó 0,48 USD contra 0,35 (+36 %), con 2 turnos más por tarea para leer el contexto, escribir la
+prueba primero y dejar un finding. 1 punto del uso semanal.
+
+**Vuelta 1 sobre 20 difíciles (2026-12-07):** las 3 tareas de Verified estimadas en más de 4 h para una persona y 17
+de las de 1 a 4 h, elegidas con semilla fija (`tmp/estandar/tareas-dificiles.txt`). El cambio del plan (20 difíciles en
+vez de 50 del subconjunto de HAL) lo pidió la calibración: con tareas fáciles los dos brazos empatan y solo se ve el costo.
+
+| | Claude Code solo | Claude Code con QDD |
+|---|---|---|
+| Resueltas | 17 de 20 (85 %) | 16 de 20 (80 %) |
+| Costo total | 11,38 USD | 13,11 USD (+15 %) |
+| Tiempo total | 70 min | 76 min (+8 %) |
+| Turnos | 317 | 365 (+15 %) |
+| Agregó pruebas | 20 de 20 | 20 de 20 |
+| Con regresiones | 0 | 1 |
+| `else` agregados | 12 | 7 (−42 %) |
+
+Las dos fallaron las mismas 3 (xarray-6992, pytest-10356, sympy-18199). La única diferencia es sphinx-8548: con QDD
+el arreglo fue más estrecho, dejó una prueba oculta sin pasar y rompió `test_instance_variable`. Con una vuelta, una
+tarea de diferencia no separa un efecto de QDD del azar del modelo. Toda la vuelta gastó 1 punto del uso semanal, muy
+por debajo de lo estimado (10 a 20 %).
+
+**Lo que dice hasta aquí:** en tareas sueltas de SWE-bench, QDD no resuelve más y cuesta más; sí escribe menos `else`.
+SWE-bench no mide lo que QDD promete (pruebas que quedan, findings, no romper lo anterior a lo largo de muchas tareas):
+solo si una tarea pasa. Las vueltas 2 y 3 sobre las mismas 20 separan el azar; después se decide si hace falta una
+prueba propia de mantenimiento.
+
 ## Fuentes
 
 - Survey de diseño de agentes y harnesses, 2026: <https://arxiv.org/pdf/2606.20683>
