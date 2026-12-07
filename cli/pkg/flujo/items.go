@@ -30,6 +30,8 @@ const (
 	maxItem          = 500
 	maxItemsPorNodo  = 50
 	maxEvidenciaItem = 300
+	// maxCorrida: un paso de una prueba que dura más de un día no es una corrida, es una marca equivocada (MEJ-041).
+	maxCorrida = 24 * time.Hour
 )
 
 var tiposDeItem = []string{ItemPrueba, ItemNota, ItemCaracteristica, ItemFuncion}
@@ -44,8 +46,11 @@ type Item struct {
 	Estado    string `yaml:"estado,omitempty" json:"estado,omitempty"`
 	Evidencia string `yaml:"evidencia,omitempty" json:"evidencia,omitempty"`
 	Cuando    string `yaml:"cuando,omitempty" json:"cuando,omitempty"`
-	Autor     string `yaml:"autor,omitempty" json:"autor,omitempty"`
-	Visible   string `yaml:"visible,omitempty" json:"visible,omitempty"`
+	// Inicio y Fin son cuándo la corrida entró y salió de este paso (RFC 3339, MEJ-041); vacíos si la marca no los trae.
+	Inicio  string `yaml:"inicio,omitempty" json:"inicio,omitempty"`
+	Fin     string `yaml:"fin,omitempty" json:"fin,omitempty"`
+	Autor   string `yaml:"autor,omitempty" json:"autor,omitempty"`
+	Visible string `yaml:"visible,omitempty" json:"visible,omitempty"`
 }
 
 // AgregarItem suma un ítem al nodo; una prueba nace pendiente. La IA ve qué hay que probar y cómo marcarlo.
@@ -102,8 +107,60 @@ func idDeItem(items []Item) string {
 	return "i" + strconv.Itoa(mayor+1)
 }
 
+// Corrida es cuándo la prueba entró y salió del paso (MEJ-041): las dos o ninguna, en RFC 3339.
+type Corrida struct {
+	Inicio string
+	Fin    string
+}
+
+// duracion valida el tramo y dice cuánto duró; sin tramo, ok y cero.
+func (c Corrida) duracion() (time.Duration, bool, error) {
+	if c.Inicio == "" && c.Fin == "" {
+		return 0, false, nil
+	}
+	if c.Inicio == "" || c.Fin == "" {
+		return 0, false, fmt.Errorf("la corrida lleva --inicio y --fin juntos")
+	}
+	ini, err := time.Parse(time.RFC3339, c.Inicio)
+	if err != nil {
+		return 0, false, fmt.Errorf("--inicio %q no es una hora RFC 3339 (2026-11-07T10:00:00Z)", c.Inicio)
+	}
+	fin, err := time.Parse(time.RFC3339, c.Fin)
+	if err != nil {
+		return 0, false, fmt.Errorf("--fin %q no es una hora RFC 3339 (2026-11-07T10:00:00Z)", c.Fin)
+	}
+	d := fin.Sub(ini)
+	if d < 0 {
+		return 0, false, fmt.Errorf("--fin es anterior a --inicio")
+	}
+	if d > maxCorrida {
+		return 0, false, fmt.Errorf("la corrida dura %s: más de un día no es un paso de una prueba", DuracionTexto(d))
+	}
+	return d, true, nil
+}
+
+// DuracionTexto escribe una duración para la persona: «<1 s», «12 s», «1 min 05 s», «1 h 02 min».
+func DuracionTexto(d time.Duration) string {
+	if d < time.Second {
+		return "<1 s"
+	}
+	if d < time.Minute {
+		return fmt.Sprintf("%d s", int(d/time.Second))
+	}
+	if d < time.Hour {
+		return fmt.Sprintf("%d min %02d s", int(d/time.Minute), int(d%time.Minute/time.Second))
+	}
+	return fmt.Sprintf("%d h %02d min", int(d/time.Hour), int(d%time.Hour/time.Minute))
+}
+
 // MarcarItem pone el estado de una prueba. La evidencia es de esta marca: una marca nueva la reemplaza.
 func MarcarItem(nodo, item, estado, evidencia string, ahora time.Time) Cambio {
+	return MarcarItemConCorrida(nodo, item, estado, evidencia, Corrida{}, ahora)
+}
+
+// MarcarItemConCorrida es MarcarItem con el tramo de la corrida (MEJ-041). Como la evidencia, el tramo es de esta marca:
+// una marca sin tramo borra el de la anterior, y la duración queda en la línea del historial.
+func MarcarItemConCorrida(nodo, item, estado, evidencia string, corrida Corrida, ahora time.Time) Cambio {
 	return func(f *Flujo) (hecho, error) {
 		if !slices.Contains(estadosDePrueba, estado) {
 			return hecho{}, fmt.Errorf("estado %q: usa %s", estado, strings.Join(estadosDePrueba, ", "))
@@ -119,8 +176,17 @@ func MarcarItem(nodo, item, estado, evidencia string, ahora time.Time) Cambio {
 		if it.Tipo != ItemPrueba {
 			return hecho{}, fmt.Errorf("el ítem %s de %q es %s: solo una prueba pasa o falla", item, nodo, it.Tipo)
 		}
+		d, conTramo, err := corrida.duracion()
+		if err != nil {
+			return hecho{}, err
+		}
 		it.Estado, it.Evidencia, it.Cuando = estado, evidencia, ahora.UTC().Format(time.RFC3339)
-		return hecho{linea: fmt.Sprintf("%s %s «%s» %s %s: %s", simboloDePrueba(estado), n.ID, n.Nombre, it.ID, estado, it.Texto), entera: true}, nil
+		it.Inicio, it.Fin = corrida.Inicio, corrida.Fin
+		linea := fmt.Sprintf("%s %s «%s» %s %s: %s", simboloDePrueba(estado), n.ID, n.Nombre, it.ID, estado, it.Texto)
+		if conTramo {
+			linea += " (" + DuracionTexto(d) + ")"
+		}
+		return hecho{linea: linea, entera: true}, nil
 	}
 }
 

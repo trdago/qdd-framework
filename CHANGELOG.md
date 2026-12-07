@@ -7,6 +7,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ## [Unreleased]
 
 ### Added
+- **Cuánto tardó cada paso de una prueba (MEJ-041).** `qdd flujo item marcar` recibe `--inicio` y `--fin` de la corrida; el panel muestra ⏱ en cada prueba y en la fila de su nodo, y marca con 🐢 el nodo más lento. La duración queda en el historial del flujo para comparar corridas, y el skill de qdd-human pasa las horas del run.
 - **Ver las capturas de cada prueba desde su nodo (MEJ-040).** Una prueba marcada con la carpeta de su run lleva un botón 📷 en el panel que abre sus capturas (`screenshots/` del run de qdd-human). `qdd flujo item evidencia <flujo> <nodo> <item>` dice dónde están y las lista; `--abrir` las abre. Solo se abre lo que está dentro del proyecto.
 
 ## [2.11.0-rc.16] - 2026-12-07
