@@ -956,7 +956,7 @@ function filaDeNodo($, Box, Text, Button, Input, Select, id, s, d, n, ancho, con
   const abierto = s.elegido === n.id
   const comentarios = n.comentarios || []
   const marca = abierto ? '▾ ' : s.modo === 'flechas' && saleDe(d, s.elegido, n.id) ? '→ ' : '▸ '
-  const notas = (comentarios.length ? ' · ' + comentarios.length + ' ✎' : '') + resumenDeItems(n.items || [])
+  const notas = (comentarios.length ? ' · ' + comentarios.length + ' ✎' : '') + resumenDeItems(n.items || []) + tiempoDeNodo(d, n)
   const texto = acortar(n.nombre + notas, Math.max(1, ancho - 4))
   const clave = 'fl-n-' + n.id
   const boton = Button({ key: clave, label: marca + texto, plain: true, onPress: () => pulsarNodo($, id, s, d, n) })
@@ -1033,7 +1033,7 @@ function itemsDeNodo($, Box, Text, Button, id, n) {
       ...(prueba ? [Button({ key: 'fl-item-pasa-' + it.id, label: '✓', plain: true, onPress: () => marcar('pasa') }), Button({ key: 'fl-item-falla-' + it.id, label: '✗', plain: true, onPress: () => marcar('falla') }), Button({ key: 'fl-item-probar-' + it.id, label: '↻', plain: true, onPress: probar })] : []),
       Button({ key: 'fl-item-quitar-' + it.id, label: '−', plain: true, dimColor: true, onPress: () => correrFlujo($, id, ['item', 'quitar', '--de', 'persona', '--', id, n.id, it.id]) }),
     ]
-    const evidencia = it.evidencia ? [Text({ key: 'fl-item-ev-' + it.id, dimColor: true, size: 'caption', wrap: 'truncate-end', children: ['  ' + corridaDe(it)] })] : []
+    const evidencia = it.evidencia || (it.inicio && it.fin) ? [Text({ key: 'fl-item-ev-' + it.id, dimColor: true, size: 'caption', wrap: 'truncate-end', children: ['  ' + corridaDe(it)] })] : []
     return Box({
       key: 'fl-item-' + it.id,
       flexDirection: 'column',
@@ -1044,9 +1044,48 @@ function itemsDeNodo($, Box, Text, Button, id, n) {
 
 // corridaDe: la evidencia de la marca; en una prueba pendiente que ya corrió, es su última corrida y cuándo (MEJ-039).
 function corridaDe(it) {
-  if (it.estado !== 'pendiente') return it.evidencia
+  if (it.estado !== 'pendiente') return conDuracion(it, it.evidencia)
   const cuando = it.cuando ? new Date(it.cuando).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) + ' · ' : ''
-  return 'última corrida: ' + cuando + it.evidencia
+  return 'última corrida: ' + cuando + conDuracion(it, it.evidencia)
+}
+
+// MEJ-041: cuánto tardó la corrida en cada paso. Una prueba guarda inicio y fin; un nodo dura desde el primer inicio
+// hasta el último fin de sus pruebas, y el más lento del flujo lleva 🐢 si hay al menos dos con tramo para comparar.
+function msDeTramo(inicio, fin) {
+  const a = Date.parse(inicio)
+  const b = Date.parse(fin)
+  if (Number.isNaN(a) || Number.isNaN(b) || b < a) return null
+  return b - a
+}
+
+function duracionTexto(ms) {
+  if (ms < 1000) return '<1 s'
+  const s = Math.floor(ms / 1000)
+  if (s < 60) return s + ' s'
+  if (s < 3600) return Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') + ' s'
+  return Math.floor(s / 3600) + ' h ' + String(Math.floor((s % 3600) / 60)).padStart(2, '0') + ' min'
+}
+
+function conDuracion(it, texto) {
+  const ms = it.inicio && it.fin ? msDeTramo(it.inicio, it.fin) : null
+  if (ms === null) return texto
+  return '⏱ ' + duracionTexto(ms) + (texto ? ' · ' + texto : '')
+}
+
+function msDeNodo(n) {
+  const tramos = (n.items || []).filter((it) => it.tipo === 'prueba' && it.inicio && it.fin && msDeTramo(it.inicio, it.fin) !== null)
+  if (tramos.length === 0) return null
+  const inicio = Math.min(...tramos.map((it) => Date.parse(it.inicio)))
+  const fin = Math.max(...tramos.map((it) => Date.parse(it.fin)))
+  return fin - inicio
+}
+
+function tiempoDeNodo(d, n) {
+  const ms = msDeNodo(n)
+  if (ms === null) return ''
+  const conTramo = (d.nodos || []).map(msDeNodo).filter((x) => x !== null)
+  const lento = conTramo.length >= 2 && ms === Math.max(...conTramo)
+  return ' · ⏱ ' + duracionTexto(ms) + (lento ? ' 🐢' : '')
 }
 
 function formularioItem($, Input, Select, id, s, n, cancelar) {
