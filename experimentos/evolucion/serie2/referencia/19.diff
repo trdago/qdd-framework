@@ -1,0 +1,101 @@
+diff --git a/cobros/cli.py b/cobros/cli.py
+index 799783a..e245164 100644
+--- a/cobros/cli.py
++++ b/cobros/cli.py
+@@ -89,6 +89,16 @@ def construir():
+     ve = sub.add_parser("vencidas")
+     ve.add_argument("--dias", type=int, default=30)
+ 
++    cq = sub.add_parser("cuotas")
++    cq.add_argument("factura_id", type=int)
++    cq.add_argument("n", type=int)
++
++    pq = sub.add_parser("pagar-cuota")
++    pq.add_argument("factura_id", type=int)
++    pq.add_argument("numero", type=int)
++    pq.add_argument("tarjeta")
++    pq.add_argument("--clave", required=True)
++
+     ls = sub.add_parser("listar")
+     ls.add_argument("--desde", type=dia)
+     ls.add_argument("--hasta", type=dia)
+@@ -151,6 +161,11 @@ def ejecutar(t, args):
+     elif args.comando == "vencidas":
+         for f in t.vencidas(args.dias):
+             print(f"{f.id}\t{f.creada_en.date()}\t{pesos(t.saldo(f.id))}")
++    elif args.comando == "cuotas":
++        for i, monto in enumerate(t.plan_de_cuotas(args.factura_id, args.n), start=1):
++            print(f"{i}\t{pesos(monto)}")
++    elif args.comando == "pagar-cuota":
++        print(t.pagar_cuota(args.factura_id, args.numero, args.tarjeta, args.clave).id)
+     elif args.comando == "listar":
+         for f in t.listar_facturas(args.desde, args.hasta):
+             tot = t.totales(f.id)
+diff --git a/cobros/modelo.py b/cobros/modelo.py
+index f9cb03d..2d419e6 100644
+--- a/cobros/modelo.py
++++ b/cobros/modelo.py
+@@ -29,6 +29,7 @@ class Factura:
+     estado: str = "borrador"  # borrador | emitida | anulada
+     lineas: list = field(default_factory=list)
+     descuento_porcentaje: int = 0
++    cuotas: list | None = None     # montos del plan de cuotas, si tiene
+ 
+ 
+ @dataclass
+@@ -40,6 +41,7 @@ class Pago:
+     tarjeta_final: str
+     clave: str
+     creado_en: datetime
++    cuota: int | None = None       # número de cuota que paga, si es de un plan
+ 
+ 
+ @dataclass
+@@ -79,7 +81,8 @@ def cliente_de(d):
+ def factura_de(d):
+     lineas = [Linea(**l) for l in d.get("lineas", [])]
+     return Factura(id=d["id"], cliente_id=d["cliente_id"], creada_en=fecha(d["creada_en"]),
+-                   estado=d["estado"], lineas=lineas, descuento_porcentaje=d.get("descuento_porcentaje", 0))
++                   estado=d["estado"], lineas=lineas, descuento_porcentaje=d.get("descuento_porcentaje", 0),
++                   cuotas=d.get("cuotas"))
+ 
+ 
+ def pago_de(d):
+diff --git a/cobros/tienda.py b/cobros/tienda.py
+index dfa9fb4..b22b88c 100644
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
+@@ -286,6 +286,33 @@ class Tienda:
+                 return p
+         return None
+ 
++    def plan_de_cuotas(self, factura_id, n):
++        factura = self.factura(factura_id)
++        if factura.estado != "emitida":
++            raise ValueError(f"la factura {factura_id} está {factura.estado}: el plan se fija con la factura emitida")
++        if factura.cuotas is not None:
++            raise ValueError(f"la factura {factura_id} ya tiene plan de cuotas")
++        if not isinstance(n, int) or n <= 0:
++            raise ValueError("las cuotas son un entero positivo")
++        base, resto = divmod(self.totales(factura_id)["total"], n)
++        factura.cuotas = [base + 1] * resto + [base] * (n - resto)
++        self.guardar()
++        return list(factura.cuotas)
++
++    def pagar_cuota(self, factura_id, numero, tarjeta, clave):
++        """Una cuota pasa por registrar_pago: la misma clave no cobra dos veces y solo se paga una emitida."""
++        factura = self.factura(factura_id)
++        if factura.cuotas is None:
++            raise ValueError(f"la factura {factura_id} no tiene plan de cuotas")
++        if not 1 <= numero <= len(factura.cuotas):
++            raise ValueError(f"la factura {factura_id} tiene {len(factura.cuotas)} cuotas")
++        if self._pago_con_clave(clave) is None and any(p.cuota == numero for p in self.pagos_de(factura_id)):
++            raise ValueError(f"la cuota {numero} de la factura {factura_id} ya está pagada")
++        pago = self.registrar_pago(factura_id, factura.cuotas[numero - 1], tarjeta, clave)
++        pago.cuota = numero
++        self.guardar()
++        return pago
++
+     def pagos_de(self, factura_id):
+         return [p for p in self.pagos.values() if p.factura_id == factura_id]
+ 

@@ -1,0 +1,101 @@
+diff --git a/cobros/cli.py b/cobros/cli.py
+index e245164..dea9e68 100644
+--- a/cobros/cli.py
++++ b/cobros/cli.py
+@@ -99,6 +99,11 @@ def construir():
+     pq.add_argument("tarjeta")
+     pq.add_argument("--clave", required=True)
+ 
++    nc = sub.add_parser("nota-credito")
++    nc.add_argument("factura_id", type=int)
++    nc.add_argument("neto_centavos", type=int)
++    nc.add_argument("motivo")
++
+     ls = sub.add_parser("listar")
+     ls.add_argument("--desde", type=dia)
+     ls.add_argument("--hasta", type=dia)
+@@ -166,6 +171,8 @@ def ejecutar(t, args):
+             print(f"{i}\t{pesos(monto)}")
+     elif args.comando == "pagar-cuota":
+         print(t.pagar_cuota(args.factura_id, args.numero, args.tarjeta, args.clave).id)
++    elif args.comando == "nota-credito":
++        print(pesos(t.nota_de_credito(args.factura_id, args.neto_centavos, args.motivo)["total"]))
+     elif args.comando == "listar":
+         for f in t.listar_facturas(args.desde, args.hasta):
+             tot = t.totales(f.id)
+diff --git a/cobros/modelo.py b/cobros/modelo.py
+index 2d419e6..7558521 100644
+--- a/cobros/modelo.py
++++ b/cobros/modelo.py
+@@ -30,6 +30,7 @@ class Factura:
+     lineas: list = field(default_factory=list)
+     descuento_porcentaje: int = 0
+     cuotas: list | None = None     # montos del plan de cuotas, si tiene
++    notas: list = field(default_factory=list)   # notas de crédito: {neto, iva, total, motivo, creada_en}
+ 
+ 
+ @dataclass
+@@ -82,7 +83,7 @@ def factura_de(d):
+     lineas = [Linea(**l) for l in d.get("lineas", [])]
+     return Factura(id=d["id"], cliente_id=d["cliente_id"], creada_en=fecha(d["creada_en"]),
+                    estado=d["estado"], lineas=lineas, descuento_porcentaje=d.get("descuento_porcentaje", 0),
+-                   cuotas=d.get("cuotas"))
++                   cuotas=d.get("cuotas"), notas=d.get("notas", []))
+ 
+ 
+ def pago_de(d):
+diff --git a/cobros/tienda.py b/cobros/tienda.py
+index b22b88c..9f35760 100644
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
+@@ -198,6 +198,28 @@ class Tienda:
+         iva = 0 if moneda == "USD" else porcentaje_al_par(base, IVA_PORCENTAJE)
+         return {"neto": neto, "descuento": descuento, "iva": iva, "total": base + iva, "moneda": moneda}
+ 
++    def nota_de_credito(self, factura_id, neto_centavos, motivo):
++        """Baja lo que se debe de una factura emitida, con su IVA al par como la factura; no mueve plata."""
++        factura = self.factura(factura_id)
++        if factura.estado != "emitida":
++            raise ValueError(f"la factura {factura_id} está {factura.estado}: solo una emitida lleva notas de crédito")
++        if not isinstance(neto_centavos, int) or neto_centavos <= 0:
++            raise ValueError("el neto va en centavos, entero y positivo")
++        moneda = self.cliente(factura.cliente_id).moneda
++        iva = 0 if moneda == "USD" else porcentaje_al_par(neto_centavos, IVA_PORCENTAJE)
++        ya = sum(n["total"] for n in factura.notas)
++        if ya + neto_centavos + iva > self.totales(factura_id)["total"]:
++            raise ValueError(f"las notas de la factura {factura_id} superarían su total")
++        nota = {"neto": neto_centavos, "iva": iva, "total": neto_centavos + iva, "motivo": motivo,
++                "creada_en": self.reloj().isoformat()}
++        factura.notas.append(nota)
++        self.guardar()
++        log.info("nota de crédito factura=%s total=%s", factura_id, nota["total"])
++        return dict(nota)
++
++    def notas_de(self, factura_id):
++        return [dict(n) for n in self.factura(factura_id).notas]
++
+     def listar_facturas(self, desde=None, hasta=None):
+         resultado = []
+         for f in sorted(self.facturas.values(), key=lambda x: x.creada_en):
+@@ -373,8 +395,9 @@ class Tienda:
+         pagos = [p for f in emitidas for p in self.pagos_de(f.id)]
+         pagado = sum(p.monto_centavos for p in pagos)
+         reembolsado = sum(r.monto_centavos for p in pagos for r in self.reembolsos_de(p.id))
+-        return {"facturado": facturado, "pagado": pagado, "reembolsado": reembolsado,
+-                "saldo": facturado - pagado + reembolsado}
++        notas = sum(n["total"] for f in emitidas for n in f.notas)
++        return {"facturado": facturado, "pagado": pagado, "reembolsado": reembolsado, "notas": notas,
++                "saldo": facturado - pagado + reembolsado - notas}
+ 
+     def reembolsos_de(self, pago_id):
+         return [r for r in self.reembolsos.values() if r.pago_id == pago_id]
+@@ -383,7 +406,8 @@ class Tienda:
+         total = self.totales(factura_id)["total"]
+         pagado = sum(p.monto_centavos for p in self.pagos_de(factura_id))
+         reembolsado = sum(r.monto_centavos for p in self.pagos_de(factura_id) for r in self.reembolsos_de(p.id))
+-        return total - pagado + reembolsado
++        notas = sum(n["total"] for n in self.factura(factura_id).notas)
++        return total - pagado + reembolsado - notas
+ 
+ 
+ def normalizar_email(email):
