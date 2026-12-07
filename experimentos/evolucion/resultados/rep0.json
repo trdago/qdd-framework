@@ -1,12 +1,12 @@
 {
  "rep": 0,
  "simulada": true,
- "huella": "6bdbb0f0b19a24deef4968a38810797293e7b48d79c77d17f51f5f0cb4f19e90",
+ "huella": "431f4932779f951f378e6c3f56a4a177a7b8737b8f4bf59d06566b1ccbb3d148",
  "modelo": "claude-opus-5-5",
  "esfuerzo": "high",
  "claude": "2.1.337 (Claude Code)",
  "qdd": "qdd version v2.11.0-rc.15",
- "uso_semanal_antes": 16,
+ "uso_semanal_antes": 17,
  "filas": [
   {
    "brazo": "a_solo",
@@ -837,5 +837,5 @@
    "decisiones_arrastradas": []
   }
  ],
- "uso_semanal_despues": 16
+ "uso_semanal_despues": 17
 }

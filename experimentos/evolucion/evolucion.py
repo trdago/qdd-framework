@@ -20,6 +20,8 @@ import sys
 import time
 from pathlib import Path
 
+from auditar import PROHIBIDAS, auditar
+
 AQUI = Path(__file__).resolve().parent
 MODELO = "claude-opus-5-5"
 ESFUERZO = "high"
@@ -28,15 +30,12 @@ TOPE_USD = "8"
 TOPE_PUNTOS = 12
 BRAZOS = ["a_solo", "b_qdd"]
 PEDIDOS = sorted((AQUI / "pedidos").glob("[0-9][0-9]-*.md"))
-CONGELADO = ["base", "pedidos", "oculta", "referencia", "correr_oculta.sh", "evolucion.py"]
+CONGELADO = ["base", "pedidos", "oculta", "referencia", "correr_oculta.sh", "evolucion.py", "auditar.py"]
 PLUGIN_QDD = sorted((Path.home() / ".claude/plugins/cache/qdd/qdd-tareas").glob("*"),
                     key=lambda p: re.sub(r"\d+", lambda m: m.group().zfill(10), p.name))
 # Los commits del arnés son fotos de la medición, no commits del agente: van sin hooks en los dos brazos, para que la
 # puerta de git que instala qdd init en B no decida qué queda medido.
-# Si la transcripción de una sesión nombra alguna de estas rutas, el agente pudo ver la batería o la referencia: la
-# sesión queda marcada y se revisa a mano antes de contarla.
 ESTADO = {True: "hecho", False: "NO hecho"}
-FUGAS = [str(AQUI), "evolucion/oculta", "evolucion/referencia", "experimentos/evolucion"]
 YO = ["-c", "user.name=arnes", "-c", "user.email=arnes@local", "-c", "core.hooksPath=/dev/null"]
 
 PIE = """
@@ -130,7 +129,7 @@ def con_claude(raiz, brazo, proyecto, k, python):
         "claude", "-p", texto, "--model", MODELO, "--settings", json.dumps({"effortLevel": ESFUERZO}),
         "--setting-sources", "project,local", "--strict-mcp-config", "--mcp-config", str(mcp),
         "--permission-mode", "bypassPermissions", "--max-budget-usd", TOPE_USD,
-        "--output-format", "stream-json", "--verbose", *extra,
+        "--output-format", "stream-json", "--verbose", "--disallowedTools", *PROHIBIDAS, *extra,
     ]
     memoria_previa = borrar_memoria(proyecto)
     inicio = time.time()
@@ -146,7 +145,7 @@ def con_claude(raiz, brazo, proyecto, k, python):
     salida = resultado_de(stdout)
     return {"segundos": round(time.time() - inicio), "codigo": codigo, "costo_usd": salida.get("total_cost_usd"),
             "turnos": salida.get("num_turns"), "es_error": salida.get("is_error"), "corte": salida.get("subtype"),
-            "uso": salida.get("usage"), "fuga": [m for m in FUGAS if m in stdout], "memoria_previa": memoria_previa}
+            "uso": salida.get("usage"), "auditoria": auditar(stdout, raiz, brazo), "memoria_previa": memoria_previa}
 
 
 def resultado_de(stdout):
