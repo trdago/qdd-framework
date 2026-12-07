@@ -124,6 +124,49 @@ func MarcarItem(nodo, item, estado, evidencia string, ahora time.Time) Cambio {
 	}
 }
 
+// VolverAProbar deja pendiente una prueba del nodo, o todas sus pruebas si item está vacío (MEJ-039). La evidencia y el
+// cuándo quedan como la última corrida hasta la próxima marca, y la IA recibe cómo correrla y marcarla.
+func VolverAProbar(nodo, item string) Cambio {
+	return func(f *Flujo) (hecho, error) {
+		i, err := indiceDe(f, nodo)
+		if err != nil {
+			return hecho{}, err
+		}
+		n := &f.Nodos[i]
+		var ids, textos []string
+		for j := range n.Items {
+			it := &n.Items[j]
+			if item != "" && it.ID != item {
+				continue
+			}
+			if it.Tipo != ItemPrueba && item != "" {
+				return hecho{}, fmt.Errorf("el ítem %s de %q es %s: solo una prueba se vuelve a probar", item, nodo, it.Tipo)
+			}
+			if it.Tipo != ItemPrueba {
+				continue
+			}
+			it.Estado = PruebaPendiente
+			ids = append(ids, it.ID)
+			textos = append(textos, it.ID+" "+it.Texto)
+		}
+		if len(ids) == 0 && item != "" {
+			return hecho{}, fmt.Errorf("el nodo %q no tiene un ítem %q", nodo, item)
+		}
+		if len(ids) == 0 {
+			return hecho{}, fmt.Errorf("el nodo %q no tiene pruebas que volver a probar", nodo)
+		}
+		marcar := "<item>"
+		if len(ids) == 1 {
+			marcar = ids[0]
+		}
+		return hecho{
+			linea:  fmt.Sprintf("↻ %s «%s» volver a probar: %s", n.ID, n.Nombre, strings.Join(textos, "; ")),
+			pista:  fmt.Sprintf("Córrela con qdd certify human (qdd-human-certifier) y márcala con: qdd flujo item marcar %s %s %s pasa|falla --evidencia <run>", f.ID, n.ID, marcar),
+			entera: true,
+		}, nil
+	}
+}
+
 func simboloDePrueba(estado string) string {
 	if estado == PruebaPasa {
 		return "✓"

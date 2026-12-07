@@ -89,7 +89,9 @@ flujo que tiene esas pruebas:
 2. **Márcalas al terminar,** cada una con el veredicto del LLM y la carpeta del run como evidencia:
    `qdd flujo item marcar <id> <nodo> <item> pasa|falla --evidencia .qdd/evidence/run_<…>`. La persona lo ve en el mismo
    nodo (✓ o ✗) sin abrir el certificado.
-3. **No inventes un resultado:** una prueba que no corriste queda `pendiente`. Las notas, características y funciones del
+3. **Una prueba que vuelve con «↻ … volver a probar»** la relanzó la persona desde el nodo: córrela de nuevo ahora y
+   márcala igual. Mientras tanto queda `pendiente` y su evidencia anterior es la última corrida, no el resultado nuevo.
+4. **No inventes un resultado:** una prueba que no corriste queda `pendiente`. Las notas, características y funciones del
    nodo no se marcan; úsalas como contexto de lo que el paso tiene que hacer.
 
 ## 🚀 MODOS DE EJECUCIÓN
