@@ -6,6 +6,9 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Fixed
+- **`qdd modules approve` dice qué línea de la ficha está rota en vez de «no existe la ficha» (FND-373, MEJ-130).** Un texto sin comillas con «: » deja el YAML ilegible; ahora el aviso trae el error de YAML con su línea y la pista de las comillas.
+
 ## [2.11.0-rc.13] - 2026-12-07
 
 ### Fixed
