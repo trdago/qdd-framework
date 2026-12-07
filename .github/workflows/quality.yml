@@ -7,8 +7,28 @@ on:
     branches: [ "main", "feat/**" ]
 
 jobs:
+  # En un PR corre lo estructural siempre y lo pesado solo si el PR toca su área: lo demás ya pasó antes del push (el hook
+  # corre make test) y corre completo en main y al publicar (RFC 0020, «El CI de un PR»).
+  cambios:
+    name: Qué toca el cambio
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.areas.outputs.go }}
+      ui: ${{ steps.areas.outputs.ui }}
+      npm: ${{ steps.areas.outputs.npm }}
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Áreas
+        id: areas
+        run: sh .github/areas-del-pr.sh "${{ github.event_name }}" "origin/${{ github.base_ref }}" | tee -a "$GITHUB_OUTPUT"
+
   quality-gates:
     name: Enforce Clean Code & Audit
+    needs: cambios
     runs-on: ubuntu-latest
     
     steps:
@@ -38,21 +58,37 @@ jobs:
           make build
 
       - name: Run Unit Tests & No-Else Rule
+        if: github.event_name != 'pull_request'
         run: |
           make test
 
       - name: Run Architecture Audit
+        if: github.event_name != 'pull_request'
         run: |
           make audit
 
-      # Una dependencia nueva se agrega sin tocar las rutas (RFC 0020).
+      # Las reglas y las suites sin rutas corren siempre; las suites con rutas, si el PR las toca.
+      - name: Audit del PR (estructural + lo que cambió)
+        if: github.event_name == 'pull_request'
+        run: |
+          mkdir -p ~/.local/bin && cp qdd ~/.local/bin/qdd
+          qdd audit --cambios-desde "origin/${{ github.base_ref }}"
+
+      # Vitest no es una suite de test_commands: en el PR corre si el PR toca el panel web.
+      - name: Pruebas del panel web
+        if: github.event_name == 'pull_request' && needs.cambios.outputs.ui == 'true'
+        run: cd cli/ui && npm run test
+
+      # Una dependencia nueva se agrega sin tocar las rutas (RFC 0020). En el PR, solo las suites que el PR toca.
       - name: Check Suite Paths
-        run: qdd audit --verificar-rutas
+        run: qdd audit --verificar-rutas ${{ github.event_name == 'pull_request' && format('--cambios-desde origin/{0}', github.base_ref) || '' }}
 
   hermeticas:
     # FND-246: ninguna prueba escribe en las carpetas de la persona (QDD_HOME, ~/.claude, systemd) ni lanza claude, gh,
     # npm o systemctl reales. Corre todas las pruebas de Go con HOME falso y espías (e2e/hermeticas/correr.sh).
     name: Pruebas herméticas
+    needs: cambios
+    if: needs.cambios.outputs.go == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -81,6 +117,8 @@ jobs:
   panel-windows:
     # El flujo del panel (RFC 0016) depende de cómo el sistema avisa escrituras y cierra tuberías: se prueba en Windows.
     name: Flujo del panel en Windows
+    needs: cambios
+    if: needs.cambios.outputs.go == 'true'
     runs-on: windows-latest
 
     steps:
@@ -191,6 +229,8 @@ jobs:
     # qdd rendimiento (RFC 0022): la misma medición en cada sistema operativo, sin tokens. Falla si qdd deja procesos;
     # pasar un presupuesto solo avisa. El informe de cada sistema queda como artefacto para recalibrar los presupuestos.
     name: Rendimiento en ${{ matrix.os }}
+    needs: cambios
+    if: needs.cambios.outputs.go == 'true'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
