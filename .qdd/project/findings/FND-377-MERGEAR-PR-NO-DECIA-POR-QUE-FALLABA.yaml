@@ -1,0 +1,9 @@
+id: "FND-377"
+title: "qdd consola mergear-pr fallaba con «exit status 1» sin decir que el PR chocaba con su base"
+description: "2026-12-07: el pedido de merge de #437 falló con «No se pudo mergear el #437: exit status 1». El PR chocaba con feat/panel-flujo desde que entró #436; gh lo explicaba en stderr, pero ghReal usa Output() y el pedido solo mostraba el código. mergear-pr tampoco leía el campo mergeable del PR, así que intentaba un merge que no podía salir."
+impact: "La persona confirma un merge que falla sin saber por qué, y la IA tiene que investigar en GitHub lo que gh ya había dicho."
+action_taken: "mergear-pr pide mergeable en gh pr view: CONFLICTING sale con 1 y dice contra qué base choca, sin intentar el merge; UNKNOWN (GitHub lo calcula tras un push) sale con «todavía no». Si gh pr merge falla igual, el pedido muestra lo que gh dijo en stderr (errorDeGH en pkg/consola/prs.go)."
+test_result: "prs_choque_fnd377_test.go: las tres pruebas (choca, UNKNOWN, stderr de gh) fallaron antes (no compilaba: sin Mergeable ni errorDeGH) y pasan; go test ./pkg/consola en verde."
+status: resolved
+detectado_por: ia
+date: "2026-12-07"

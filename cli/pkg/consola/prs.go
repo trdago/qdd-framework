@@ -3,6 +3,7 @@ package consola
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -248,6 +249,19 @@ func ghReal(dir string, args ...string) ([]byte, error) {
 	return c.Output()
 }
 
+// errorDeGH: lo que gh dijo en stderr al fallar (FND-377); «exit status 1» solo no dice por qué.
+func errorDeGH(err error) string {
+	var salida *exec.ExitError
+	if !errors.As(err, &salida) {
+		return err.Error()
+	}
+	dijo := strings.TrimSpace(string(salida.Stderr))
+	if dijo == "" {
+		return "gh terminó con error sin decir por qué"
+	}
+	return dijo
+}
+
 // remoteOrigin es la URL del remote origin de root; vacía si no hay.
 func remoteOrigin(root string) string {
 	ctx, cancel := context.WithTimeout(context.Background(), topeGH)
@@ -322,6 +336,7 @@ type VistaPR struct {
 	Estado       string    `json:"state"`
 	Borrador     bool      `json:"isDraft"`
 	Base         string    `json:"baseRefName"`
+	Mergeable    string    `json:"mergeable"`
 	Checks       []CheckPR `json:"statusCheckRollup"`
 	ConWorkflows bool      `json:"-"`
 }
@@ -336,6 +351,13 @@ func veredictoPR(n int, v VistaPR) (int, string) {
 	}
 	if v.Borrador {
 		return CodigoTodaviaNo, fmt.Sprintf("Todavía no: el #%d es un borrador.", n)
+	}
+	// FND-377: un PR que choca con su base no se intenta; GitHub dice UNKNOWN mientras lo calcula, después de un push.
+	if v.Mergeable == "CONFLICTING" {
+		return 1, fmt.Sprintf("El #%d choca con %s: actualiza su rama con la base y resuelve el conflicto antes de pedirlo de nuevo.", n, v.Base)
+	}
+	if v.Mergeable == "UNKNOWN" {
+		return CodigoTodaviaNo, fmt.Sprintf("Todavía no: GitHub está calculando si el #%d choca con su base.", n)
 	}
 	for _, c := range v.Checks {
 		if c.Conclusion == "FAILURE" || c.Conclusion == "CANCELLED" || c.Conclusion == "TIMED_OUT" || c.Contexto == "FAILURE" || c.Contexto == "ERROR" {
@@ -360,7 +382,7 @@ func MergearPR(root string, n int, salida io.Writer) int {
 
 func mergearPRCon(correr gh, root string, n int, salida io.Writer) int {
 	num := strconv.Itoa(n)
-	b, err := correr(root, "pr", "view", num, "--json", "state,isDraft,baseRefName,statusCheckRollup")
+	b, err := correr(root, "pr", "view", num, "--json", "state,isDraft,baseRefName,mergeable,statusCheckRollup")
 	if err != nil {
 		fmt.Fprintf(salida, "No se pudo leer el #%d con gh: %v\n", n, err)
 		return 1
@@ -393,7 +415,7 @@ func mergearPRCon(correr gh, root string, n int, salida io.Writer) int {
 		merge = append(merge, "--body", cuerpoDelMerge(r))
 	}
 	if _, err := correr(root, merge...); err != nil {
-		fmt.Fprintf(salida, "No se pudo mergear el #%d: %v\n", n, err)
+		fmt.Fprintf(salida, "No se pudo mergear el #%d: %s\n", n, errorDeGH(err))
 		return 1
 	}
 	fmt.Fprintf(salida, "#%d mergeado.\n", n)

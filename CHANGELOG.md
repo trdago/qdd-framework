@@ -13,6 +13,9 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ### Fixed
 - **La tarjeta de comprensión se lee ordenada (FND-376).** Un texto largo sigue alineado al envolverse, cada sección tiene aire arriba, las alternativas van una por línea y «Explícame» queda después de ellas.
 
+### Fixed
+- **Un merge que choca con su base lo dice (FND-377).** `qdd consola mergear-pr` ya no intenta un PR con conflictos: dice contra qué base choca. Espera («todavía no») mientras GitHub lo calcula, y si gh falla muestra lo que dijo en vez de «exit status 1».
+
 ## [2.11.0-rc.16] - 2026-12-07
 
 ### Added
