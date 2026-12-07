@@ -68,7 +68,7 @@ func runAudit(cmd *cobra.Command, args []string) {
 func marcaDelAudit(cwd string) func() {
 	politica, _ := os.ReadFile(filepath.Join(cwd, ".qdd", "policies.yaml"))
 	if !puertas.PoliticaDe(politica).Activa {
-		return func() {}
+		return func() { anotarAprobado(cwd) }
 	}
 	huella, err := puertas.Huella(cwd)
 	if err != nil {
@@ -78,6 +78,18 @@ func marcaDelAudit(cwd string) func() {
 		if err := puertas.GuardarMarca(cwd, huella); err != nil {
 			fmt.Printf("[i] No quedó la marca para las puertas: %v\n", err)
 		}
+		anotarAprobado(cwd)
+	}
+}
+
+// anotarAprobado deja el contenido aprobado para el merge por pedido: si GitHub no le da máquina a un trabajo del CI, vale
+// lo que pasó aquí con ese mismo contenido. De mejor esfuerzo: fuera de git no hay nada que anotar.
+func anotarAprobado(cwd string) {
+	if _, err := puertas.Raiz(cwd); err != nil {
+		return
+	}
+	if err := puertas.RegistrarAprobado(cwd); err != nil {
+		fmt.Printf("[i] No quedó anotado el audit aprobado para el merge: %v\n", err)
 	}
 }
 

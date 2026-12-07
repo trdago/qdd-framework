@@ -150,6 +150,7 @@ objetivo_tecnologico:
         - "Pedir una aprobación no termina en un callejón (FND-348, MEJ-124, 2026-12-04): EPF-C06 dice cómo seguir (dejar la etapa en ⏳, pedirla con --aprobado y pasarla a ✅ cuando la persona apruebe). Pedir la aprobación sin decir quién la da deja la celda esperando a la persona; aprobar entiende la tarea y la etapa como set. El \U0001F511 lleva la tarea y la etapa como las escribe el archivo (estado.CeldaDe) y extiende solo esa celda: su huella es la de la celda (Pedido.Etapa), así que anotar otra celda de la tarea no lo retira."
         - 'Consolas sin transcripción (FND-349, 2026-12-04): consola.ConsolasSinTranscripcion recibe la tabla de procesos (Proceso: pid, padre, nombre, carpeta, marca) y devuelve los claude con CLAUDE_CODE_CHILD_SESSION=1 sin otro claude arriba, ordenados por carpeta; TablaProcesos la lee de /proc solo en Linux (la marca exacta, en environ). Una subsesión de verdad corre bajo otro claude y no se lista.'
         - 'Sin persona (claude -p, MEJ-133; 2026-12-07): qdd estado activa y qdd_estado activar, terminar y pulso no hacen nada y lo dicen, y el set no recuerda declarar la tarea: nadie mira el panel y cada llamada era una vuelta más de la sesión.'
+        - 'Un trabajo del CI que GitHub canceló sin correr ningún paso no tuvo máquina: si qdd audit aprobó en esta máquina el mismo contenido que el commit del PR (puertas.AprobadoEnLocal), mergear-pr sigue y lo dice; si no, no mergea y dice cómo seguir. Una falla real (un trabajo con pasos) sigue bloqueando. La persona pidió el 2026-12-07 que las pruebas locales eviten quedar trabados en el CI; la regla exacta es la opción recomendada que eligió el modo goal. Ese día cuatro PR esperaron una máquina macOS.'
     invariantes:
         - 'Lo que qdd le entrega al panel nunca trae una lista ni un mapa null (FND-189, MEJ-045, MEJ-050): las salidas JSON que lee el panel pasan por listas.Marshal, y una prueba de contrato (listas.Nulas) las revisa en un proyecto vacío y en uno con datos. Un elemento null dentro de una lista sí se conserva, porque dice «esta fila no tiene» (los segmentos de una línea del dibujo).'
         - 'Pedir a propósito (qdd consola pedir, qdd_consola_pedir) el mismo comando que falló lo deja pendiente otra vez, sin su resultado ni su «s  Sí» y con su id, su tecla, su marca de persona y lo que espera por él (FND-317). Un ciclo automático que vuelve a pedir lo suyo no lo reactiva: con el modo goal repetiría el fallo sin fin.'
@@ -216,6 +217,7 @@ pruebas:
         - cd cli && GOOS=windows go vet ./cmd ./pkg/estado ./pkg/consola && GOOS=darwin go vet ./cmd ./pkg/estado ./pkg/consola
         - cd cli && go test ./pkg/estado/ -run 'CommitsDesde|TareasPorRevisar|TocoLaTarea|DeclaraSuModulo|SinModulo' && go test ./pkg/modules/ -run PideRevisar && go test ./cmd/ -run 'AvisarCommits|ModuloDelMCP'
         - cd cli && go test ./cmd/ -run 'MEJ133'
+        - cd cli && go test ./pkg/consola/ -run 'MergearPR' -count=1
 fuentes:
     - rfcs/0006-estado-por-frente-en-consola.md
     - cli/pkg/estado/estado.go
@@ -226,4 +228,4 @@ fuentes:
     - rfcs/0013-consola-remota.md
     - rfcs/0016-panel-en-go-evaluacion.md
 ultima_revision: "2026-12-07"
-revisado_en_commit: 5e612a8d713d
+revisado_en_commit: 75b55310a7e0

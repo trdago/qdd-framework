@@ -147,6 +147,11 @@ las herméticas, Windows, rendimiento en tres sistemas y certificar desde cero.
 integrar sin que el código fallara. El rendimiento en macOS mide en `main`, al publicar y cada lunes; Linux y Windows siguen
 en cada PR. Lo eligió el modo goal (opción recomendada).
 
+**Lo local cuenta para el merge.** La persona lo dijo así: correr las pruebas en local es lo que evita quedar trabados en
+el CI de GitHub. `qdd audit` anota en la carpeta común de git cada contenido que aprueba. Si GitHub cancela un trabajo sin
+que corra ningún paso, el merge por pedido sigue cuando ese mismo contenido ya aprobó en local, y lo dice. Una falla real,
+de un trabajo que corrió pasos, sigue bloqueando. Lo eligió el modo goal (opción recomendada).
+
 **Límite.** Un PR que cambia algo que una suite usa sin declararlo no la corre en el CI. La red sigue siendo la misma de
 antes: la corrida completa en `main` y al publicar, que llega antes que cualquier persona.
 

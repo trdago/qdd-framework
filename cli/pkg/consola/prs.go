@@ -18,6 +18,7 @@ import (
 	"github.com/qdd-framework/qdd/pkg/blueprints"
 	"github.com/qdd-framework/qdd/pkg/comprension"
 	"github.com/qdd-framework/qdd/pkg/gitenv"
+	"github.com/qdd-framework/qdd/pkg/puertas"
 )
 
 // Rule: Prohibido usar 'else'
@@ -315,6 +316,8 @@ type CheckPR struct {
 	Estado     string `json:"status"`
 	Conclusion string `json:"conclusion"`
 	Contexto   string `json:"state"`
+	Nombre     string `json:"name"`
+	URL        string `json:"detailsUrl"`
 }
 
 // VistaPR es lo que hace falta para decidir si un PR se puede mergear.
@@ -323,6 +326,7 @@ type VistaPR struct {
 	Borrador     bool      `json:"isDraft"`
 	Base         string    `json:"baseRefName"`
 	Checks       []CheckPR `json:"statusCheckRollup"`
+	Head         string    `json:"headRefOid"`
 	ConWorkflows bool      `json:"-"`
 }
 
@@ -360,7 +364,7 @@ func MergearPR(root string, n int, salida io.Writer) int {
 
 func mergearPRCon(correr gh, root string, n int, salida io.Writer) int {
 	num := strconv.Itoa(n)
-	b, err := correr(root, "pr", "view", num, "--json", "state,isDraft,baseRefName,statusCheckRollup")
+	b, err := correr(root, "pr", "view", num, "--json", "state,isDraft,baseRefName,statusCheckRollup,headRefOid")
 	if err != nil {
 		fmt.Fprintf(salida, "No se pudo leer el #%d con gh: %v\n", n, err)
 		return 1
@@ -371,6 +375,13 @@ func mergearPRCon(correr gh, root string, n int, salida io.Writer) int {
 		return 1
 	}
 	v.ConWorkflows = exists(filepath.Join(root, ".github", "workflows"))
+	checks, valieron, sinMaquina := conAuditLocal(correr, root, v)
+	if len(sinMaquina) > 0 {
+		fmt.Fprintf(salida, "El CI del #%d no corrió %s: GitHub no le dio máquina y qdd audit no aprobó en esta máquina este mismo contenido. "+
+			"Corre qdd audit en el worktree del PR y pide el merge de nuevo, o reintenta ese trabajo.\n", n, nombres(sinMaquina))
+		return 1
+	}
+	v.Checks = checks
 	if codigo, dice := veredictoPR(n, v); codigo >= 0 {
 		fmt.Fprintln(salida, dice)
 		return codigo
@@ -391,6 +402,9 @@ func mergearPRCon(correr gh, root string, n int, salida io.Writer) int {
 	}
 	if tienePreguntas {
 		merge = append(merge, "--body", cuerpoDelMerge(r))
+	}
+	if len(valieron) > 0 {
+		fmt.Fprintf(salida, "%s no tuvo máquina en GitHub: vale qdd audit, que aprobó en esta máquina este mismo contenido.\n", nombres(valieron))
 	}
 	if _, err := correr(root, merge...); err != nil {
 		fmt.Fprintf(salida, "No se pudo mergear el #%d: %v\n", n, err)
@@ -525,4 +539,49 @@ func apiladoDentro(correr gh, root string, n int, r comprension.Registro, dentro
 		return ""
 	}
 	return fmt.Sprintf("el #%d trae dentro al #%d, y al integrarlo se integra también. %s", n, r.Banco.PR, bloqueoComprension(r))
+}
+
+// conAuditLocal (2026-12-07, opción recomendada que eligió el modo goal): un trabajo que GitHub canceló sin correr ningún
+// paso no tuvo máquina; no es una falla del código. Si qdd audit aprobó en esta máquina el mismo contenido que el PR, ese
+// trabajo sale de la decisión (valieron); si no, queda en sinMaquina. Un trabajo que alcanzó a correr pasos sigue siendo
+// una falla.
+func conAuditLocal(correr gh, root string, v VistaPR) (checks []CheckPR, valieron, sinMaquina []string) {
+	aprobado := -1
+	for _, c := range v.Checks {
+		if !canceladoSinPasos(correr, root, c) {
+			checks = append(checks, c)
+			continue
+		}
+		if aprobado < 0 {
+			aprobado = 0
+			if puertas.AprobadoEnLocal(root, v.Head) {
+				aprobado = 1
+			}
+		}
+		if aprobado == 1 {
+			valieron = append(valieron, c.Nombre)
+			continue
+		}
+		sinMaquina = append(sinMaquina, c.Nombre)
+	}
+	return checks, valieron, sinMaquina
+}
+
+var trabajoDeGitHub = regexp.MustCompile(`/job/(\d+)`)
+
+// canceladoSinPasos: cancelado o vencido, y su trabajo en GitHub no tiene ningún paso. Si no se puede saber, no.
+func canceladoSinPasos(correr gh, root string, c CheckPR) bool {
+	if c.Conclusion != "CANCELLED" && c.Conclusion != "TIMED_OUT" {
+		return false
+	}
+	m := trabajoDeGitHub.FindStringSubmatch(c.URL)
+	if m == nil {
+		return false
+	}
+	pasos, err := correr(root, "api", "repos/{owner}/{repo}/actions/jobs/"+m[1], "--jq", ".steps | length")
+	return err == nil && strings.TrimSpace(string(pasos)) == "0"
+}
+
+func nombres(trabajos []string) string {
+	return "«" + strings.Join(trabajos, "», «") + "»"
 }
