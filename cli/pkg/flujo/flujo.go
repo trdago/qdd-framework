@@ -306,6 +306,7 @@ func Listar(root string, estadoDe func(string) string) []Resumen {
 	lista := []Resumen{}
 	for _, a := range archivos {
 		r := resumir(a, estadoDe)
+		r.Huella = huellaConAvance(root, r.ID, r.Huella)
 		r.PorEnviar, r.PuedeDeshacer = len(PorEnviar(root, r.ID)), PuedeDeshacer(root, r.ID)
 		lista = append(lista, r)
 	}

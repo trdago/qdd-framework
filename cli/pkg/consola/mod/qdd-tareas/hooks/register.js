@@ -1031,6 +1031,7 @@ function itemsDeNodo($, Box, Text, Button, id, n) {
     const botones = [
       ...(prueba ? [] : [Button({ key: 'fl-item-ver-' + it.id, label: compartida ? 'la ve el cliente' : 'interna', plain: true, dimColor: !compartida, onPress: compartir })]),
       ...(prueba ? [Button({ key: 'fl-item-pasa-' + it.id, label: '✓', plain: true, onPress: () => marcar('pasa') }), Button({ key: 'fl-item-falla-' + it.id, label: '✗', plain: true, onPress: () => marcar('falla') }), Button({ key: 'fl-item-probar-' + it.id, label: '↻', plain: true, onPress: probar })] : []),
+      ...(prueba && evidenciaEsRuta(it.evidencia) ? [Button({ key: 'fl-item-evidencia-' + it.id, label: '📷', plain: true, onPress: () => correrFlujo($, id, ['item', 'evidencia', '--abrir', '--', id, n.id, it.id]) })] : []),
       Button({ key: 'fl-item-quitar-' + it.id, label: '−', plain: true, dimColor: true, onPress: () => correrFlujo($, id, ['item', 'quitar', '--de', 'persona', '--', id, n.id, it.id]) }),
     ]
     const evidencia = it.evidencia || (it.inicio && it.fin) ? [Text({ key: 'fl-item-ev-' + it.id, dimColor: true, size: 'caption', wrap: 'truncate-end', children: ['  ' + corridaDe(it)] })] : []
@@ -1040,6 +1041,12 @@ function itemsDeNodo($, Box, Text, Button, id, n) {
       children: [Box({ key: 'fl-item-fila-' + it.id, flexDirection: 'row', columnGap: 1, children: [Text({ key: 'fl-item-t-' + it.id, color, wrap: 'wrap', children: [texto] }), ...botones] }), ...evidencia],
     })
   })
+}
+
+// MEJ-040: la evidencia que cita una carpeta o un archivo del proyecto (la del run de qdd-human) se abre con 📷; «a mano»
+// o un commit no. qdd flujo item evidencia --abrir revisa que exista y no salga del proyecto.
+function evidenciaEsRuta(ev) {
+  return typeof ev === 'string' && ev.includes('/') && !/\s/.test(ev) && !ev.startsWith('/') && !ev.split('/').includes('..')
 }
 
 // corridaDe: la evidencia de la marca; en una prueba pendiente que ya corrió, es su última corrida y cuándo (MEJ-039).
@@ -2122,8 +2129,10 @@ function tarjeta(Box, Text, Button, $, a) {
   // RFC 0028: un merge con preguntas muestra el relato y las preguntas hasta que quedan entendidas.
   if (a.comprension && a.comprension.paso !== 'entendido' && (s.estado === 'pendiente' || s.estado === 'espera')) {
     const cabeza = Text({ key: 'que', color: COLOR.espera, weight: 'bold', wrap: 'truncate-end', children: ['◇  ' + a.etiqueta] })
-    const bloqueo = a.bloqueo ? [Text({ key: 'bloqueo', color: COLOR.espera, wrap: 'wrap', size: 'caption', children: ['   ' + a.bloqueo] })] : []
-    return caja(cabeza, [...bloqueo, ...comprensionDe(Box, Text, Button, $, a), comando, ...meta('')])
+    const bloqueo = a.bloqueo ? [Text({ key: 'bloqueo', color: COLOR.espera, wrap: 'wrap', children: [a.bloqueo] })] : []
+    const pie = [Text({ key: 'cmd', mono: true, dimColor: true, wrap: 'truncate-end', children: ['$ ' + primeraLinea(a.detalle)] }), ...(donde ? [Text({ key: 'meta', dimColor: true, wrap: 'truncate-end', children: ['en ' + donde] })] : [])]
+    const cuerpo = [...bloqueo, ...comprensionDe(Box, Text, Button, $, a), Box({ key: 'comp-pie-' + a.id, flexDirection: 'column', marginTop: 1, children: pie })]
+    return caja(cabeza, [Box({ key: 'comp-cuerpo-' + a.id, flexDirection: 'column', paddingLeft: 3, children: cuerpo })])
   }
   // FND-213: esperaba a uno que se descartó; qdd dice por qué no se confirma.
   if (s.estado === 'espera' && !a.tecla && a.bloqueo) {
@@ -2196,19 +2205,25 @@ const explicando = new Set() // pedidos con «Explícame» abierto (FND-352): so
 // solo un clic de la persona responde. Un qdd anterior a la tarjeta todavía puede mandar el relato con «Leído».
 function comprensionDe(Box, Text, Button, $, a) {
   const c = a.comprension
-  const linea = (key, texto, extra = {}) => Text({ key, wrap: 'wrap', children: ['   ' + texto], ...extra })
+  // La sangría la pone la caja de la tarjeta (comp-cuerpo), no espacios en el texto: así una línea larga sigue alineada.
+  const linea = (key, texto, extra = {}) => Text({ key, wrap: 'wrap', children: [texto], ...extra })
+  const titulo = (key, texto) => linea(key, texto, { dimColor: true, weight: 'semibold' })
+  const bloque = (clave, hijos) => Box({ key: 'comp-seccion-' + clave, flexDirection: 'column', marginTop: 1, children: hijos })
   const anterior = c.anterior
     ? [
-        linea('comp-anterior', c.anterior.correcta ? '✓ Correcta' : '✗ Era «' + c.anterior.la_correcta + '»', { color: c.anterior.correcta ? COLOR.bien : COLOR.falla, weight: 'semibold' }),
-        linea('comp-porque', c.anterior.por_que + ' · ' + c.anterior.evidencia, { dimColor: true, size: 'caption' }),
+        bloque('anterior', [
+          linea('comp-anterior', c.anterior.correcta ? '✓ Correcta' : '✗ Era «' + c.anterior.la_correcta + '»', { color: c.anterior.correcta ? COLOR.bien : COLOR.falla, weight: 'semibold' }),
+          linea('comp-porque', c.anterior.por_que + ' · ' + c.anterior.evidencia, { dimColor: true }),
+        ]),
       ]
     : []
-  const fila = (botones) => Box({ key: 'comp-fila-' + a.id, flexDirection: 'row', flexWrap: 'wrap', columnGap: 2, paddingLeft: 3, children: botones })
-  const partesDelRelato = (pre) => PARTES_RELATO.flatMap(([clave, titulo]) => [linea(pre + 't-' + clave, titulo, { weight: 'semibold' }), linea(pre + clave, c.relato[clave] || '')])
+  const fila = (botones) => Box({ key: 'comp-fila-' + a.id, flexDirection: 'column', marginTop: 1, children: botones })
+  const partesDelRelato = (pre) => PARTES_RELATO.map(([clave, nombre]) => bloque(pre + clave, [titulo(pre + 't-' + clave, nombre), linea(pre + clave, c.relato[clave] || '')]))
   if (c.paso === 'relato') {
     const partes = partesDelRelato('comp-')
-    const c4 = (c.relato.c4?.diagrama || '').split('\n').slice(0, 20).map((l, i) => Text({ key: 'comp-c4-' + i, mono: true, dimColor: true, wrap: 'truncate-end', children: ['     ' + l] }))
-    return [...partes.slice(0, 4), linea('comp-c4-t', 'C4 · ' + (c.relato.c4?.nivel || ''), { dimColor: true, size: 'caption' }), ...c4, ...partes.slice(4), fila([Button({ key: 'comp-' + a.id + '-leido', label: '✓ Leído: ver las preguntas', onPress: () => responderComprension($, a, 'leido') })])]
+    const c4 = (c.relato.c4?.diagrama || '').split('\n').slice(0, 20).map((l, i) => Text({ key: 'comp-c4-' + i, mono: true, dimColor: true, wrap: 'truncate-end', children: [l] }))
+    const diagrama = bloque('c4', [titulo('comp-c4-t', 'C4 · ' + (c.relato.c4?.nivel || '')), Box({ key: 'comp-c4', flexDirection: 'column', paddingLeft: 2, children: c4 })])
+    return [...partes.slice(0, 2), diagrama, ...partes.slice(2), fila([Button({ key: 'comp-' + a.id + '-leido', label: '✓ Leído: ver las preguntas', onPress: () => responderComprension($, a, 'leido') })])]
   }
   if (c.paso !== 'pregunta' || !c.pregunta) return anterior
   const q = c.pregunta
@@ -2217,16 +2232,17 @@ function comprensionDe(Box, Text, Button, $, a) {
     : ['Punto ' + c.punto + ' de ' + c.total, TIPO_PUNTO[q.tipo] || q.tipo, q.reserva ? 'reserva' : ''].filter(Boolean).join(' · ')
   const botones = q.alternativas.map((alt, i) => Button({ key: 'comp-' + a.id + '-' + i, label: alt, onPress: () => responderComprension($, a, String(i)) }))
   const abierto = explicando.has(a.id)
-  const explicame = Box({ key: 'comp-fila-explicame-' + a.id, flexDirection: 'row', paddingLeft: 3, children: [Button({ key: 'comp-explicame-' + a.id, label: abierto ? '▴ Ocultar la explicación' : '? Explícame', onPress: () => alternarExplicacion($, a.id) })] })
-  const explicacion = q.explicacion ? [linea('comp-explicacion-t', 'Explicación', { weight: 'semibold', color: COLOR.espera }), linea('comp-explicacion', q.explicacion)] : []
+  const explicame = Box({ key: 'comp-fila-explicame-' + a.id, flexDirection: 'row', marginTop: 1, children: [Button({ key: 'comp-explicame-' + a.id, label: abierto ? '▴ Ocultar la explicación' : '? Explícame', plain: true, dimColor: true, onPress: () => alternarExplicacion($, a.id) })] })
+  const explicacion = q.explicacion ? [bloque('explicacion', [linea('comp-explicacion-t', 'Explicación', { weight: 'semibold', color: COLOR.espera }), linea('comp-explicacion', q.explicacion)])] : []
   const detalle = abierto ? [...explicacion, ...partesDelRelato('comp-x-')] : []
-  const seccion = (clave, titulo, texto, extra = {}) => texto ? [linea('comp-' + clave + '-t', titulo, { dimColor: true, size: 'caption', weight: 'semibold' }), linea('comp-' + clave, texto, extra)] : []
+  const seccion = (clave, nombre, texto, extra = {}) => (texto ? [bloque(clave, [titulo('comp-' + clave + '-t', nombre), linea('comp-' + clave, texto, extra)])] : [])
   const cambia = q.antes || q.ahora
-    ? [linea('comp-cambia-t', 'Qué cambia', { dimColor: true, size: 'caption', weight: 'semibold' }), ...(q.antes ? [linea('comp-antes', 'Antes: ' + q.antes)] : []), ...(q.ahora ? [linea('comp-ahora', 'Ahora: ' + q.ahora)] : [])]
+    ? [bloque('cambia', [titulo('comp-cambia-t', 'Qué cambia'), ...(q.antes ? [linea('comp-antes', 'Antes: ' + q.antes)] : []), ...(q.ahora ? [linea('comp-ahora', 'Ahora: ' + q.ahora)] : [])])]
     : []
-  const tarjeta = [...seccion('espero', 'Qué espero de ti', q.espero), ...cambia, ...seccion('para-que', 'Para qué', q.para_que), ...(q.para_que || cambia.length ? seccion('texto', 'La pregunta', q.texto, { weight: 'semibold' }) : [linea('comp-texto', q.texto, { weight: 'semibold' })])]
-  const encabezado = cual ? [linea('comp-cual', cual, { dimColor: true, size: 'caption' })] : []
-  return [...anterior, ...encabezado, ...tarjeta, explicame, ...detalle, fila(botones)]
+  const pregunta = q.para_que || cambia.length ? seccion('texto', 'La pregunta', q.texto, { weight: 'semibold' }) : [bloque('texto', [linea('comp-texto', q.texto, { weight: 'semibold' })])]
+  const tarjeta = [...seccion('espero', 'Qué espero de ti', q.espero), ...cambia, ...seccion('para-que', 'Para qué', q.para_que), ...pregunta]
+  const encabezado = cual ? [linea('comp-cual', cual, { dimColor: true })] : []
+  return [...anterior, ...encabezado, ...tarjeta, fila(botones), explicame, ...detalle]
 }
 
 // alternarExplicacion: «Explícame» abre o cierra la explicación y el relato de la pregunta (FND-352). Solo cambia lo

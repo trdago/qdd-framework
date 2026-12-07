@@ -7,6 +7,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/qdd-framework/qdd/pkg/estado"
 	"github.com/qdd-framework/qdd/pkg/flujo"
@@ -161,7 +162,7 @@ var flujoVerCmd = &cobra.Command{
 			salirCon("%v", err)
 		}
 		vista := flujo.Plegar(f, flujo.Vista{Nivel: flujoNivel, Abiertos: flujoAbiertos, Mostrar: flujoElegido})
-		lineas, segmentos := flujo.DibujarConOpciones(vista, flujoAncho, estadoDeTarea(root), flujo.Opciones{Elegido: flujoElegido, Detalle: flujoDetalle})
+		lineas, segmentos := flujo.DibujarConOpciones(vista, flujoAncho, estadoDeTarea(root), flujo.Opciones{Elegido: flujoElegido, Detalle: flujoDetalle, EnVivo: flujo.EnVivo(root, f.ID, time.Now())})
 		salida := cmd.OutOrStdout()
 		if flujoJSON {
 			b, err := listas.Marshal(flujoDibujado{

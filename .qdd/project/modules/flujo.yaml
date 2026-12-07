@@ -12,6 +12,7 @@ rutas:
     - cli/cmd/flujo_historias.go
     - cli/cmd/flujo_proponer.go
     - cli/cmd/flujo_imagen.go
+    - cli/cmd/flujo_item_avance.go
 objetivo_operativo:
     problema: Explicar el camino de una solicitud, un pipeline o un proceso en prosa obliga a la otra parte a imaginar su forma. La persona y la IA terminan hablando de dibujos distintos sin saberlo.
     usuarios: La IA, que crea el flujo para explicar algo y responde en él; la persona, que lo ve, lo edita y lo comenta en el panel; y un cliente o un experto sin QDD, que lo revisa en un archivo HTML y propone cambios (RFC 0025).
@@ -58,8 +59,11 @@ objetivo_tecnologico:
         - "Imagen por nodo (propuesta de qdd-movile-42, 2026-12-05): qdd flujo imagen copia un png, jpg, webp o gif de hasta 5 MB a .qdd/project/flujos/imagenes/<flujo>/ como <nodo>.<tipo>; el nodo guarda solo ese nombre, el dibujo lo marca con \U0001F4F7 y el panel ofrece «Abrir imagen», que qdd abre con el visor del sistema. El tipo se reconoce en los bytes y SVG queda fuera porque puede llevar código. QDD Móvil no la recibe hasta acordar con qdd-movile cómo viaja."
         - 'Imagen en QDD Móvil, bajo pedido (acordado con qdd-movile, 2026-12-06, opción a): el nodo viaja con el nombre de su imagen, sin bytes. Al abrirlo, el teléfono manda pedir_imagen {version, proyecto, solicitud, flujo, nombre} y el PC contesta solo con un teléfono mirando: la imagen achicada a JPEG de 1280 px por el lado mayor y hasta 200 KB (un gif, su primer cuadro), en mensajes imagen de hasta 48 KB antes del base64, con la huella sha256 de la imagen entera en cada parte, y tipo y bytes en la primera. Lo que no se puede mandar es un solo mensaje con de 0 y error proyecto, flujo, no_existe, tope o tipo. pkg/remoto/imagen_nodo.go; fixture para la app en pkg/remoto/testdata/imagen_partes.json.'
         - "El PC declara imagen_nodo1 en la cabecera del estado, junto a fotos2 y comprension1 (pedido de qdd-movile, 2026-12-06): la app pide la imagen solo a un PC que la declara, y con uno viejo muestra «\U0001F4F7 imagen en el PC» de inmediato, sin esperar 15 s."
+        - "Las capturas de una prueba no se copian al flujo (MEJ-040, pedido de la persona 2026-11-07; la IA lo decidió): el flujo va al repositorio y al teléfono, y el run de qdd-human ya las guarda. La prueba cita la carpeta del run en evidencia y el botón \U0001F4F7 la abre con qdd flujo item evidencia --abrir; si el run tiene screenshots/, abre esa."
         - "El tramo es de la marca, como la evidencia (MEJ-041, pedido de la persona 2026-11-07; la IA lo decidió): una marca sin tramo borra el anterior y volver a probar lo conserva como la última corrida. El nodo más lento lleva \U0001F422 solo si al menos dos tienen tramo, para que haya con qué comparar. No hay un archivo aparte de corridas: el historial del flujo ya guarda cada marca con su duración."
+        - 'Ver en vivo la corrida (fase 2 de MEJ-039, 2026-12-07): mientras corre una prueba de qdd-human, la IA anota cada paso con qdd flujo item avance. El avance vive en .qdd/working/flujos/<id>.vivo.json, fuera del YAML versionado, porque un paso no es un cambio del flujo: no pasa por Editar ni por el historial. Entra en la huella de la lista, para que el panel redibuje sin tocar el mod, y el nodo lo dibuja «▶ <item> <paso>» con rol estado (lo dibuja qdd). La marca final de la prueba lo borra; sin noticias por 10 minutos se dibuja «⏸ … sin noticias desde HH:MM». Un nodo muestra una corrida a la vez.'
     invariantes:
+        - "La evidencia de una prueba solo se abre si es una ruta relativa que existe dentro del proyecto, tampoco por un enlace (MEJ-040): «a mano», un commit, una ruta absoluta o con .. no se abren. El panel muestra \U0001F4F7 solo en una prueba cuya evidencia parece una ruta."
         - Un flujo inválido no se escribe.
         - Un archivo roto se ve con su problema en el panel y en qdd flujo lista; no desaparece.
         - El id de un flujo no puede salir de la carpeta de flujos.
@@ -83,6 +87,7 @@ pruebas:
     comandos:
         - cd cli && go test ./pkg/flujo ./pkg/invitaciones ./cmd -run Flujo
         - cd cli/pkg/consola/mod/qdd-tareas && claude plugin test
+        - cd cli && go test ./pkg/flujo/ -run Avance -count=1 && go test -count=1 ./cmd/ -run 'FlujoItemAvance|LaPistaDiceComo'
 fuentes:
     - rfcs/0012-grafo-de-trabajo.md
     - rfcs/0025-flujo-para-clientes.md
@@ -93,4 +98,4 @@ fuentes:
     - cli/pkg/flujo/dibujo.go
     - cli/pkg/consola/mod/qdd-tareas/hooks/register.js
 ultima_revision: "2026-12-07"
-revisado_en_commit: "965721289019"
+revisado_en_commit: aa66ab78f4b7

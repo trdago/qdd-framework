@@ -226,8 +226,9 @@ func VolverAProbar(nodo, item string) Cambio {
 			marcar = ids[0]
 		}
 		return hecho{
-			linea:  fmt.Sprintf("↻ %s «%s» volver a probar: %s", n.ID, n.Nombre, strings.Join(textos, "; ")),
-			pista:  fmt.Sprintf("Córrela con qdd certify human (qdd-human-certifier) y márcala con: qdd flujo item marcar %s %s %s pasa|falla --evidencia <run>", f.ID, n.ID, marcar),
+			linea: fmt.Sprintf("↻ %s «%s» volver a probar: %s", n.ID, n.Nombre, strings.Join(textos, "; ")),
+			pista: fmt.Sprintf("Córrela con qdd certify human (qdd-human-certifier); en cada paso, muéstralo en vivo con qdd flujo item avance %s %s %s --paso \"<qué hace>\" [--captura <png>], y márcala con: qdd flujo item marcar %s %s %s pasa|falla --evidencia <run>",
+				f.ID, n.ID, marcar, f.ID, n.ID, marcar),
 			entera: true,
 		}, nil
 	}
