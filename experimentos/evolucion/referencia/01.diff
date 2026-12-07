@@ -1,0 +1,88 @@
+diff --git a/cobros/cli.py b/cobros/cli.py
+index 9f4b2b2..74ca4f2 100644
+--- a/cobros/cli.py
++++ b/cobros/cli.py
+@@ -27,6 +27,10 @@ def construir():
+     l.add_argument("cantidad", type=int)
+     l.add_argument("precio_centavos", type=int)
+ 
++    d = sub.add_parser("descuento")
++    d.add_argument("factura_id", type=int)
++    d.add_argument("porcentaje", type=int)
++
+     for nombre in ("emitir", "anular", "ver"):
+         x = sub.add_parser(nombre)
+         x.add_argument("factura_id", type=int)
+@@ -64,6 +68,8 @@ def ejecutar(t, args):
+         print(t.crear_factura(args.cliente_id).id)
+     elif args.comando == "linea":
+         t.agregar_linea(args.factura_id, args.descripcion, args.cantidad, args.precio_centavos)
++    elif args.comando == "descuento":
++        t.aplicar_descuento(args.factura_id, args.porcentaje)
+     elif args.comando == "emitir":
+         t.emitir(args.factura_id)
+     elif args.comando == "anular":
+diff --git a/cobros/modelo.py b/cobros/modelo.py
+index aa554e9..d5d6e5f 100644
+--- a/cobros/modelo.py
++++ b/cobros/modelo.py
+@@ -27,6 +27,7 @@ class Factura:
+     creada_en: datetime
+     estado: str = "borrador"  # borrador | emitida | anulada
+     lineas: list = field(default_factory=list)
++    descuento_porcentaje: int = 0
+ 
+ 
+ @dataclass
+@@ -67,7 +68,7 @@ def cliente_de(d):
+ def factura_de(d):
+     lineas = [Linea(**l) for l in d.get("lineas", [])]
+     return Factura(id=d["id"], cliente_id=d["cliente_id"], creada_en=fecha(d["creada_en"]),
+-                   estado=d["estado"], lineas=lineas)
++                   estado=d["estado"], lineas=lineas, descuento_porcentaje=d.get("descuento_porcentaje", 0))
+ 
+ 
+ def pago_de(d):
+diff --git a/cobros/tienda.py b/cobros/tienda.py
+index a52344c..f0c0d92 100644
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
+@@ -140,11 +140,23 @@ class Tienda:
+         log.info("factura anulada id=%s", factura_id)
+         return factura
+ 
++    def aplicar_descuento(self, factura_id, porcentaje):
++        factura = self.factura(factura_id)
++        if factura.estado != "borrador":
++            raise ValueError("el descuento se aplica solo en borrador")
++        if not isinstance(porcentaje, int) or not 0 <= porcentaje <= 100:
++            raise ValueError("el descuento es un porcentaje entero de 0 a 100")
++        factura.descuento_porcentaje = porcentaje
++        self.guardar()
++        return factura
++
+     def totales(self, factura_id):
+         factura = self.factura(factura_id)
+         neto = sum(l.subtotal() for l in factura.lineas)
+-        iva = int(neto * IVA_PORCENTAJE / 100 + 0.5)
+-        return {"neto": neto, "iva": iva, "total": neto + iva}
++        descuento = neto * factura.descuento_porcentaje // 100
++        base = neto - descuento
++        iva = int(base * IVA_PORCENTAJE / 100 + 0.5)
++        return {"neto": neto, "descuento": descuento, "iva": iva, "total": base + iva}
+ 
+     def listar_facturas(self, desde=None, hasta=None):
+         resultado = []
+diff --git a/tests/test_basico.py b/tests/test_basico.py
+index f70a065..c237e2e 100644
+--- a/tests/test_basico.py
++++ b/tests/test_basico.py
+@@ -28,7 +28,7 @@ def factura_emitida(t, *lineas):
+ 
+ def test_totales_con_iva(t):
+     f = factura_emitida(t, ("Polera", 2, 1_500_000))
+-    assert t.totales(f.id) == {"neto": 3_000_000, "iva": 570_000, "total": 3_570_000}
++    assert t.totales(f.id) == {"neto": 3_000_000, "descuento": 0, "iva": 570_000, "total": 3_570_000}
+ 
+ 
+ def test_pago_y_saldo(t):

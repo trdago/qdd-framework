@@ -2,7 +2,8 @@
 
 **Estado:** aceptado (2026-12-07). El modo goal eligió diseñar sin gastar (2026-12-06); la persona lo aceptó al día
 siguiente: «medámoslo contra Claude a secas, mismo modelo, todo igual». Nada corre ni gasta tokens hasta que apruebe la
-fase 1 con su costo a la vista.
+fase 1 con su costo a la vista. Medido el mismo día con 3 vueltas sobre 20 tareas difíciles: QDD resuelve lo mismo (50 de
+60) y cuesta 18 % más (ver Resultados).
 
 **Origen:** la persona, 2026-12-06: «quiero saber si existe una forma estándar de medir los harness así como se miden
 los LLM, una forma estándar para saber qué tan bien o qué tan mal estamos frente al resto».
@@ -158,12 +159,47 @@ entre vueltas, y ninguna en la misma dirección:
 - **pytest-10356:** falló en los dos brazos en la vuelta 1; en la 2 la resolvió QDD.
 - **sympy-13852:** la resolvieron los dos en la vuelta 1 y la fallaron los dos en la 2.
 
-**Lo que dice hasta aquí:** con dos vueltas, la diferencia en resueltas (−1 y +2) es del tamaño del azar entre
-corridas, así que en tareas sueltas de SWE-bench QDD no resuelve ni más ni menos. Lo que se repite en las dos vueltas
-es que QDD cuesta entre 15 y 24 % más (más turnos para leer el contexto, la prueba primero y el finding) y agrega
-cerca de 40 % menos `else`. SWE-bench no mide lo que QDD promete (pruebas que quedan, findings, no romper lo anterior a
-lo largo de muchas tareas): solo si una tarea pasa. La vuelta 3 se lanzó tras la 2 y se detuvo desde fuera antes de
-empezar; queda a decisión de la persona. Lo que sigue es una prueba propia de mantenimiento (RFC 0030).
+**Vuelta 3, mismas 20 (2026-12-07):** la persona la confirmó en el panel después de que el modo goal de otra sesión la
+cancelara.
+
+| | Claude Code solo | Claude Code con QDD |
+|---|---|---|
+| Resueltas | 18 de 20 (90 %) | 17 de 20 (85 %) |
+| Costo total | 11,13 USD | 12,93 USD (+16 %) |
+| Tiempo total | 72 min | 71 min (−1 %) |
+| Turnos | 309 | 371 (+20 %) |
+| Agregó pruebas | 20 de 20 | 20 de 20 |
+| Con regresiones | 0 | 0 |
+| `else` agregados | 9 | 9 |
+
+pytest-10356 cambió de brazo otra vez: ahora la resolvió Claude solo y QDD no. sphinx-8548 y sympy-13852 las
+resolvieron los dos.
+
+**Las tres vueltas juntas (60 intentos por brazo):**
+
+| | Claude Code solo | Claude Code con QDD |
+|---|---|---|
+| Resueltas | 50 de 60 (83 %) | 50 de 60 (83 %) |
+| Resueltas en las 3 vueltas | 15 de 20 | 15 de 20 |
+| Costo total | 33,03 USD | 39,04 USD (+18 %) |
+| Tiempo total | 201 min | 208 min (+3 %) |
+| Turnos | 937 | 1113 (+19 %) |
+| Con regresiones | 1 | 1 |
+| `else` agregados | 34 | 24 (−29 %) |
+
+De las 20 tareas, 17 dieron siempre lo mismo en los dos brazos: 15 resueltas siempre y 2 falladas siempre
+(xarray-6992 y sympy-18199). Las otras 3 cambian de una vuelta a otra sin seguir al brazo: pytest-10356 la resolvió
+cada brazo una vez, en vueltas distintas. sphinx-8548 la perdió cada brazo una vez, con la misma regresión. sympy-13852
+la fallaron los dos en la misma vuelta.
+
+**Conclusión:** en tareas sueltas y difíciles de SWE-bench Verified, con el mismo modelo y el mismo esfuerzo, Claude
+Code con QDD resuelve lo mismo que Claude Code solo (50 de 60 los dos, y las mismas 15 tareas en las 3 vueltas). Cuesta
+18 % más y usa 19 % más turnos, que se van en leer el contexto, escribir la prueba primero y dejar el finding. Agrega
+29 % menos `else`. Las regresiones fueron una por brazo, en la misma tarea y la misma prueba: azar del modelo, no QDD.
+Las tres vueltas gastaron cerca de 9 puntos del uso semanal, compartidos con otras sesiones de esos días.
+
+SWE-bench solo dice si una tarea suelta pasa sus pruebas ocultas. No mide lo que QDD promete: pruebas que quedan,
+findings y no romper lo anterior a lo largo de muchas tareas sobre el mismo proyecto. Para eso sigue el RFC 0030.
 
 ## Fuentes
 

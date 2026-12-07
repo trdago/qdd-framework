@@ -18,6 +18,7 @@ objetivo_tecnologico:
         - 'La auto-asociación a un comando /qdd se conserva, en una línea: decir antes de empezar qué comando se aplica y por qué.'
         - 'Servidor MCP con alcance de proyecto (FND-308; el modo goal eligió la recomendada, no la persona, 2026-11-26): init escribe .mcp.json y opencode.json en el proyecto, versionables, en vez de pedir claude mcp add a mano. Reescribir el JSON puede cambiar el orden de sus claves; su contenido queda.'
         - 'Revisión 8 del bloque QCP (2026-12-05): un ⏳ que le pregunta algo a la persona lleva pide verificar|hacer|decidir. Para que el bloque siguiera bajo su tope de 4148 bytes se acortaron dos frases de COMMANDS FOR THE HUMAN sin perder ninguna regla.'
+        - 'Revisión 10 del bloque QCP (MEJ-133, 2026-12-07): la tarea en curso se salta en claude -p; para no pasar el tope se acortaron la auto-asociación y la de temporales sin perder ninguna frase que las pruebas fijan.'
     invariantes:
         - 'El servidor MCP de QDD queda en .mcp.json (Claude Code) y opencode.json (OpenCode) con el comando qdd, sin rutas de la máquina: init y doctor --fix agregan solo la entrada qdd, conservan lo demás y una entrada qdd propia, no pisan un archivo ilegible ni crean opencode.json junto a opencode.jsonc, y una carpeta de proyectos no lo lleva (FND-308).'
         - Sincronizar conserva todo lo que el archivo tiene fuera de los marcadores del bloque.
@@ -32,5 +33,5 @@ fuentes:
     - cli/pkg/integration/types.go
     - cli/pkg/integration/padres.go
     - cli/pkg/integration/bloque.go
-ultima_revision: "2026-12-05"
-revisado_en_commit: 15441cc42215
+ultima_revision: "2026-12-07"
+revisado_en_commit: 5e612a8d713d

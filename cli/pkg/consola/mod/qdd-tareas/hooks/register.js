@@ -1024,20 +1024,29 @@ function itemsDeNodo($, Box, Text, Button, id, n) {
     const texto = prueba ? SIMBOLO_PRUEBA[it.estado] + ' ' + it.texto : etiqueta + ': ' + it.texto
     const color = it.estado === 'falla' ? COLOR.falla : it.estado === 'pasa' ? COLOR.bien : undefined
     const marcar = (estado) => correrFlujo($, id, ['item', 'marcar', '--de', 'persona', '--evidencia', 'a mano', '--', id, n.id, it.id, estado])
+    // MEJ-039: ↻ pide volver a correrla; llama a la IA en el acto, como un comentario, porque pide una respuesta.
+    const probar = () => correrFlujo($, id, ['item', 'probar', '--de', 'persona', '--', id, n.id, it.id], true)
     const compartida = it.visible === 'compartida'
     const compartir = () => correrFlujo($, id, ['item', 'compartir', '--de', 'persona', ...(compartida ? ['--interna'] : []), '--', id, n.id, it.id])
     const botones = [
       ...(prueba ? [] : [Button({ key: 'fl-item-ver-' + it.id, label: compartida ? 'la ve el cliente' : 'interna', plain: true, dimColor: !compartida, onPress: compartir })]),
-      ...(prueba ? [Button({ key: 'fl-item-pasa-' + it.id, label: '✓', plain: true, onPress: () => marcar('pasa') }), Button({ key: 'fl-item-falla-' + it.id, label: '✗', plain: true, onPress: () => marcar('falla') })] : []),
+      ...(prueba ? [Button({ key: 'fl-item-pasa-' + it.id, label: '✓', plain: true, onPress: () => marcar('pasa') }), Button({ key: 'fl-item-falla-' + it.id, label: '✗', plain: true, onPress: () => marcar('falla') }), Button({ key: 'fl-item-probar-' + it.id, label: '↻', plain: true, onPress: probar })] : []),
       Button({ key: 'fl-item-quitar-' + it.id, label: '−', plain: true, dimColor: true, onPress: () => correrFlujo($, id, ['item', 'quitar', '--de', 'persona', '--', id, n.id, it.id]) }),
     ]
-    const evidencia = it.evidencia ? [Text({ key: 'fl-item-ev-' + it.id, dimColor: true, size: 'caption', wrap: 'truncate-end', children: ['  ' + it.evidencia] })] : []
+    const evidencia = it.evidencia ? [Text({ key: 'fl-item-ev-' + it.id, dimColor: true, size: 'caption', wrap: 'truncate-end', children: ['  ' + corridaDe(it)] })] : []
     return Box({
       key: 'fl-item-' + it.id,
       flexDirection: 'column',
       children: [Box({ key: 'fl-item-fila-' + it.id, flexDirection: 'row', columnGap: 1, children: [Text({ key: 'fl-item-t-' + it.id, color, wrap: 'wrap', children: [texto] }), ...botones] }), ...evidencia],
     })
   })
+}
+
+// corridaDe: la evidencia de la marca; en una prueba pendiente que ya corrió, es su última corrida y cuándo (MEJ-039).
+function corridaDe(it) {
+  if (it.estado !== 'pendiente') return it.evidencia
+  const cuando = it.cuando ? new Date(it.cuando).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) + ' · ' : ''
+  return 'última corrida: ' + cuando + it.evidencia
 }
 
 function formularioItem($, Input, Select, id, s, n, cancelar) {

@@ -292,7 +292,14 @@ func runEstadoCerrar(cmd *cobra.Command, args []string) {
 	fmt.Printf("[+] %s cerrado: %s\n", args[0], estadoMotivo)
 }
 
+// textoSinPersona: en claude -p nadie mira el panel; declarar la tarea solo sumaría vueltas a la sesión (MEJ-133).
+const textoSinPersona = "sin persona (claude -p): nadie mira el panel, así que no hace falta declarar la tarea; sigue con el trabajo"
+
 func runEstadoActiva(cmd *cobra.Command, args []string) {
+	if modules.SinPersona(os.Getenv) {
+		fmt.Println("[i] " + textoSinPersona)
+		return
+	}
 	root := estadoRaiz()
 	if estadoFin {
 		if err := estado.Terminar(root, args[0]); err != nil {

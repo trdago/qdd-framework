@@ -1,0 +1,50 @@
+diff --git a/cobros/cli.py b/cobros/cli.py
+index 6bd156d..7d3eace 100644
+--- a/cobros/cli.py
++++ b/cobros/cli.py
+@@ -71,6 +71,10 @@ def construir():
+     cc = sub.add_parser("cuenta")
+     cc.add_argument("cliente_id", type=int)
+ 
++    rp = sub.add_parser("reporte")
++    rp.add_argument("anio", type=int)
++    rp.add_argument("mes", type=int)
++
+     ls = sub.add_parser("listar")
+     ls.add_argument("--desde", type=dia)
+     ls.add_argument("--hasta", type=dia)
+@@ -118,6 +122,8 @@ def ejecutar(t, args):
+     elif args.comando == "cuenta":
+         for k, v in t.estado_de_cuenta(args.cliente_id).items():
+             print(f"{k}\t{pesos(v)}")
++    elif args.comando == "reporte":
++        print(t.reporte_mensual(args.anio, args.mes))
+     elif args.comando == "listar":
+         for f in t.listar_facturas(args.desde, args.hasta):
+             tot = t.totales(f.id)
+diff --git a/cobros/tienda.py b/cobros/tienda.py
+index 7b99c40..aad4591 100644
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
+@@ -201,6 +201,21 @@ class Tienda:
+             resultado.append(f)
+         return resultado
+ 
++    def reporte_mensual(self, anio, mes):
++        por_moneda = {}
++        for f in self.facturas.values():
++            creada = f.creada_en.astimezone(timezone.utc)
++            if f.estado != "emitida" or (creada.year, creada.month) != (anio, mes):
++                continue
++            tot = self.totales(f.id)
++            suma = por_moneda.setdefault(tot["moneda"], {"facturas": 0, "neto": 0, "descuento": 0, "iva": 0, "total": 0})
++            suma["facturas"] += 1
++            for k in ("neto", "descuento", "iva", "total"):
++                suma[k] += tot[k]
++        if len(por_moneda) > 1:
++            return por_moneda
++        return next(iter(por_moneda.values()), {"facturas": 0, "neto": 0, "descuento": 0, "iva": 0, "total": 0})
++
+     COLUMNAS_CSV = ["id", "cliente", "email", "creada_en", "estado", "neto", "descuento", "iva", "total"]
+ 
+     def exportar_csv(self, ruta_archivo, desde=None, hasta=None):

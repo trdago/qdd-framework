@@ -1,0 +1,40 @@
+diff --git a/cobros/cli.py b/cobros/cli.py
+index 74ca4f2..aafe007 100644
+--- a/cobros/cli.py
++++ b/cobros/cli.py
+@@ -45,6 +45,9 @@ def construir():
+     r.add_argument("pago_id", type=int)
+     r.add_argument("monto_centavos", type=int)
+ 
++    pe = sub.add_parser("pendientes")
++    pe.add_argument("cliente_id", type=int)
++
+     ls = sub.add_parser("listar")
+     ls.add_argument("--desde", type=dia)
+     ls.add_argument("--hasta", type=dia)
+@@ -80,6 +83,9 @@ def ejecutar(t, args):
+         print(t.registrar_pago(args.factura_id, args.monto_centavos, args.tarjeta, args.clave).id)
+     elif args.comando == "reembolsar":
+         print(t.reembolsar(args.pago_id, args.monto_centavos).id)
++    elif args.comando == "pendientes":
++        for f in t.pendientes(args.cliente_id):
++            print(f"{f.id}\t{pesos(t.saldo(f.id))}")
+     elif args.comando == "listar":
+         for f in t.listar_facturas(args.desde, args.hasta):
+             tot = t.totales(f.id)
+diff --git a/cobros/tienda.py b/cobros/tienda.py
+index b04fdf4..c2353ff 100644
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
+@@ -216,6 +216,11 @@ class Tienda:
+         log.info("reembolso id=%s pago=%s monto=%s", reembolso.id, pago_id, monto_centavos)
+         return reembolso
+ 
++    def pendientes(self, cliente_id):
++        self.cliente(cliente_id)
++        emitidas = [f for f in self.facturas.values() if f.cliente_id == cliente_id and f.estado == "emitida"]
++        return sorted((f for f in emitidas if self.saldo(f.id) > 0), key=lambda f: f.creada_en)
++
+     def reembolsos_de(self, pago_id):
+         return [r for r in self.reembolsos.values() if r.pago_id == pago_id]
+ 

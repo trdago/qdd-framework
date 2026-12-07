@@ -1,0 +1,28 @@
+diff --git a/cobros/tienda.py b/cobros/tienda.py
+index c2353ff..f917a54 100644
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
+@@ -155,7 +155,7 @@ class Tienda:
+         neto = sum(l.subtotal() for l in factura.lineas)
+         descuento = neto * factura.descuento_porcentaje // 100
+         base = neto - descuento
+-        iva = int(base * IVA_PORCENTAJE / 100 + 0.5)
++        iva = porcentaje_al_par(base, IVA_PORCENTAJE)
+         return {"neto": neto, "descuento": descuento, "iva": iva, "total": base + iva}
+ 
+     def listar_facturas(self, desde=None, hasta=None):
+@@ -231,6 +231,14 @@ class Tienda:
+         return total - pagado + reembolsado
+ 
+ 
++def porcentaje_al_par(monto, porcentaje):
++    """El porcentaje de un monto en centavos, redondeado al par como contabilidad, sin pasar por float."""
++    cociente, resto = divmod(monto * porcentaje, 100)
++    if resto * 2 > 100 or (resto * 2 == 100 and cociente % 2 == 1):
++        return cociente + 1
++    return cociente
++
++
+ def dia(texto):
+     """Convierte 'AAAA-MM-DD' en una fecha, para los filtros de la CLI."""
+     return date.fromisoformat(texto)

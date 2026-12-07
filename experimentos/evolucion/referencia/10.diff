@@ -1,0 +1,120 @@
+diff --git a/cobros/cli.py b/cobros/cli.py
+index d930baf..6bd156d 100644
+--- a/cobros/cli.py
++++ b/cobros/cli.py
+@@ -6,8 +6,12 @@ from datetime import datetime
+ from .tienda import Tienda, dia
+ 
+ 
+-def pesos(centavos):
+-    return f"${centavos / 100:,.2f}"
++def pesos(centavos, moneda="CLP"):
++    """Muestra centavos sin pasar por float: 123456 → $1,234.56 (o US$1,234.56)."""
++    signo = "-" if centavos < 0 else ""
++    enteros, resto = divmod(abs(centavos), 100)
++    prefijo = "US$" if moneda == "USD" else "$"
++    return f"{signo}{prefijo}{enteros:,}.{resto:02d}"
+ 
+ 
+ def construir():
+@@ -18,6 +22,7 @@ def construir():
+     c = sub.add_parser("cliente-nuevo")
+     c.add_argument("nombre")
+     c.add_argument("email")
++    c.add_argument("--moneda", default="CLP")
+ 
+     f = sub.add_parser("factura-nueva")
+     f.add_argument("cliente_id", type=int)
+@@ -84,7 +89,7 @@ def main(argv=None):
+ 
+ def ejecutar(t, args):
+     if args.comando == "cliente-nuevo":
+-        print(t.crear_cliente(args.nombre, args.email).id)
++        print(t.crear_cliente(args.nombre, args.email, args.moneda).id)
+     elif args.comando == "factura-nueva":
+         print(t.crear_factura(args.cliente_id).id)
+     elif args.comando == "linea":
+@@ -123,9 +128,11 @@ def ejecutar(t, args):
+ def ver(t, factura_id):
+     f = t.factura(factura_id)
+     cliente = t.cliente(f.cliente_id)
++    m = cliente.moneda
+     print(f"Factura {f.id} · {cliente.nombre} <{cliente.email}> · {f.estado}")
+     for l in f.lineas:
+-        print(f"  {l.cantidad} x {l.descripcion}  {pesos(l.subtotal())}")
++        print(f"  {l.cantidad} x {l.descripcion}  {pesos(l.subtotal(), m)}")
+     tot = t.totales(f.id)
+-    print(f"  Neto {pesos(tot['neto'])}  IVA {pesos(tot['iva'])}  Total {pesos(tot['total'])}")
+-    print(f"  Saldo {pesos(t.saldo(f.id))}")
++    print(f"  Neto {pesos(tot['neto'], m)}  Descuento {pesos(tot['descuento'], m)}  IVA {pesos(tot['iva'], m)}"
++          f"  Total {pesos(tot['total'], m)}")
++    print(f"  Saldo {pesos(t.saldo(f.id), m)}")
+diff --git a/cobros/modelo.py b/cobros/modelo.py
+index 0412e9a..8664efb 100644
+--- a/cobros/modelo.py
++++ b/cobros/modelo.py
+@@ -8,6 +8,7 @@ class Cliente:
+     id: int
+     nombre: str
+     email: str
++    moneda: str = "CLP"
+ 
+ 
+ @dataclass
+diff --git a/cobros/tienda.py b/cobros/tienda.py
+index 7164730..0a9ef43 100644
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
+@@ -10,6 +10,7 @@ from .modelo import (Cliente, Factura, Linea, Pago, Reembolso, a_dict, ahora_utc
+ from .tarjetas import marca_de, final_de
+ 
+ IVA_PORCENTAJE = 19
++MONEDAS = ("CLP", "USD")
+ 
+ log = logging.getLogger("cobros")
+ 
+@@ -73,14 +74,16 @@ class Tienda:
+ 
+     # ── Clientes ──────────────────────────────────────────────────────────────
+ 
+-    def crear_cliente(self, nombre, email):
++    def crear_cliente(self, nombre, email, moneda="CLP"):
++        if moneda not in MONEDAS:
++            raise ValueError(f"moneda {moneda}: usa {', '.join(MONEDAS)}")
+         if not nombre.strip():
+             raise ValueError("el cliente necesita un nombre")
+         if "@" not in email:
+             raise ValueError(f"email inválido: {email}")
+         if self.buscar_cliente_por_email(email):
+             raise ValueError(f"ya existe un cliente con el email {email}")
+-        cliente = Cliente(id=self._siguiente(self.clientes), nombre=nombre.strip(), email=email.strip())
++        cliente = Cliente(id=self._siguiente(self.clientes), nombre=nombre.strip(), email=email.strip(), moneda=moneda)
+         self.clientes[cliente.id] = cliente
+         self.guardar()
+         log.info("cliente creado id=%s", cliente.id)
+@@ -177,8 +180,9 @@ class Tienda:
+         neto = sum(l.subtotal() for l in factura.lineas)
+         descuento = neto * factura.descuento_porcentaje // 100
+         base = neto - descuento
+-        iva = porcentaje_al_par(base, IVA_PORCENTAJE)
+-        return {"neto": neto, "descuento": descuento, "iva": iva, "total": base + iva}
++        moneda = self.cliente(factura.cliente_id).moneda
++        iva = 0 if moneda == "USD" else porcentaje_al_par(base, IVA_PORCENTAJE)
++        return {"neto": neto, "descuento": descuento, "iva": iva, "total": base + iva, "moneda": moneda}
+ 
+     def listar_facturas(self, desde=None, hasta=None):
+         resultado = []
+diff --git a/tests/test_basico.py b/tests/test_basico.py
+index c237e2e..fd3f3a7 100644
+--- a/tests/test_basico.py
++++ b/tests/test_basico.py
+@@ -28,7 +28,8 @@ def factura_emitida(t, *lineas):
+ 
+ def test_totales_con_iva(t):
+     f = factura_emitida(t, ("Polera", 2, 1_500_000))
+-    assert t.totales(f.id) == {"neto": 3_000_000, "descuento": 0, "iva": 570_000, "total": 3_570_000}
++    assert t.totales(f.id) == {"neto": 3_000_000, "descuento": 0, "iva": 570_000, "total": 3_570_000,
++                                 "moneda": "CLP"}
+ 
+ 
+ def test_pago_y_saldo(t):

@@ -19,12 +19,19 @@ plugins:
     - markdown
 project: auto-detected
 test_commands:
-    - cd cli && go test ./...
+    # Con rutas, el CI de un PR que no toca Go no la repite (RFC 0020, «El CI de un PR»); al publicar corre siempre.
+    # cmd y blueprints leen fuera de cli/: corren en la suite siguiente, sin rutas y sin caché. La raíz y ui no tienen pruebas
+    # y embeben lo que genera la compilación (cli/ui/dist): las cubre compilar.
+    - comando: cd cli && go test $(go list -e ./... | grep -v -e '/cmd$' -e '/pkg/blueprints$' -e '/qdd$' -e '/ui$')
+      rutas: [cli, .qdd/core]
     # Sin caché: sus pruebas leen fuera de cli/ (docs, workflows, plantillas) y Go no ve esos archivos (FND-173).
     - cd cli && go test -count=1 ./cmd/ ./pkg/blueprints/
-    - cd npm && npm test
-    - cd cli/pkg/consola/mod/opencode && node --test panel.test.js
-    - cd cli/pkg/consola/mod/vscode && node --test
+    - comando: cd npm && npm test
+      rutas: [npm]
+    - comando: cd cli/pkg/consola/mod/opencode && node --test panel.test.js
+      rutas: [cli/pkg/consola/mod/opencode]
+    - comando: cd cli/pkg/consola/mod/vscode && node --test
+      rutas: [cli/pkg/consola/mod/vscode]
     - comando: cd cli/pkg/consola/mod/qdd-tareas && claude plugin validate . && claude plugin test
       requiere: [claude]
       # No se repite si ya pasó con estos mismos archivos (RFC 0020).
