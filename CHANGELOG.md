@@ -6,6 +6,8 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+## [2.11.0-rc.15] - 2026-12-07
+
 ### Fixed
 - **`qdd flujo crear` ya no promete que el panel abre el flujo (FND-374, MEJ-033).** Un panel abierto abre la pestaña Flujos; uno que se abre o se recarga después lo deja en su botón Flujos, y ahora la salida lo dice.
 
