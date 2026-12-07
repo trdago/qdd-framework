@@ -218,7 +218,7 @@ func TextoAprobada(m Module) string {
 func Approve(root, id string) (Module, []string) {
 	m, ok := Find(root, id)
 	if !ok {
-		return Module{}, []string{fmt.Sprintf("no existe la ficha '%s' en %s", id, Dir)}
+		return Module{}, []string{noEncontrada(root, id)}
 	}
 	m.Estado = EstadoAprobado
 	m.UltimaRevision = time.Now().Format("2006-01-02")
@@ -230,6 +230,20 @@ func Approve(root, id string) (Module, []string) {
 		return Module{}, problems
 	}
 	return m, nil
+}
+
+// noEncontrada explica por qué no se encontró una ficha: si su archivo existe pero el YAML no se puede leer, dice la
+// línea rota en vez de «no existe» (MEJ-130).
+func noEncontrada(root, id string) string {
+	path := filepath.Join(root, Dir, id+".yaml")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return fmt.Sprintf("no existe la ficha '%s' en %s", id, Dir)
+	}
+	if _, err := Parse(data); err != nil {
+		return fmt.Sprintf("la ficha '%s' existe pero %s no se puede leer: %v. Corrígela (un «:» dentro de un texto va entre comillas) y vuelve a intentarlo", id, filepath.Join(Dir, id+".yaml"), err)
+	}
+	return fmt.Sprintf("no existe la ficha '%s' en %s (el archivo %s.yaml declara otro id)", id, Dir, id)
 }
 
 // Find busca una ficha por id.

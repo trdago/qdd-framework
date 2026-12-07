@@ -1,0 +1,9 @@
+id: "FND-373"
+title: "qdd modules approve decía «no existe la ficha» cuando su YAML no se podía leer"
+description: "MEJ-130 (consola de qdd, 2026-11-29): al editar comprension.yaml, un texto sin comillas con «: » dejó la ficha ilegible y 'qdd modules approve comprension' respondió «no existe la ficha». Verificado el 2026-12-07 en pkg/modules/modules.go: Approve usa Find, que descarta en silencio los errores de Load, y ante cualquier ausencia decía que no existe."
+impact: "Quien edita una ficha a mano busca un archivo perdido en vez de la línea rota."
+action_taken: "Si el archivo <id>.yaml existe pero no se puede leer, Approve devuelve el error de YAML con su línea y la pista de las comillas; si no existe, sigue diciendo que no existe."
+test_result: "ficha_ilegible_mej130_test.go: la ficha ilegible falló antes (decía «no existe») y pasa; la ficha sin archivo sigue diciendo que no existe; go test ./pkg/modules en verde."
+status: resolved
+detectado_por: ia
+date: "2026-12-07"
