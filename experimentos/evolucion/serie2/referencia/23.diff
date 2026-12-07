@@ -1,0 +1,46 @@
+diff --git a/cobros/tienda.py b/cobros/tienda.py
+index a1e53d5..ee1afb7 100644
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
+@@ -10,6 +10,8 @@ from .modelo import (Cliente, Factura, Linea, Pago, Reembolso, a_dict, ahora_utc
+ from .tarjetas import marca_de, final_de
+ 
+ IVA_PORCENTAJE = 19
++VOLUMEN_UNIDADES = 10       # desde estas unidades en una línea, la línea lleva descuento por volumen
++VOLUMEN_PORCENTAJE = 5
+ MONEDAS = ("CLP", "USD")
+ 
+ log = logging.getLogger("cobros")
+@@ -203,7 +205,8 @@ class Tienda:
+     def totales(self, factura_id):
+         factura = self.factura(factura_id)
+         neto = sum(l.subtotal() for l in factura.lineas)
+-        descuento = neto * factura.descuento_porcentaje // 100
++        volumen = sum(descuento_por_volumen(l) for l in factura.lineas)
++        descuento = volumen + (neto - volumen) * factura.descuento_porcentaje // 100
+         base = neto - descuento
+         moneda = self.cliente(factura.cliente_id).moneda
+         iva = 0 if moneda == "USD" else porcentaje_al_par(base, IVA_PORCENTAJE)
+@@ -364,7 +367,7 @@ class Tienda:
+                         if r.linea == indice_linea)
+         if devueltas + cantidad > linea.cantidad:
+             raise ValueError(f"la línea tiene {linea.cantidad} unidades y ya se devolvieron {devueltas}")
+-        neto = linea.precio_centavos * cantidad
++        neto = linea.precio_centavos * cantidad - descuento_por_volumen(linea) * cantidad // linea.cantidad
+         base = neto - neto * factura.descuento_porcentaje // 100
+         moneda = self.cliente(factura.cliente_id).moneda
+         iva = 0 if moneda == "USD" else porcentaje_al_par(base, IVA_PORCENTAJE)
+@@ -421,6 +424,13 @@ class Tienda:
+         return total - pagado + reembolsado - notas
+ 
+ 
++def descuento_por_volumen(linea):
++    """5 % de la línea desde 10 unidades, redondeado hacia abajo al centavo."""
++    if linea.cantidad < VOLUMEN_UNIDADES:
++        return 0
++    return linea.subtotal() * VOLUMEN_PORCENTAJE // 100
++
++
+ def normalizar_email(email):
+     """Un email identifica a un cliente sin importar mayúsculas ni espacios alrededor."""
+     return email.strip().lower()

@@ -1,0 +1,67 @@
+diff --git a/cobros/cli.py b/cobros/cli.py
+index a8ecf5f..3a3bd90 100644
+--- a/cobros/cli.py
++++ b/cobros/cli.py
+@@ -110,6 +110,9 @@ def construir():
+     ce.add_argument("cliente_id", type=int)
+     ce.add_argument("email")
+ 
++    ar = sub.add_parser("archivar")
++    ar.add_argument("cliente_id", type=int)
++
+     ls = sub.add_parser("listar")
+     ls.add_argument("--desde", type=dia)
+     ls.add_argument("--hasta", type=dia)
+@@ -181,6 +184,8 @@ def ejecutar(t, args):
+         print(pesos(t.nota_de_credito(args.factura_id, args.neto_centavos, args.motivo)["total"]))
+     elif args.comando == "cambiar-email":
+         t.cambiar_email(args.cliente_id, args.email)
++    elif args.comando == "archivar":
++        t.archivar_cliente(args.cliente_id)
+     elif args.comando == "listar":
+         for f in t.listar_facturas(args.desde, args.hasta):
+             tot = t.totales(f.id)
+diff --git a/cobros/modelo.py b/cobros/modelo.py
+index 7558521..a4ea0aa 100644
+--- a/cobros/modelo.py
++++ b/cobros/modelo.py
+@@ -9,6 +9,7 @@ class Cliente:
+     nombre: str
+     email: str
+     moneda: str = "CLP"
++    archivado: bool = False
+ 
+ 
+ @dataclass
+diff --git a/cobros/tienda.py b/cobros/tienda.py
+index ee1afb7..e29a2e0 100644
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
+@@ -108,8 +108,15 @@ class Tienda:
+     def buscar_clientes(self, texto):
+         """Clientes cuyo nombre o email contiene el texto, sin importar mayúsculas."""
+         buscado = texto.strip().casefold()
+-        return [c for c in self.clientes.values()
+-                if buscado in c.nombre.casefold() or buscado in normalizar_email(c.email)]
++        return [c for c in self.clientes.values() if not c.archivado
++                and (buscado in c.nombre.casefold() or buscado in normalizar_email(c.email))]
++
++    def archivar_cliente(self, cliente_id):
++        """Lo saca de las búsquedas y de las facturas nuevas; sus facturas, pagos y deudas siguen igual."""
++        cliente = self.cliente(cliente_id)
++        cliente.archivado = True
++        self.guardar()
++        return cliente
+ 
+     def cambiar_email(self, cliente_id, nuevo_email):
+         cliente = self.cliente(cliente_id)
+@@ -130,7 +137,8 @@ class Tienda:
+     # ── Facturas ──────────────────────────────────────────────────────────────
+ 
+     def crear_factura(self, cliente_id):
+-        self.cliente(cliente_id)
++        if self.cliente(cliente_id).archivado:
++            raise ValueError(f"el cliente {cliente_id} está archivado")
+         factura = Factura(id=self._siguiente(self.facturas), cliente_id=cliente_id, creada_en=self.reloj())
+         self.facturas[factura.id] = factura
+         self.guardar()
