@@ -505,6 +505,10 @@ func runBlueprintContribute(cmd *cobra.Command, args []string) {
 		fmt.Printf("[!] %v\n", err)
 		os.Exit(1)
 	}
+	if err := blueprints.ManifiestoIlegible(ap.Carpeta); err != nil {
+		fmt.Printf("[!] Aporte en la rama %s, pero %v. Corrígelo (un «:» dentro de un texto va entre comillas) y vuelve a correr qdd blueprint contribute %s.\n", ap.Rama, err, args[0])
+		os.Exit(1)
+	}
 	fmt.Printf("[+] Aporte listo en la rama %s de %s.\n", ap.Rama, ap.Repo)
 	fmt.Printf("    Edita el blueprint aquí: %s\n", ap.Carpeta)
 	if m := blueprints.MapaDeSecciones(ap.Carpeta); m != "" {
