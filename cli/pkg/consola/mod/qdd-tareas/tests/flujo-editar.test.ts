@@ -396,6 +396,35 @@ test('una prueba se vuelve a probar desde el nodo y la IA lo recibe en el acto',
   expect(r.enviados.length).toBe(1)
 })
 
+// MEJ-041: cada prueba muestra cuánto tardó su paso; la fila del nodo, cuánto tardó el nodo, y el más lento se marca.
+const conTramos = (r) => {
+  r.dibujo.nodos[0].items = [
+    { id: 'i1', tipo: 'prueba', texto: 'valida la firma', estado: 'pasa', evidencia: 'run_2', inicio: '2026-11-06T10:00:00Z', fin: '2026-11-06T10:00:12Z' },
+    { id: 'i2', tipo: 'prueba', texto: 'guarda el pago', estado: 'pasa', evidencia: 'run_2', inicio: '2026-11-06T10:00:12Z', fin: '2026-11-06T10:01:05Z' },
+  ]
+  r.dibujo.nodos[1].items = [{ id: 'i1', tipo: 'prueba', texto: 'cierra', estado: 'pasa', evidencia: 'run_2', inicio: '2026-11-06T10:01:05Z', fin: '2026-11-06T10:01:08Z' }]
+  return r
+}
+
+test('cada prueba y cada nodo dicen cuánto tardaron, y el nodo más lento se marca', async ($, on) => {
+  const r = conTramos(nuevo())
+  const ui = await abrir($, on, r)
+  expect((await ui.find({ key: 'fl-n-llega' })).props.label).toMatch(/⏱ 1 min 05 s 🐢/)
+  expect((await ui.find({ key: 'fl-n-fin' })).props.label).toMatch(/⏱ 3 s/)
+  expect((await ui.find({ key: 'fl-n-fin' })).props.label).not.toMatch(/🐢/)
+  await elegir(ui)
+  expect(await ui.find({ type: 'Text', text: /⏱ 12 s · run_2/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /⏱ 53 s · run_2/ })).toBeDefined()
+})
+
+test('un solo nodo con tramo no se marca como el más lento', async ($, on) => {
+  const r = conTramos(nuevo())
+  r.dibujo.nodos[1].items = []
+  const ui = await abrir($, on, r)
+  expect((await ui.find({ key: 'fl-n-llega' })).props.label).toMatch(/⏱ 1 min 05 s/)
+  expect((await ui.find({ key: 'fl-n-llega' })).props.label).not.toMatch(/🐢/)
+})
+
 test('una prueba pendiente que ya corrió muestra su última corrida', async ($, on) => {
   const r = conItems(nuevo())
   Object.assign(r.dibujo.nodos[0].items[0], { estado: 'pendiente', cuando: '2026-12-07T12:00:00Z' })
