@@ -86,13 +86,16 @@ flujo que tiene esas pruebas:
 1. **Léelas primero:** `qdd flujo ver <id> --json`, en `nodos[].items` con `tipo: prueba`. Cada una entra al run como un
    caso más del nodo del DAG que corresponde a ese paso. Una pendiente (`☐`) nueva es un pedido explícito de la persona:
    no la saltes.
-2. **Márcalas al terminar,** cada una con el veredicto del LLM y la carpeta del run como evidencia:
+2. **Muéstralas en vivo mientras corren:** al entrar a cada paso de una prueba, anótalo con
+   `qdd flujo item avance <id> <nodo> <item> --paso "<qué hace ahora>" [--captura <png del paso>]`. La persona ve en el
+   nodo «▶ <item> <paso>» sin abrir nada; no toca el flujo versionado y la marca final lo quita.
+3. **Márcalas al terminar,** cada una con el veredicto del LLM y la carpeta del run como evidencia:
    `qdd flujo item marcar <id> <nodo> <item> pasa|falla --evidencia .qdd/evidence/run_<…>`. La persona lo ve en el mismo
    nodo (✓ o ✗) sin abrir el certificado. Agrega `--inicio` y `--fin` (RFC 3339, las horas del run en que la corrida
    entró y salió de ese paso): el panel muestra cuánto tardó cada paso y marca el más lento con 🐢.
-3. **Una prueba que vuelve con «↻ … volver a probar»** la relanzó la persona desde el nodo: córrela de nuevo ahora y
+4. **Una prueba que vuelve con «↻ … volver a probar»** la relanzó la persona desde el nodo: córrela de nuevo ahora y
    márcala igual. Mientras tanto queda `pendiente` y su evidencia anterior es la última corrida, no el resultado nuevo.
-4. **No inventes un resultado:** una prueba que no corriste queda `pendiente`. Las notas, características y funciones del
+5. **No inventes un resultado:** una prueba que no corriste queda `pendiente`. Las notas, características y funciones del
    nodo no se marcan; úsalas como contexto de lo que el paso tiene que hacer.
 
 ## 🚀 MODOS DE EJECUCIÓN
