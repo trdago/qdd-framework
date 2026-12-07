@@ -48,8 +48,8 @@ func handleProjectContextTool(ctx context.Context, request mcp.CallToolRequest) 
 
 func registerModuleSaveTool(s *server.MCPServer) {
 	tool := mcp.NewTool("qdd_module_save",
-		mcp.WithDescription("Crea o actualiza una ficha; se valida y SIEMPRE queda en borrador: la aprueba un humano. Básala en código y docs, cítalos en 'fuentes'; no inventes objetivos. Si existe, súmale con agregar."),
-		mcp.WithString("agregar", mcp.Description("Líneas «id: X», «decision|invariante|comando|ruta|fuente: texto».")),
+		mcp.WithDescription("Crea o actualiza una ficha; SIEMPRE queda en borrador: la aprueba un humano. Básala en código y docs citados en 'fuentes', sin inventar. Si existe, agregar."),
+		mcp.WithString("agregar", mcp.Description("Líneas «id: X», «decision|invariante|comando|ruta|fuente: texto», «cambia <id>: texto».")),
 		mcp.WithString("ficha_yaml", mcp.Description("Entera: id, nombre, rutas[], objetivo_operativo{problema, usuarios, criterio_de_exito, caso_real}, objetivo_tecnologico{arquitectura, decisiones[], invariantes[]}, pruebas{comandos[]}, fuentes[].")),
 	)
 	RegisterToolWithTelemetry(s, tool, handleModuleSaveTool)

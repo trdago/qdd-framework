@@ -22,12 +22,14 @@ objetivo_tecnologico:
         - 'Contrato (2026-11-21): cada invariante tiene un id (8 hexadecimales de su texto con los espacios normalizados) y lo demuestran las pruebas que lo citan con «contrato: <ficha>#<id>» en un comentario, en cualquier lenguaje. qdd modules context muestra cada invariante con su id y sus pruebas; qdd audit recomienda citar los que nadie cita (HEART-04, una sola recomendación por proyecto: resta 2 al puntaje, no 2 por ficha). Medido ese día: 118 de 262 promesas de qdd (228 invariantes y 34 criterios de éxito) tenían una prueba que fallaría si se rompían.'
         - 'Rutas futuras (FND-340, 2026-12-04): guardar y aprobar una ficha aceptan una ruta que todavía no existe, porque el método pide la ficha y las pruebas antes del código (19 rechazos en 6 proyectos). Validate, que usa qdd audit (HEART-01), sigue exigiendo que exista: al commitear el código ya está, y ahí se atrapa una ruta mal escrita.'
         - 'Guardar por partes (RFC 0030, 2026-12-07): qdd_module_save con agregar (líneas planas «id: X» y «decision|invariante|comando|ruta|fuente: texto», sin YAML anidado) suma a la ficha existente sin repetir lo que ya tiene y la guarda como borrador por el mismo camino que una ficha entera. En las repeticiones 1 a 4, 85–90 % de cada guardado repetía la ficha anterior (17–42k tokens de salida por corrida) y 6 de 65 se rechazaron por YAML mal escrito. Cambiar objetivos o arquitectura sigue siendo con ficha_yaml entera. Las descripciones del MCP se acortaron para que el parámetro nuevo quepa en el tope de 16000 caracteres de tools/list.'
+        - 'Cambiar por id (plan 1 de tiempo, la persona eligió 2026-12-07): agregar acepta «cambia <id>: texto nuevo», que reemplaza en su lugar la decisión o invariante cuyo id empieza así (al menos 4 letras). El contexto muestra cada decisión con sus 4 primeras letras entre corchetes. En la repetición 5 la única reescritura entera fuera de una ficha nueva fue para cambiar una decisión, y el texto que escribe la IA explica el 94 % del tiempo de una sesión. Cambiar una invariante le cambia el id y deja sus citas viejas por revisar, como al reescribirla.'
     invariantes:
         - Una ficha guardada por una IA queda en borrador; solo una persona (o quien tenga la aprobación delegada) la aprueba.
         - 'Un invariante solo cuenta como probado si una prueba cita su id actual: cambiar el texto de la promesa invalida las citas viejas hasta que alguien revise la prueba y la cite de nuevo.'
+        - 'Un «cambia» que no calza con exactamente una decisión o invariante, o que viene sin texto, no guarda nada de ese agregar: la ficha nunca queda a medias.'
 pruebas:
     comandos:
         - cd cli && go test ./pkg/modules/ ./pkg/blueprints/ -run 'Module|Ficha|Conformar|Conformidad'
         - cd cli && go test -count=1 ./pkg/modules/ -run Agregar && go test -count=1 ./cmd/ -run ModuleSave
 ultima_revision: "2026-12-07"
-revisado_en_commit: 7212f1ebb174
+revisado_en_commit: 1976ebb6a52f
