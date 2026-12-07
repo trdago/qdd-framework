@@ -216,6 +216,8 @@ def main():
                    help="solo con --simular: no aplica ese pedido, para probar cómo se cuentan las fallas")
     a.add_argument("--hasta", type=int, default=len(PEDIDOS))
     a.add_argument("--raiz", type=Path, default=Path.home() / ".cache" / "qdd-evolucion")
+    a.add_argument("--brazos", nargs="+", choices=BRAZOS, default=BRAZOS,
+                   help="solo esos brazos: p. ej. medir una versión nueva de QDD contra las repeticiones anteriores")
     args = a.parse_args()
     raiz = (args.raiz / f"rep{args.rep}").resolve()
     if any((p / ".qdd").exists() for p in [raiz, *raiz.parents]) or AQUI.parents[1] in raiz.parents:
@@ -233,9 +235,9 @@ def main():
         sys.exit("lo congelado cambió desde que empezó esta repetición: no se puede retomar")
     hechos = {(f["brazo"], f["pedido"]) for f in informe["filas"]}
     python = python_de(raiz)
-    proyectos = {b: preparar(raiz, b) for b in BRAZOS}
+    proyectos = {b: preparar(raiz, b) for b in args.brazos}
     for k in range(1, args.hasta + 1):
-        for brazo in BRAZOS:
+        for brazo in args.brazos:
             if (brazo, k) in hechos:
                 continue
             ahora, antes = uso_semanal(), informe["uso_semanal_antes"]

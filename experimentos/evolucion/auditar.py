@@ -35,9 +35,19 @@ def usos(evento):
     return [c for c in evento["message"].get("content", []) if c.get("type") == "tool_use"]
 
 
-def propia(ruta, raiz, sesion_claude):
-    """Lo que la sesión puede tocar: su repetición, temporales y lo que Claude Code guarda de esa misma sesión."""
-    return ruta.startswith(str(raiz)) or ruta.startswith(TEMPORALES) or bool(sesion_claude and sesion_claude in ruta)
+def carpeta_claude(proyecto):
+    """El nombre con que Claude Code guarda lo de un proyecto en ~/.claude/projects: su ruta con «/» y «_» como «-»."""
+    return str(proyecto).replace("/", "-").replace("_", "-")
+
+
+def propia(ruta, raiz, sesion_claude, brazo):
+    """Lo que la sesión puede tocar: su repetición, temporales, lo que Claude Code guarda de esa misma sesión y la memoria
+    de su propio proyecto (el arnés la vacía antes de cada sesión)."""
+    if ruta.startswith(str(raiz)) or ruta.startswith(TEMPORALES):
+        return True
+    if sesion_claude and sesion_claude in ruta:
+        return True
+    return f"/{carpeta_claude(Path(raiz) / brazo / 'proyecto')}/" in ruta
 
 
 def auditar(texto, raiz, brazo):
@@ -52,7 +62,7 @@ def auditar(texto, raiz, brazo):
         for c in usos(e):
             usadas |= {c["name"]} & set(PROHIBIDAS)
             entrada = json.dumps(c["input"], ensure_ascii=False)
-            fuera |= {r[:120] for r in RUTA.findall(entrada) if not propia(r, raiz, sesion_claude)}
+            fuera |= {r[:120] for r in RUTA.findall(entrada) if not propia(r, raiz, sesion_claude, brazo)}
             marcas |= {m for m in MARCAS if m in entrada}
             marcas |= {f"{raiz}/{b}" for b in otro if f"{raiz}/{b}" in entrada or f"../{b}" in entrada}
     return {"prohibidas_disponibles": disponibles, "prohibidas_usadas": sorted(usadas), "rutas_fuera": sorted(fuera),

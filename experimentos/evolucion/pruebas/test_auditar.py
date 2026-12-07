@@ -46,3 +46,12 @@ def test_usar_una_herramienta_prohibida_se_marca():
 def test_tenerla_a_mano_se_informa_aparte():
     r = auditar(transcripcion(herramientas=("Bash", "WebSearch")), RAIZ, "a_solo")
     assert r["limpia"] and r["prohibidas_disponibles"] == ["WebSearch"]
+
+
+def test_la_memoria_de_su_propio_proyecto_es_suya():
+    # Falso positivo de la repetición 2: Claude Code guarda la memoria del proyecto en una carpeta con su ruta, y el
+    # arnés la vacía antes de cada sesión. La del otro brazo sí se marca.
+    propia = "~/.claude/projects/-var-tmp-qdd-evolucion-rep2-a-solo-proyecto/memory/"
+    otra = "~/.claude/projects/-var-tmp-qdd-evolucion-rep2-b-qdd-proyecto/memory/"
+    assert auditar(transcripcion(("Bash", {"command": f"ls {propia}"})), RAIZ, "a_solo")["limpia"]
+    assert not auditar(transcripcion(("Bash", {"command": f"ls {otra}"})), RAIZ, "a_solo")["limpia"]

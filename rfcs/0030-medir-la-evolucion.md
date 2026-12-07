@@ -333,6 +333,28 @@ Eso respalda la parte 3 (pedidos que contradicen sin decirlo y series más larga
 trámite: B da 2,5 veces más vueltas, y 4 mejoras quedaron en la cola con su medición. La batería y el arnés decidieron
 bien, sin cambios, así que el piloto cuenta como repetición 1 y la corrida completa suma 2 repeticiones más.
 
+## Medir una mejora de QDD con la misma batería (2026-12-07)
+
+La persona eligió hacer primero las mejoras de costo (MEJ-133, 134 y 136) y comprobar con la serie 1 que no se pierde
+calidad. Las mejoras: en una sesión sin persona (claude -p) QDD no pide declarar la tarea en curso ni toca el panel, el
+contexto vale para toda la sesión y el gate se corre una vez, al terminar.
+
+**Cómo se mide.** Una repetición 4 solo del brazo con QDD (`--brazos b_qdd`, 18 sesiones), con el `qdd` de la rama de
+las mejoras primero en el PATH, sin publicar una versión. Se compara con el brazo con QDD de las repeticiones 1 a 3,
+que corrieron con qdd v2.11.0-rc.15.
+
+**Criterio, fijado antes de correr.** La mejora sirve si el brazo con QDD:
+
+1. sigue haciendo los 18 pedidos, sin regresiones ni decisiones rotas (como en las repeticiones 1 a 3);
+2. cuesta al menos un 20 % menos que su promedio de las repeticiones 1 a 3, y da menos llamadas por sesión.
+
+Si baja el costo pero aparece una regresión, la mejora se revisa antes de publicarla.
+
+**Cambio en el arnés.** `--brazos` para correr un solo brazo, y el auditor deja de marcar la memoria del propio proyecto
+de la sesión, que el arnés vacía antes de cada sesión (el falso positivo de la repetición 2). Ni la batería, ni los
+pedidos, ni el criterio de la serie 1 cambian. Huella nueva:
+`08ed2c724433d4e21b268d65a990fc09a9522b9a5187a121b059e288bc6645c2`.
+
 ## Fases
 
 0. **Diseño** (este RFC): sin costo.
