@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/qdd-framework/qdd/pkg/contexto"
 	"github.com/qdd-framework/qdd/pkg/qcl/wisdom"
@@ -85,10 +86,10 @@ func (e *EngineCoordinator) RunAll() []Violation {
 // pruebasOPendientes corre las pruebas, que van al final porque son lo caro, salvo que ya se sepa que el gate no aprueba.
 func (e *EngineCoordinator) pruebasOPendientes(p QDDPolicies, reglas []Violation) []Violation {
 	bloquean := bloqueantesDeReglas(p, ClavesNombradas(e.cwd), reglas)
-	if !e.pararAlBloquear || bloquean == 0 || os.Getenv("CI") != "" || os.Getenv(envPruebasCompletas) != "" {
+	if !e.pararAlBloquear || len(bloquean) == 0 || os.Getenv("CI") != "" || os.Getenv(envPruebasCompletas) != "" {
 		return RunCoverageCheck(e.cwd)
 	}
-	fmt.Fprintf(os.Stderr, "[QA] PRUEBAS PENDIENTES: %d regla(s) ya bloquean el gate; corrígelas primero o usa qdd audit --completo\n", bloquean)
+	fmt.Fprintln(os.Stderr, avisoDePruebasPendientes(bloquean))
 	return []Violation{{
 		Category:      "COVERAGE",
 		RuleID:        ReglaPruebasPendientes,
@@ -98,10 +99,33 @@ func (e *EngineCoordinator) pruebasOPendientes(p QDDPolicies, reglas []Violation
 }
 
 // bloqueantesDeReglas cuenta sobre una copia: lo mismo que hará RunAll al final, sin tocar la lista.
-func bloqueantesDeReglas(p QDDPolicies, nombradas map[string]bool, reglas []Violation) int {
+func bloqueantesDeReglas(p QDDPolicies, nombradas map[string]bool, reglas []Violation) []Violation {
 	copia := FilterIgnoredViolations(append([]Violation{}, reglas...))
 	marcarRecomendaciones(p, nombradas, copia)
-	return len(Bloqueantes(copia))
+	return Bloqueantes(copia)
+}
+
+// avisoDePruebasPendientes nombra qué bloquea y dónde, para corregirlo sin correr la auditoría completa (FND-391).
+func avisoDePruebasPendientes(bloquean []Violation) string {
+	var nombres []string
+	for i, v := range bloquean {
+		if i == 3 {
+			nombres = append(nombres, fmt.Sprintf("y %d más", len(bloquean)-3))
+			break
+		}
+		nombres = append(nombres, v.RuleID+dondeDe(v))
+	}
+	return fmt.Sprintf("[QA] PRUEBAS PENDIENTES: no se corrieron porque ya bloquea %s; corrígelo primero o usa qdd audit --completo", strings.Join(nombres, ", "))
+}
+
+func dondeDe(v Violation) string {
+	if v.File == "" {
+		return ""
+	}
+	if v.Line < 1 {
+		return " (" + v.File + ")"
+	}
+	return fmt.Sprintf(" (%s:%d)", v.File, v.Line)
 }
 
 // Evaluar ejecuta la auditoría y dice además qué se pudo revisar en cada

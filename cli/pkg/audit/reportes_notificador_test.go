@@ -1,0 +1,99 @@
+package audit
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// Rule: Prohibido usar 'else'
+// Reportes del audit de un proyecto real con la rc.18 y adopción gradual (2026-12-08).
+
+// contrato: reglas-ia#631a8eb4
+// FND-388: SOC2-AI-03 saltaba con la palabra PASSWORD en el nombre aunque el valor fuera un texto con espacios.
+func TestSecretos_UnaEtiquetaNoEsUnSecretoYUnaClaveSi_FND388(t *testing.T) {
+	limpias := []string{
+		`  UPDATE_PASSWORD: 'Contraseña actualizada',`,
+		`  RESET_PASSWORD_LABEL: "Restablecer contraseña"`,
+		`const PASSWORD_ENV = "DB_PASSWORD"`,
+		`password = os.environ["DB_PASSWORD"]`,
+		`secret: "",`,
+	}
+	for _, l := range limpias {
+		if pareceSecreto(l) {
+			t.Errorf("no es un secreto: %s", l)
+		}
+	}
+	secretos := []string{
+		`const openai_api_key = "sk-12345678901234567890"`,
+		`apiKey := "AIzaSyD4f8e9c2b1a0Z9Y8X7W6V5U4T3S2R1Q0P"`,
+		`password = "Xk9mQ2vLp8w"`,
+		`  "token": "ghp_abcdefghijklmnopqrstuvwxyz0123",`,
+		`aws = "AKIAIOSFODNN7EXAMPLE"`,
+	}
+	for _, l := range secretos {
+		if !pareceSecreto(l) {
+			t.Errorf("es un secreto: %s", l)
+		}
+	}
+}
+
+// contrato: gate-pruebas#c30cc58a
+// FND-389: «qdd:ignore <REGLA>» al final de la misma línea no se respetaba, ni con # (Python, YAML, shell) ni en la
+// línea 1.
+func TestIgnorar_EnLaMismaLineaConCualquierComentarioYEnLaPrimera_FND389(t *testing.T) {
+	dir := t.TempDir()
+	casos := map[string]int{
+		"misma.js":   2,
+		"misma.py":   2,
+		"antes.py":   3,
+		"primera.go": 1,
+	}
+	contenido := map[string]string{
+		"misma.js":   "const a = 1\nconst k = 'x' // qdd:ignore SOC2-AI-03-LEAKED-SECRETS-IN-PROMPTS\n",
+		"misma.py":   "a = 1\nk = 'x'  # qdd:ignore SOC2-AI-03-LEAKED-SECRETS-IN-PROMPTS\n",
+		"antes.py":   "a = 1\n# qdd:ignore SOC2-AI-03-LEAKED-SECRETS-IN-PROMPTS\nk = 'x'\n",
+		"primera.go": "var k = \"x\" // qdd:ignore SOC2-AI-03-LEAKED-SECRETS-IN-PROMPTS\n",
+	}
+	var vs []Violation
+	for nombre, linea := range casos {
+		os.WriteFile(filepath.Join(dir, nombre), []byte(contenido[nombre]), 0o644)
+		vs = append(vs, Violation{RuleID: "SOC2-AI-03-LEAKED-SECRETS-IN-PROMPTS", File: filepath.Join(dir, nombre), Line: linea})
+	}
+	vs = append(vs, Violation{RuleID: "OTRA-REGLA", File: filepath.Join(dir, "misma.js"), Line: 2})
+	quedan := FilterIgnoredViolations(vs)
+	if len(quedan) != 1 || quedan[0].RuleID != "OTRA-REGLA" {
+		t.Fatalf("se ignora solo la regla nombrada, en la misma línea o hasta 5 antes: %+v", quedan)
+	}
+}
+
+// contrato: gate-pruebas#c30cc58a
+// FND-390: con el gate aprobado y 51 recomendaciones el puntaje llegaba a 0/100.
+func TestPuntaje_LasRecomendacionesNoHundenUnGateAprobado_FND390(t *testing.T) {
+	var recomendaciones []Violation
+	for i := 0; i < 51; i++ {
+		recomendaciones = append(recomendaciones, Violation{RuleID: "HEART-02-STALE-RECORD", Recomendacion: true})
+	}
+	if s := Score(recomendaciones); s != 100-topeDeRecomendaciones {
+		t.Fatalf("las recomendaciones restan como mucho %d: %d", topeDeRecomendaciones, s)
+	}
+	if s := Score(recomendaciones[:3]); s != 94 {
+		t.Fatalf("cada recomendación sigue restando 2: %d", s)
+	}
+	if s := Score(append([]Violation{{RuleID: "X"}}, recomendaciones[:3]...)); s != 84 {
+		t.Fatalf("lo que bloquea resta 10: %d", s)
+	}
+}
+
+// FND-391: «PRUEBAS PENDIENTES» no decía qué regla bloqueaba.
+func TestPruebasPendientes_NombraLasReglasQueBloquean_FND391(t *testing.T) {
+	reglas := []Violation{
+		{RuleID: "SOC2-AI-03-LEAKED-SECRETS-IN-PROMPTS", File: "a.js", Line: 3},
+		{RuleID: "HEART-04-INVARIANTE-SIN-PRUEBA", Recomendacion: true},
+	}
+	aviso := avisoDePruebasPendientes(Bloqueantes(reglas))
+	if !strings.Contains(aviso, "SOC2-AI-03-LEAKED-SECRETS-IN-PROMPTS (a.js:3)") || strings.Contains(aviso, "HEART-04") {
+		t.Fatalf("el aviso nombra la regla que bloquea y dónde: %s", aviso)
+	}
+}

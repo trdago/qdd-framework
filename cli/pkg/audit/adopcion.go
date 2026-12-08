@@ -62,9 +62,13 @@ func Recomendaciones(violations []Violation) []Violation {
 // Score es el único puntaje de calidad de QDD: lo usan audit, certify,
 // evolution, report, el dashboard y el MCP. Una violación bloqueante resta 10
 // y una recomendación 2, con piso en 0.
+// topeDeRecomendaciones: lo más que restan las recomendaciones juntas. Con el gate aprobado el puntaje no baja de 80:
+// 51 recomendaciones de una adopción gradual lo dejaban en 0/100 (FND-390).
+const topeDeRecomendaciones = 20
+
 func Score(violations []Violation) int {
 	bloqueantes := len(Bloqueantes(violations))
-	score := 100 - bloqueantes*10 - (len(violations)-bloqueantes)*2
+	score := 100 - bloqueantes*10 - min((len(violations)-bloqueantes)*2, topeDeRecomendaciones)
 	if score < 0 {
 		return 0
 	}

@@ -5,10 +5,15 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"unicode"
 )
 
 var (
-	secretInPromptRegex  = regexp.MustCompile(`(?i)(api_key|sk-[a-zA-Z0-9]{20,}|ghp_[a-zA-Z0-9]{20,}|password|secret)\s*[:=]\s*["'][^"']+["']`)
+	// Un secreto con prefijo conocido se reconoce solo; uno asignado a un nombre (password, api_key…) tiene que tener
+	// forma de secreto (FND-388): sin espacios, 8 o más caracteres, letras y dígitos, y no un NOMBRE_DE_VARIABLE.
+	secretoConocidoRegex = regexp.MustCompile(`["'](sk-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AIza[0-9A-Za-z_-]{30,}|AKIA[0-9A-Z]{16}|xox[abpr]-[A-Za-z0-9-]{10,})["']`)
+	secretoAsignadoRegex = regexp.MustCompile(`(?i)(api[_-]?key|password|passwd|secret|token)\w*["']?\s*[:=]\s*["']([^"']*)["']`)
+	nombreDeVariable     = regexp.MustCompile(`^[A-Z0-9_]+$`)
 	promptInjectionRegex = regexp.MustCompile(`(?i)(prompt|system_prompt|user_message)\s*\+=\s*.*\b(userInput|req\.Body|params\[|args\[)`)
 	rawLLMExecutionRegex = regexp.MustCompile(`(?i)(exec\.Command|os\.System|db\.Exec|db\.Query)\s*\(\s*.*(llmResponse|aiOutput|modelResult|completion)`)
 )
@@ -138,7 +143,7 @@ func checkSOC2ProcessingIntegrity(cwd string, violations *[]Violation) {
 		relPath, _ := filepath.Rel(cwd, path)
 		lines := strings.Split(string(content), "\n")
 		for i, line := range lines {
-			if secretInPromptRegex.MatchString(line) && !strings.Contains(path, "_test") {
+			if pareceSecreto(line) && !strings.Contains(path, "_test") {
 				*violations = append(*violations, Violation{
 					Category:    "SOC 2 (AI Processing Integrity)",
 					RuleID:      "SOC2-AI-03-LEAKED-SECRETS-IN-PROMPTS",
@@ -227,4 +232,25 @@ func fileExists(path string) bool {
 		return false
 	}
 	return !info.IsDir()
+}
+
+// pareceSecreto: la línea trae un secreto escrito, por su prefijo o por el valor asignado a un nombre de secreto. Una
+// etiqueta («UPDATE_PASSWORD: 'Contraseña actualizada'») o el nombre de una variable de entorno no lo son (FND-388).
+func pareceSecreto(linea string) bool {
+	if secretoConocidoRegex.MatchString(linea) {
+		return true
+	}
+	for _, m := range secretoAsignadoRegex.FindAllStringSubmatch(linea, -1) {
+		if valorConFormaDeSecreto(m[2]) {
+			return true
+		}
+	}
+	return false
+}
+
+func valorConFormaDeSecreto(v string) bool {
+	if len(v) < 8 || strings.ContainsAny(v, " \t") || nombreDeVariable.MatchString(v) {
+		return false
+	}
+	return strings.ContainsAny(v, "0123456789") && strings.IndexFunc(v, unicode.IsLetter) >= 0
 }
