@@ -48,13 +48,14 @@ function preparar(on, r) {
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('prompt.submit', ($, e) => {
     r.enviados.push(e.text)
-    return { value: undefined }
+    return { text: e.text }
   })
   on('process.run', ($, e) => {
     const argv = [...e.argv]
     r.llamadas.push(argv)
     if (argv.includes('binario')) return { value: { exitCode: 1, stdout: '', stderr: '' } }
     if (argv[2] === 'panel') return { value: ok({ formato: 1, carpeta: '/work', estado: null, motivo: 'x', acciones: r.acciones }) }
+    if (argv[2] === 'comprension' && argv[4] === 'otra') return { value: ok({ paso: 'sin_entender', otra_pedida: true, mensaje: 'La persona pidió otra oportunidad con la tarjeta del #365.' }) }
     if (argv[2] === 'comprension') return { value: ok({ paso: 'pregunta' }) }
     return { value: ok({}) }
   })
@@ -196,4 +197,33 @@ test('la tarjeta se lee ordenada: sangría de caja, secciones con aire y una alt
   expect(fila?.props.flexDirection).toBe('column')
   const orden = (await botones(ui)).map((p) => String(p.key)).filter((k) => k.startsWith('comp-'))
   expect(orden).toEqual(['comp-pedido:7-0', 'comp-pedido:7-1', 'comp-pedido:7-2', 'comp-pedido:7-3', 'comp-explicame-pedido:7'])
+})
+
+// Otra oportunidad (la persona, 2026-12-07: «no debería tener que preguntar qué hacemos con lo que contesté mal para
+// tener otra oportunidad, debería tener un botón para volver a intentar»). Con un punto sin entender, la tarjeta muestra
+// la explicación de la última y «↻ Otra oportunidad»: un clic lo anota en qdd y le pasa a la IA lo que tiene que hacer.
+// contrato: comprension#46f8fd3e
+const SIN_ENTENDER = pedido({
+  pr: 365, paso: 'sin_entender', relato: RELATO, punto: 1, total: 1, constancia: 'sin entender el punto 1 de 1',
+  anterior: { correcta: false, la_correcta: 'No, la ficha cambió en el mismo cambio', por_que: 'La IA ya la revisó.', evidencia: 'fichas#bb5d34ea' },
+}, { bloqueo: 'Antes de integrar #365: el punto 1 quedó sin entender; «↻ Otra oportunidad» le pide a la IA que te lo explique con preguntas nuevas' })
+
+test('con un punto sin entender, «↻ Otra oportunidad» se lo pide a la IA con un clic', async ($, on) => {
+  const { r, ui } = await montado($, on, [SIN_ENTENDER])
+  expect(await ui.find({ type: 'Text', text: /✗ Era «No, la ficha cambió en el mismo cambio»/ })).toBeDefined()
+  const otra = (await botones(ui)).find((p) => p.key === 'comp-otra-pedido:7')
+  expect(otra.label).toContain('Otra oportunidad')
+  expect(otra.hotkey).toBeUndefined()
+
+  await ui.press({ key: 'comp-otra-pedido:7' })
+  await pausa()
+  expect(r.llamadas.filter((a) => a[2] === 'comprension')).toEqual([['qdd', 'consola', 'comprension', 'pedido:7', 'otra']])
+  expect(r.enviados).toEqual(['La persona pidió otra oportunidad con la tarjeta del #365.'])
+})
+
+test('pedida la otra oportunidad, la tarjeta dice que la IA prepara preguntas nuevas y no repite el botón', async ($, on) => {
+  const PEDIDA = pedido({ ...SIN_ENTENDER.comprension, otra_pedida: true }, { bloqueo: 'Antes de integrar #365: la IA te explica el punto 1 y prepara preguntas nuevas' })
+  const { ui } = await montado($, on, [PEDIDA])
+  expect(await ui.find({ type: 'Text', text: /◌ La IA te lo explica en el chat y prepara preguntas nuevas/ })).toBeDefined()
+  expect((await botones(ui)).map((p) => p.key)).not.toContain('comp-otra-pedido:7')
 })

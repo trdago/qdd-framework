@@ -2225,6 +2225,13 @@ function comprensionDe(Box, Text, Button, $, a) {
     const diagrama = bloque('c4', [titulo('comp-c4-t', 'C4 · ' + (c.relato.c4?.nivel || '')), Box({ key: 'comp-c4', flexDirection: 'column', paddingLeft: 2, children: c4 })])
     return [...partes.slice(0, 2), diagrama, ...partes.slice(2), fila([Button({ key: 'comp-' + a.id + '-leido', label: '✓ Leído: ver las preguntas', onPress: () => responderComprension($, a, 'leido') })])]
   }
+  if (c.paso === 'sin_entender') {
+    // Otra oportunidad (la persona, 2026-12-07): un clic, no escribirle a la IA. Ya pedida, dice que la IA la prepara.
+    const otra = c.otra_pedida
+      ? linea('comp-otra-espera', '◌ La IA te lo explica en el chat y prepara preguntas nuevas', { dimColor: true })
+      : fila([Button({ key: 'comp-otra-' + a.id, label: '↻ Otra oportunidad', onPress: () => responderComprension($, a, 'otra') })])
+    return [...anterior, otra]
+  }
   if (c.paso !== 'pregunta' || !c.pregunta) return anterior
   const q = c.pregunta
   const cual = c.total === 1
@@ -2253,7 +2260,7 @@ function alternarExplicacion($, id) {
 }
 
 // responderComprension: el botón de un paso. qdd lo registra como respondido en el panel y dice qué sigue; el panel
-// vuelve a leer para dibujarlo.
+// vuelve a leer para dibujarlo. Con «otra», además le pasa a la IA el mensaje que devuelve qdd.
 async function responderComprension($, a, eleccion) {
   if (ocupado) return
   ocupado = true
@@ -2262,12 +2269,24 @@ async function responderComprension($, a, eleccion) {
   try {
     const salida = await $.process.run([bin, 'consola', 'comprension', a.id, eleccion], { timeoutMs: TOPE_MS })
     resultado = salida.exitCode === 0 ? null : { titulo: a.etiqueta, ok: false, texto: ((salida.stdout || '') + (salida.stderr || '')).trim() || 'sin salida', zona: 'pedidos' }
+    const mensaje = salida.exitCode === 0 ? mensajeDeComprension(salida.stdout) : ''
+    if (mensaje) $.prompt.submit({ text: mensaje }).catch((err) => $.ui.log('no se envió a la IA: ' + String(err?.message ?? err)))
   } catch (err) {
     resultado = { titulo: a.etiqueta, ok: false, texto: String(err?.message ?? err), zona: 'pedidos' }
   }
   ocupado = false
   await leer($)
   $.ui.invalidate('ui.render')
+}
+
+// mensajeDeComprension: con «↻ Otra oportunidad», qdd devuelve lo que la IA tiene que hacer; las demás respuestas no
+// traen mensaje.
+function mensajeDeComprension(stdout) {
+  try {
+    return JSON.parse(stdout || '{}').mensaje || ''
+  } catch {
+    return ''
+  }
 }
 
 // enZona: la confirmación pendiente y el último resultado, si son de esta sección (FND-090). El recuadro del resultado
