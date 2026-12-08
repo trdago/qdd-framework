@@ -31,5 +31,5 @@ fuentes:
     - rfcs/0010-uso-medido-y-preview.md
     - cli/pkg/uso/uso.go
     - .github/workflows/publish.yml
-ultima_revision: "2026-10-30"
-revisado_en_commit: f5a2abdb30b2
+ultima_revision: "2026-12-08"
+revisado_en_commit: 37478140f042

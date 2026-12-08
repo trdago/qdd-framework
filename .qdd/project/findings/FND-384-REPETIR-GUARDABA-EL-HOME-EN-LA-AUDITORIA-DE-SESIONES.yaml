@@ -1,0 +1,9 @@
+id: "FND-384"
+title: "repetir.py guardaba el HOME en las rutas de la auditoría de sesiones"
+description: "Observado 2026-12-08 al revisar los resultados de la validación del RFC 0032. repetir.py guarda el punto de partida con ~, pero las filas copian tal cual lo que devuelve auditar.py, y sus rutas_fuera traían la carpeta personal completa. El JSON del pedido 05 llegó a un commit (se integró con squash, y otro commit lo había corregido a mano). Además, sin el .venv de la batería, correr_oculta.sh calla y la falla salía lejos, como un oculta-NN.json que no existe."
+impact: "Un resultado que va al repositorio público podía publicar el nombre de usuario de la máquina. Sin el .venv, una corrida podía gastar la sesión de Claude antes de fallar."
+action_taken: "repetir.py guarda cada fila con ~ en cualquier campo (sin_home_en) y exige el .venv antes de gastar (exigir_venv). auditar.py y correr_oculta.sh no se tocan: están congelados y entran en la huella."
+test_result: "test_la_fila_no_guarda_la_carpeta_personal_en_ninguna_parte y test_sin_el_venv_de_la_bateria_lo_dice_antes_de_empezar fallan sin el arreglo y pasan con él; las 21 pruebas del experimento pasan."
+status: resolved
+detectado_por: ia
+date: "2026-12-08"

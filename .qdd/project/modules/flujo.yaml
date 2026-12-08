@@ -97,5 +97,5 @@ fuentes:
     - cli/cmd/flujo_editar.go
     - cli/pkg/flujo/dibujo.go
     - cli/pkg/consola/mod/qdd-tareas/hooks/register.js
-ultima_revision: "2026-12-07"
-revisado_en_commit: aa66ab78f4b7
+ultima_revision: "2026-12-08"
+revisado_en_commit: 37478140f042

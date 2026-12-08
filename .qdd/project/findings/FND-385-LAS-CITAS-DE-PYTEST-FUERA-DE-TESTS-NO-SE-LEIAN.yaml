@@ -1,0 +1,9 @@
+id: "FND-385"
+title: "Las citas de una prueba de pytest fuera de tests/ no se leían"
+description: "Observado 2026-12-08 al encender module_heart: las dos invariantes de la ficha experimentos salían sin prueba, aunque experimentos/evolucion/pruebas/test_repetir.py las citaba. CitasDePruebas reconocía _test., .test., .spec. y las carpetas tests/ y e2e/, pero no el nombre test_*.py de pytest en otra carpeta. Tampoco saltaba .venv ni venv, que traen miles de test_*.py ajenos."
+impact: "En un proyecto Python con sus pruebas en otra carpeta, HEART-04 marcaba como sin prueba invariantes que sí la tienen, y DATA-01 no veía la prueba que ejercita un borde de datos. Con module_heart encendida por defecto, eso bloqueaba."
+action_taken: "esArchivoDePruebas reconoce test_*.py esté donde esté, y la búsqueda de citas salta .venv y venv."
+test_result: "TestCitas_PytestFueraDeTestsYSinVenv_FND385 falla sin el arreglo y pasa con él; go test ./pkg/modules ./pkg/audit pasan."
+status: resolved
+detectado_por: ia
+date: "2026-12-08"

@@ -1,0 +1,32 @@
+id: experimentos
+nombre: Experimento de evolución (RFC 0030)
+estado: aprobado
+rutas:
+    - experimentos
+objetivo_operativo:
+    problema: Para saber si QDD ayuda a que un proyecto evolucione sin repetir fallas, hay que medirlo con sesiones reales de Claude Code sobre un proyecto que crece pedido a pedido, y comparar con y sin QDD.
+    usuarios: Quien decide si un cambio de QDD sirve (la persona y la IA que lo propone); quien repite la medición.
+    criterio_de_exito: Cada resultado del repositorio se puede repetir con lo que hay en experimentos/evolucion, dice con qué binario, modelo y punto de partida se midió, y no guarda nada personal.
+    caso_real: '2026-12-08: la validación del RFC 0032 (0 de 10 roturas) salió de repetir.py; su JSON del pedido 05 traía el HOME en las rutas de la auditoría de sesiones (FND-384).'
+objetivo_tecnologico:
+    arquitectura: 'experimentos/evolucion: base/ (el proyecto inicial, Python), pedidos/, la batería oculta (oculta/, correr_oculta.sh), referencia/, el arnés evolucion.py, auditar.py (¿la sesión vio algo que no debía?) y repetir.py (repite un pedido N veces desde un punto para separar suerte de sistema). Los resultados van a resultados/; la telemetría completa, a ~/.local/share/qdd-experimentos.'
+    decisiones:
+        - 'Una sola capa, adaptadores (RFC 0033): es código de borde, sin dominio propio; todo lo que hace es hablar con procesos, archivos, la red o la interfaz.'
+        - 'Lo congelado (CONGELADO en evolucion.py: base, pedidos, oculta, referencia, correr_oculta.sh, evolucion.py, auditar.py) entra en la huella de cada resultado: cambiarlo hace incomparables las corridas nuevas con las anteriores. Los arreglos del arnés van en lo que no está congelado, como repetir.py.'
+        - repetir.py exige el .venv de la batería antes de gastar, porque correr_oculta.sh calla si falta; y guarda cada fila con ~ en vez del HOME, en cualquier campo.
+        - Las corridas viven fuera de todo proyecto con .qdd y fuera del repositorio; la raíz por omisión lo cumple.
+    invariantes:
+        - Ningún resultado de repetir.py guarda la carpeta personal; toda ruta bajo el HOME queda con ~.
+        - repetir.py no empieza a gastar uso si falta el .venv con el que corre la batería oculta.
+    capas:
+        - nombre: adaptadores
+          rutas:
+            - experimentos
+pruebas:
+    comandos:
+        - cd experimentos/evolucion && python3 -m pytest -q pruebas
+fuentes:
+    - rfcs/0030-medir-la-evolucion.md
+    - rfcs/0032-contratos-de-datos.md
+ultima_revision: "2026-12-08"
+revisado_en_commit: 37478140f042

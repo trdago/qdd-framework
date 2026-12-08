@@ -32,5 +32,5 @@ fuentes:
     - cli/pkg/incidentes/incidentes.go
     - cli/pkg/incidentes/sanitizar.go
     - cli/cmd/incidentes.go
-ultima_revision: "2026-11-08"
-revisado_en_commit: 6f51c1fc41f1
+ultima_revision: "2026-12-08"
+revisado_en_commit: 37478140f042

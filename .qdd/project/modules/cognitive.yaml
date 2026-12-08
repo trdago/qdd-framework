@@ -18,5 +18,5 @@ objetivo_tecnologico:
 pruebas:
     comandos:
         - cd cli && go test ./pkg/cognitive/
-ultima_revision: "2026-11-07"
-revisado_en_commit: 3725110e2b81
+ultima_revision: "2026-12-08"
+revisado_en_commit: 37478140f042

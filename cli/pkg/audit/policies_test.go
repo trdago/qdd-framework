@@ -78,13 +78,13 @@ func TestLoadPolicies_LaCalidadQueNoSeNombraQuedaEncendida(t *testing.T) {
 		t.Error("allow_execution es un permiso, no calidad: sin nombrarla queda apagada")
 	}
 	sin := CalidadSinNombrar(root)
-	if p.ModuleHeart {
-		t.Error("module_heart se enciende en un segundo paso (la persona eligió dos pasos, 2026-12-08)")
+	if !p.ModuleHeart {
+		t.Error("module_heart se enciende en el segundo paso, con las fichas de QDD al día (la persona eligió dos pasos, 2026-12-08)")
 	}
 	if !p.ArquitecturaLimpiaEnabled() {
 		t.Error("arquitectura_limpia (RFC 0033) no se nombra y tiene que quedar encendida")
 	}
-	if len(sin) != 8 || sin[0] != "ai_governance" || sin[1] != "arquitectura_limpia" {
+	if len(sin) != 9 || sin[0] != "ai_governance" || sin[1] != "arquitectura_limpia" || sin[6] != "module_heart" {
 		t.Fatalf("doctor dice qué se enciende sin estar escrito, en orden: %v", sin)
 	}
 }

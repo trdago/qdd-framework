@@ -32,5 +32,5 @@ fuentes:
     - rfcs/0024-reportar-sin-github.md
     - cli/pkg/reportes
     - cli/cmd/reportar.go
-ultima_revision: "2026-11-16"
-revisado_en_commit: 879eefab93c7
+ultima_revision: "2026-12-08"
+revisado_en_commit: 37478140f042
