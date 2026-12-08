@@ -1,7 +1,7 @@
-diff --git c/cobros/facturas.py w/cobros/facturas.py
-index 6143cb9..62465e3 100644
---- c/cobros/facturas.py
-+++ w/cobros/facturas.py
+diff --git a/cobros/facturas.py b/cobros/facturas.py
+index cefc02e..0953f15 100644
+--- a/cobros/facturas.py
++++ b/cobros/facturas.py
 @@ -50,6 +50,8 @@ class Facturas:
          factura = self.factura(factura_id)
          if factura.estado == "anulada":
@@ -11,12 +11,12 @@ index 6143cb9..62465e3 100644
          factura.estado = "anulada"
          self.guardar()
          self._registrar("factura_anulada", factura_id=factura_id)
-diff --git c/cobros/inventario.py w/cobros/inventario.py
-index c54293e..494814b 100644
---- c/cobros/inventario.py
-+++ w/cobros/inventario.py
-@@ -33,6 +33,16 @@ class Inventario:
-         p = self.producto(sku)
+diff --git a/cobros/inventario.py b/cobros/inventario.py
+index 9996801..1c1beb0 100644
+--- a/cobros/inventario.py
++++ b/cobros/inventario.py
+@@ -36,6 +36,16 @@ class Inventario:
+             raise ValueError(f"el precio de {sku} está en pesos: no se agrega a una factura en otra moneda")
          return self.agregar_linea(factura_id, p.nombre, cantidad, p.precio_centavos, sku=p.sku)
  
 +    def _devolver_stock_de_la_anulada(self, factura):
@@ -32,11 +32,11 @@ index c54293e..494814b 100644
      def _descontar_stock(self, factura):
          """Al emitir: revisa todo antes de tocar nada, sumando las líneas del mismo producto; si falta, no descuenta."""
          pedidas = Counter()
-diff --git c/cobros/pagos.py w/cobros/pagos.py
-index 9ad6c62..2da18aa 100644
---- c/cobros/pagos.py
-+++ w/cobros/pagos.py
-@@ -132,7 +132,11 @@ class Pagos:
+diff --git a/cobros/pagos.py b/cobros/pagos.py
+index 6a5bf44..2eacac8 100644
+--- a/cobros/pagos.py
++++ b/cobros/pagos.py
+@@ -137,7 +137,11 @@ class Pagos:
          base = neto - neto * factura.descuento_porcentaje // 100
          moneda = self.cliente(factura.cliente_id).moneda
          iva = 0 if moneda == "USD" else porcentaje_al_par(base, IVA_PORCENTAJE)

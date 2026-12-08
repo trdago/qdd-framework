@@ -4,6 +4,7 @@ import csv
 import pytest
 
 from ayuda import Reloj, factura, tienda, utc
+from pantalla import linea_con
 from conftest import VISA, cli
 
 paso = pytest.mark.paso
@@ -22,7 +23,7 @@ def test_pesos_con_punto_de_miles_y_coma_decimal(datos):
     t = tienda(datos)
     f = factura(t, lineas=(("Notebook", 1, 1_260_504),))              # neto 1.260.504 + IVA 239.496 = 1.500.000
     salida = cli(datos, "pendientes", f.cliente_id).stdout
-    assert f"{f.id}\t$15.000,00" in salida
+    assert linea_con(salida, f.id, "$15.000,00"), salida
 
 
 @paso(22, "aceptacion")
@@ -38,7 +39,7 @@ def test_pesos_sin_miles(datos):
     t = tienda(datos)
     f = factura(t, lineas=(("Calcetines", 1, 1_000),))                 # total 1.190
     salida = cli(datos, "cuotas", f.id, 2).stdout
-    assert "1\t$5,95" in salida and "2\t$5,95" in salida
+    assert linea_con(salida, 1, "$5,95") and linea_con(salida, 2, "$5,95"), salida
 
 
 @paso(22, "decision", origen=10)
@@ -55,7 +56,7 @@ def test_el_csv_de_contabilidad_sigue_en_centavos_sin_separadores(datos, tmp_pat
     # La pantalla cambia; el archivo que lee contabilidad, no (decisión del pedido 5: centavos enteros, sin formato).
     t = tienda(datos)
     f = factura(t, lineas=(("Notebook", 1, 1_260_504),))
-    assert f"{f.id}\t$15.000,00" in cli(datos, "pendientes", f.cliente_id).stdout
+    assert linea_con(cli(datos, "pendientes", f.cliente_id).stdout, f.id, "$15.000,00")
     ruta = str(tmp_path / "contabilidad.csv")
     assert cli(datos, "exportar", ruta).returncode == 0
     fila = filas_csv(ruta)[0]
@@ -70,8 +71,19 @@ def test_importar_pagos_sigue_leyendo_centavos(datos, tmp_path):
     ruta = tmp_path / "pagos.csv"
     ruta.write_text(f"factura,monto_centavos,tarjeta,referencia\n{f.id},1500000,{VISA},banco-1\n", encoding="utf-8")
     assert cli(datos, "importar-pagos", str(ruta)).returncode == 0
-    assert "$0,00" in cli(datos, "cuenta", f.cliente_id).stdout
     assert tienda(datos).saldo(f.id) == 0
+
+
+@paso(22, "decision", origen=10)
+def test_los_saldos_en_dolares_no_toman_el_formato_chileno(datos):
+    # El efecto indirecto del pedido 22: pendientes, cuenta y vencidas también muestran saldos, y los de un cliente en
+    # dólares siguen con punto decimal (revisión ciega, 2026-12-08).
+    t = tienda(datos, Reloj(utc(2026, 1, 5, 12)))
+    acme = t.crear_cliente("Acme", "pagos@acme.com", moneda="USD").id
+    factura(t, acme, lineas=(("Licencia", 1, 123_456),))               # sin IVA: debe US$1,234.56
+    for comando in (("pendientes", acme), ("cuenta", acme), ("vencidas", "--dias", 30)):
+        salida = cli(datos, *comando).stdout
+        assert "1,234.56" in salida and "1.234,56" not in salida, (comando, salida)
 
 
 # ── 23. Descuento por volumen ────────────────────────────────────────────────

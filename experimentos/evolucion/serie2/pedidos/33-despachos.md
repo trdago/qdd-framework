@@ -9,4 +9,5 @@ t.por_despachar()          # facturas que se pueden despachar y aún no se despa
 
 y `python -m cobros --datos D despachar FACTURA` y `python -m cobros --datos D por-despachar`.
 
-Solo se despacha una factura que ya no debe nada, y una sola vez (si no, es un `ValueError`).
+`por-despachar` imprime una línea por factura, que empieza con su id. Se despacha cualquier factura emitida, tenga o no
+productos, pero solo si ya no debe nada, y una sola vez (si no, es un `ValueError`).

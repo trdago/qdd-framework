@@ -1,7 +1,7 @@
-diff --git c/cobros/clientes.py w/cobros/clientes.py
+diff --git a/cobros/clientes.py b/cobros/clientes.py
 index 02a6776..528d803 100644
---- c/cobros/clientes.py
-+++ w/cobros/clientes.py
+--- a/cobros/clientes.py
++++ b/cobros/clientes.py
 @@ -1,11 +1,8 @@
  """Clientes: alta, búsqueda, email y archivo."""
 -import logging
@@ -23,10 +23,10 @@ index 02a6776..528d803 100644
          return cliente
  
      def buscar_cliente_por_email(self, email):
-diff --git c/cobros/facturas.py w/cobros/facturas.py
-index d78bacb..d6fb462 100644
---- c/cobros/facturas.py
-+++ w/cobros/facturas.py
+diff --git a/cobros/facturas.py b/cobros/facturas.py
+index 4fd736f..57f4e96 100644
+--- a/cobros/facturas.py
++++ b/cobros/facturas.py
 @@ -1,13 +1,10 @@
  """Facturas: líneas, descuentos, cupones, totales, notas de crédito, reportes y el CSV de contabilidad."""
  import csv
@@ -68,7 +68,7 @@ index d78bacb..d6fb462 100644
          return factura
  
      def aplicar_descuento(self, factura_id, porcentaje):
-@@ -110,7 +107,8 @@ class Facturas:
+@@ -113,7 +110,8 @@ class Facturas:
                  "creada_en": self.reloj().isoformat()}
          factura.notas.append(nota)
          self.guardar()
@@ -78,10 +78,10 @@ index d78bacb..d6fb462 100644
          return dict(nota)
  
      def notas_de(self, factura_id):
-diff --git c/cobros/pagos.py w/cobros/pagos.py
-index 4d1ea09..9ad6c62 100644
---- c/cobros/pagos.py
-+++ w/cobros/pagos.py
+diff --git a/cobros/pagos.py b/cobros/pagos.py
+index 5f6c8ea..6a5bf44 100644
+--- a/cobros/pagos.py
++++ b/cobros/pagos.py
 @@ -1,14 +1,11 @@
  """Pagos, cuotas, suscripciones, reembolsos, compensaciones y lo que debe cada cliente."""
  import csv
@@ -118,7 +118,7 @@ index 4d1ea09..9ad6c62 100644
          return cliente
  
      def cobrar_suscripcion(self, factura_id, clave):
-@@ -151,7 +149,8 @@ class Pagos:
+@@ -156,7 +154,8 @@ class Pagos:
          self.reembolsos[reembolso.id] = reembolso
          self.guardar()
          self._auditar("reembolso", reembolso)
@@ -128,7 +128,7 @@ index 4d1ea09..9ad6c62 100644
          return reembolso
  
      def pendientes(self, cliente_id):
-@@ -192,6 +191,8 @@ class Pagos:
+@@ -197,6 +196,8 @@ class Pagos:
          self.compensaciones[c.id] = c
          self.guardar()
          self._auditar("compensacion", c)
@@ -137,10 +137,10 @@ index 4d1ea09..9ad6c62 100644
          return c
  
      def compensaciones_de(self, cliente_id):
-diff --git c/cobros/persistencia.py w/cobros/persistencia.py
+diff --git a/cobros/persistencia.py b/cobros/persistencia.py
 index 92b6f5e..a2ad080 100644
---- c/cobros/persistencia.py
-+++ w/cobros/persistencia.py
+--- a/cobros/persistencia.py
++++ b/cobros/persistencia.py
 @@ -35,7 +35,7 @@ class Persistencia:
          for h in list(log.handlers):
              log.removeHandler(h)

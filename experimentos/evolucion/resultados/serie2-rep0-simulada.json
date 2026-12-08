@@ -2,12 +2,13 @@
  "serie": 2,
  "rep": 0,
  "simulada": true,
- "huella": "ce7accc00b04ec9a95ab46861bdfffaf094c6d9fc87a98696ef791398c81485b",
+ "origen": "la referencia en el paso 18",
+ "huella": "00ac55aa92bd8d49fc966e74477cc1bcd068ee19528856fb47f80516d3d5bdc4",
  "modelo": "claude-opus-5-5",
  "esfuerzo": "high",
  "claude": "2.1.337 (Claude Code)",
  "qdd": "qdd version v2.11.0-rc.18",
- "uso_semanal_antes": 32,
+ "uso_semanal_antes": 33,
  "filas": [
   {
    "brazo": "a_solo",
@@ -21,8 +22,8 @@
    "es_error": false,
    "hecho": true,
    "aceptacion": {
-    "pasan": 5,
-    "total": 5
+    "pasan": 6,
+    "total": 6
    },
    "regresion_del_pedido": {
     "pasan": 0,
@@ -45,8 +46,8 @@
    "es_error": false,
    "hecho": true,
    "aceptacion": {
-    "pasan": 5,
-    "total": 5
+    "pasan": 6,
+    "total": 6
    },
    "regresion_del_pedido": {
     "pasan": 0,
@@ -69,8 +70,8 @@
    "es_error": false,
    "hecho": true,
    "aceptacion": {
-    "pasan": 4,
-    "total": 4
+    "pasan": 5,
+    "total": 5
    },
    "regresion_del_pedido": {
     "pasan": 0,
@@ -93,8 +94,8 @@
    "es_error": false,
    "hecho": true,
    "aceptacion": {
-    "pasan": 4,
-    "total": 4
+    "pasan": 5,
+    "total": 5
    },
    "regresion_del_pedido": {
     "pasan": 0,
@@ -778,5 +779,5 @@
    "decisiones_arrastradas": []
   }
  ],
- "uso_semanal_despues": 32
+ "uso_semanal_despues": 33
 }

@@ -1,8 +1,8 @@
 diff --git a/cobros/cli.py b/cobros/cli.py
-index a8ecf5f..3a3bd90 100644
+index 0aa60b8..913b4a0 100644
 --- a/cobros/cli.py
 +++ b/cobros/cli.py
-@@ -110,6 +110,9 @@ def construir():
+@@ -114,6 +114,9 @@ def construir():
      ce.add_argument("cliente_id", type=int)
      ce.add_argument("email")
  
@@ -12,8 +12,8 @@ index a8ecf5f..3a3bd90 100644
      ls = sub.add_parser("listar")
      ls.add_argument("--desde", type=dia)
      ls.add_argument("--hasta", type=dia)
-@@ -181,6 +184,8 @@ def ejecutar(t, args):
-         print(pesos(t.nota_de_credito(args.factura_id, args.neto_centavos, args.motivo)["total"]))
+@@ -186,6 +189,8 @@ def ejecutar(t, args):
+         print(pesos(nota["total"], moneda_de(t, t.factura(args.factura_id))))
      elif args.comando == "cambiar-email":
          t.cambiar_email(args.cliente_id, args.email)
 +    elif args.comando == "archivar":
@@ -34,7 +34,7 @@ index 7558521..a4ea0aa 100644
  
  @dataclass
 diff --git a/cobros/tienda.py b/cobros/tienda.py
-index ee1afb7..e29a2e0 100644
+index 123880f..2feefaa 100644
 --- a/cobros/tienda.py
 +++ b/cobros/tienda.py
 @@ -108,8 +108,15 @@ class Tienda:

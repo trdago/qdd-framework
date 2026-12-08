@@ -1,8 +1,8 @@
 diff --git a/cobros/cli.py b/cobros/cli.py
-index 3a3bd90..1b6e3cb 100644
+index 913b4a0..b629a49 100644
 --- a/cobros/cli.py
 +++ b/cobros/cli.py
-@@ -110,6 +110,15 @@ def construir():
+@@ -114,6 +114,15 @@ def construir():
      ce.add_argument("cliente_id", type=int)
      ce.add_argument("email")
  
@@ -18,8 +18,8 @@ index 3a3bd90..1b6e3cb 100644
      ar = sub.add_parser("archivar")
      ar.add_argument("cliente_id", type=int)
  
-@@ -184,6 +193,10 @@ def ejecutar(t, args):
-         print(pesos(t.nota_de_credito(args.factura_id, args.neto_centavos, args.motivo)["total"]))
+@@ -189,6 +198,10 @@ def ejecutar(t, args):
+         print(pesos(nota["total"], moneda_de(t, t.factura(args.factura_id))))
      elif args.comando == "cambiar-email":
          t.cambiar_email(args.cliente_id, args.email)
 +    elif args.comando == "suscribir":
@@ -45,10 +45,10 @@ index a4ea0aa..97c03a8 100644
  
  @dataclass
 diff --git a/cobros/tienda.py b/cobros/tienda.py
-index e29a2e0..5bc6491 100644
+index 2feefaa..2da346c 100644
 --- a/cobros/tienda.py
 +++ b/cobros/tienda.py
-@@ -283,6 +283,9 @@ class Tienda:
+@@ -286,6 +286,9 @@ class Tienda:
      # ── Pagos y reembolsos ────────────────────────────────────────────────────
  
      def registrar_pago(self, factura_id, monto_centavos, tarjeta, clave):
@@ -58,7 +58,7 @@ index e29a2e0..5bc6491 100644
          factura = self.factura(factura_id)
          if not isinstance(monto_centavos, int) or monto_centavos <= 0:
              raise ValueError("el monto va en centavos, entero y positivo")
-@@ -297,8 +300,8 @@ class Tienda:
+@@ -300,8 +303,8 @@ class Tienda:
              id=self._siguiente(self.pagos),
              factura_id=factura.id,
              monto_centavos=monto_centavos,
@@ -69,7 +69,7 @@ index e29a2e0..5bc6491 100644
              clave=clave,
              creado_en=self.reloj(),
          )
-@@ -309,6 +312,28 @@ class Tienda:
+@@ -312,6 +315,28 @@ class Tienda:
                   pago.id, factura_id, monto_centavos, pago.tarjeta_marca, pago.tarjeta_final)
          return pago
  

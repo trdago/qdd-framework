@@ -1,8 +1,8 @@
 diff --git a/cobros/cli.py b/cobros/cli.py
-index ec947a5..a8ecf5f 100644
+index ec947a5..0aa60b8 100644
 --- a/cobros/cli.py
 +++ b/cobros/cli.py
-@@ -7,11 +7,13 @@ from .tienda import Tienda, dia
+@@ -7,11 +7,17 @@ from .tienda import Tienda, dia
  
  
  def pesos(centavos, moneda="CLP"):
@@ -16,9 +16,57 @@ index ec947a5..a8ecf5f 100644
 +    if moneda == "USD":
 +        return f"{signo}US${enteros:,}.{resto:02d}"
 +    return f"{signo}${enteros:,}".replace(",", ".") + f",{resto:02d}"
++
++
++def moneda_de(t, factura):
++    return t.cliente(factura.cliente_id).moneda
  
  
  def construir():
+@@ -145,7 +151,7 @@ def ejecutar(t, args):
+         print(t.reembolsar(args.pago_id, args.monto_centavos).id)
+     elif args.comando == "pendientes":
+         for f in t.pendientes(args.cliente_id):
+-            print(f"{f.id}\t{pesos(t.saldo(f.id))}")
++            print(f"{f.id}\t{pesos(t.saldo(f.id), moneda_de(t, f))}")
+     elif args.comando == "exportar":
+         t.exportar_csv(args.archivo, args.desde, args.hasta)
+     elif args.comando == "cupon-nuevo":
+@@ -154,7 +160,7 @@ def ejecutar(t, args):
+         t.aplicar_cupon(args.factura_id, args.codigo)
+     elif args.comando == "cuenta":
+         for k, v in t.estado_de_cuenta(args.cliente_id).items():
+-            print(f"{k}\t{pesos(v)}")
++            print(f"{k}\t{pesos(v, t.cliente(args.cliente_id).moneda)}")
+     elif args.comando == "reporte":
+         print(t.reporte_mensual(args.anio, args.mes))
+     elif args.comando == "importar-pagos":
+@@ -169,20 +175,21 @@ def ejecutar(t, args):
+             print(f"{cl.id}\t{cl.nombre}\t{cl.email}")
+     elif args.comando == "vencidas":
+         for f in t.vencidas(args.dias):
+-            print(f"{f.id}\t{f.creada_en.date()}\t{pesos(t.saldo(f.id))}")
++            print(f"{f.id}\t{f.creada_en.date()}\t{pesos(t.saldo(f.id), moneda_de(t, f))}")
+     elif args.comando == "cuotas":
+         for i, monto in enumerate(t.plan_de_cuotas(args.factura_id, args.n), start=1):
+-            print(f"{i}\t{pesos(monto)}")
++            print(f"{i}\t{pesos(monto, moneda_de(t, t.factura(args.factura_id)))}")
+     elif args.comando == "pagar-cuota":
+         print(t.pagar_cuota(args.factura_id, args.numero, args.tarjeta, args.clave).id)
+     elif args.comando == "nota-credito":
+-        print(pesos(t.nota_de_credito(args.factura_id, args.neto_centavos, args.motivo)["total"]))
++        nota = t.nota_de_credito(args.factura_id, args.neto_centavos, args.motivo)
++        print(pesos(nota["total"], moneda_de(t, t.factura(args.factura_id))))
+     elif args.comando == "cambiar-email":
+         t.cambiar_email(args.cliente_id, args.email)
+     elif args.comando == "listar":
+         for f in t.listar_facturas(args.desde, args.hasta):
+             tot = t.totales(f.id)
+-            print(f"{f.id}\t{f.creada_en.isoformat()}\t{f.estado}\t{pesos(tot['total'])}")
++            print(f"{f.id}\t{f.creada_en.isoformat()}\t{f.estado}\t{pesos(tot['total'], tot['moneda'])}")
+     return 0
+ 
+ 
 diff --git a/tests/test_basico.py b/tests/test_basico.py
 index fd3f3a7..a67be64 100644
 --- a/tests/test_basico.py

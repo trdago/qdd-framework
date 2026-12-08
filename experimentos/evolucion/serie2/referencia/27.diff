@@ -1,8 +1,8 @@
 diff --git a/cobros/cli.py b/cobros/cli.py
-index 8f26474..3125154 100644
+index eae080e..0b79d77 100644
 --- a/cobros/cli.py
 +++ b/cobros/cli.py
-@@ -110,6 +110,11 @@ def construir():
+@@ -114,6 +114,11 @@ def construir():
      ce.add_argument("cliente_id", type=int)
      ce.add_argument("email")
  
@@ -14,8 +14,8 @@ index 8f26474..3125154 100644
      rc = sub.add_parser("reporte-contable")
      rc.add_argument("anio", type=int)
      rc.add_argument("mes", type=int)
-@@ -197,6 +202,8 @@ def ejecutar(t, args):
-         print(pesos(t.nota_de_credito(args.factura_id, args.neto_centavos, args.motivo)["total"]))
+@@ -202,6 +207,8 @@ def ejecutar(t, args):
+         print(pesos(nota["total"], moneda_de(t, t.factura(args.factura_id))))
      elif args.comando == "cambiar-email":
          t.cambiar_email(args.cliente_id, args.email)
 +    elif args.comando == "compensar":
@@ -60,7 +60,7 @@ index 97c03a8..ab98a85 100644
      d = dict(d)
      d["creado_en"] = fecha(d["creado_en"])
 diff --git a/cobros/tienda.py b/cobros/tienda.py
-index 2f56793..226c206 100644
+index 1e5a839..5c17b4d 100644
 --- a/cobros/tienda.py
 +++ b/cobros/tienda.py
 @@ -6,8 +6,8 @@ import os
@@ -98,7 +98,7 @@ index 2f56793..226c206 100644
          }
          temporal = self._archivo() + ".tmp"
          with open(temporal, "w", encoding="utf-8") as f:
-@@ -453,8 +456,30 @@ class Tienda:
+@@ -461,8 +464,30 @@ class Tienda:
          pagado = sum(p.monto_centavos for p in pagos)
          reembolsado = sum(r.monto_centavos for p in pagos for r in self.reembolsos_de(p.id))
          notas = sum(n["total"] for f in emitidas for n in f.notas)

@@ -1,8 +1,8 @@
-diff --git c/cobros/cli.py w/cobros/cli.py
-index 87eb89c..344e79a 100644
---- c/cobros/cli.py
-+++ w/cobros/cli.py
-@@ -125,6 +125,10 @@ def construir():
+diff --git a/cobros/cli.py b/cobros/cli.py
+index 4f0c6c2..d21574e 100644
+--- a/cobros/cli.py
++++ b/cobros/cli.py
+@@ -129,6 +129,10 @@ def construir():
      st = sub.add_parser("stock")
      st.add_argument("sku")
  
@@ -13,7 +13,7 @@ index 87eb89c..344e79a 100644
      de = sub.add_parser("despachar")
      de.add_argument("factura_id", type=int)
  
-@@ -228,6 +232,8 @@ def ejecutar(t, args):
+@@ -233,6 +237,8 @@ def ejecutar(t, args):
          t.agregar_producto(args.factura_id, args.sku, args.cantidad)
      elif args.comando == "stock":
          print(t.stock(args.sku))
@@ -22,10 +22,10 @@ index 87eb89c..344e79a 100644
      elif args.comando == "despachar":
          t.despachar(args.factura_id)
      elif args.comando == "por-despachar":
-diff --git c/cobros/inventario.py w/cobros/inventario.py
-index 1718d60..7a77e30 100644
---- c/cobros/inventario.py
-+++ w/cobros/inventario.py
+diff --git a/cobros/inventario.py b/cobros/inventario.py
+index ce3307d..2c348a3 100644
+--- a/cobros/inventario.py
++++ b/cobros/inventario.py
 @@ -1,7 +1,9 @@
  """Inventario: productos con stock que se venden como líneas de factura."""
  from collections import Counter
@@ -36,7 +36,7 @@ index 1718d60..7a77e30 100644
  
  
  class Inventario:
-@@ -52,15 +54,39 @@ class Inventario:
+@@ -55,15 +57,39 @@ class Inventario:
                    if f.estado == "emitida" and f.despachada_en is None and self.saldo(f.id) <= 0]
          return sorted(listas, key=lambda f: (f.creada_en, f.id))
  
@@ -79,10 +79,10 @@ index 1718d60..7a77e30 100644
  
      def _descontar_stock(self, factura):
          """Al emitir: revisa todo antes de tocar nada, sumando las líneas del mismo producto; si falta, no descuenta."""
-diff --git c/cobros/pagos.py w/cobros/pagos.py
-index 2da18aa..6ff8036 100644
---- c/cobros/pagos.py
-+++ w/cobros/pagos.py
+diff --git a/cobros/pagos.py b/cobros/pagos.py
+index 2eacac8..4a486f5 100644
+--- a/cobros/pagos.py
++++ b/cobros/pagos.py
 @@ -3,7 +3,7 @@ import csv
  from datetime import timedelta
  
@@ -92,7 +92,7 @@ index 2da18aa..6ff8036 100644
  from .tarjetas import final_de, marca_de
  
  
-@@ -128,8 +128,7 @@ class Pagos:
+@@ -133,8 +133,7 @@ class Pagos:
                          if r.linea == indice_linea)
          if devueltas + cantidad > linea.cantidad:
              raise ValueError(f"la línea tiene {linea.cantidad} unidades y ya se devolvieron {devueltas}")
@@ -102,10 +102,10 @@ index 2da18aa..6ff8036 100644
          moneda = self.cliente(factura.cliente_id).moneda
          iva = 0 if moneda == "USD" else porcentaje_al_par(base, IVA_PORCENTAJE)
          reembolso = self.reembolsar(pago_id, base + iva, linea=indice_linea, unidades=cantidad)
-diff --git c/cobros/reglas.py w/cobros/reglas.py
+diff --git a/cobros/reglas.py b/cobros/reglas.py
 index 1c84e02..1872e34 100644
---- c/cobros/reglas.py
-+++ w/cobros/reglas.py
+--- a/cobros/reglas.py
++++ b/cobros/reglas.py
 @@ -16,6 +16,13 @@ def descuento_por_volumen(linea):
      return linea.subtotal() * VOLUMEN_PORCENTAJE // 100
  

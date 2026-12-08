@@ -1,8 +1,8 @@
 diff --git a/cobros/cli.py b/cobros/cli.py
-index 1b6e3cb..8f26474 100644
+index b629a49..eae080e 100644
 --- a/cobros/cli.py
 +++ b/cobros/cli.py
-@@ -110,6 +110,10 @@ def construir():
+@@ -114,6 +114,10 @@ def construir():
      ce.add_argument("cliente_id", type=int)
      ce.add_argument("email")
  
@@ -13,8 +13,8 @@ index 1b6e3cb..8f26474 100644
      su = sub.add_parser("suscribir")
      su.add_argument("cliente_id", type=int)
      su.add_argument("tarjeta")
-@@ -193,6 +197,8 @@ def ejecutar(t, args):
-         print(pesos(t.nota_de_credito(args.factura_id, args.neto_centavos, args.motivo)["total"]))
+@@ -198,6 +202,8 @@ def ejecutar(t, args):
+         print(pesos(nota["total"], moneda_de(t, t.factura(args.factura_id))))
      elif args.comando == "cambiar-email":
          t.cambiar_email(args.cliente_id, args.email)
 +    elif args.comando == "reporte-contable":
@@ -23,7 +23,7 @@ index 1b6e3cb..8f26474 100644
          t.suscribir(args.cliente_id, args.tarjeta, args.token)
      elif args.comando == "cobrar-suscripcion":
 diff --git a/cobros/tienda.py b/cobros/tienda.py
-index 5bc6491..2f56793 100644
+index 2da346c..1e5a839 100644
 --- a/cobros/tienda.py
 +++ b/cobros/tienda.py
 @@ -4,6 +4,7 @@ import json
@@ -42,7 +42,7 @@ index 5bc6491..2f56793 100644
  
  log = logging.getLogger("cobros")
  
-@@ -254,9 +256,17 @@ class Tienda:
+@@ -257,9 +259,17 @@ class Tienda:
          return resultado
  
      def reporte_mensual(self, anio, mes):

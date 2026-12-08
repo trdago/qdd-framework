@@ -104,9 +104,60 @@ MUTANTES = {
     "34-mes-local": [("cobros/inventario.py",
         "            creada = f.creada_en.astimezone(timezone.utc)",
         "            creada = f.creada_en.astimezone()")],
+    # Revisión ciega (2026-12-08): las reglas que los pedidos 19, 20, 22 y 31 dicen ahora.
+    "19-plan-con-pagos": [("cobros/pagos.py",
+        """        if self.pagos_de(factura_id):
+            raise ValueError(f"la factura {factura_id} ya tiene pagos: el plan reparte el total")
+""", "")],
+    "19-clave-de-otra-cuota": [("cobros/pagos.py",
+        "        if previo is not None and (previo.factura_id != factura.id or previo.cuota != numero):",
+        "        if previo is not None and previo.factura_id != factura.id:")],
+    "20-nota-con-cuotas-por-pagar": [("cobros/facturas.py",
+        "        if factura.cuotas is not None and len(pagadas) < len(factura.cuotas):",
+        "        if False:")],
+    "22-saldos-sin-moneda": [("cobros/cli.py",
+        """            print(f"{f.id}\\t{pesos(t.saldo(f.id), moneda_de(t, f))}")
+    elif args.comando == "exportar":""",
+        """            print(f"{f.id}\\t{pesos(t.saldo(f.id))}")
+    elif args.comando == "exportar":""")],
+    "31-producto-en-dolares": [("cobros/inventario.py",
+        """        if self.cliente(factura.cliente_id).moneda != "CLP":""", "        if False:")],
 }
 
 ALTERNATIVAS = {
+    # Revisión ciega (2026-12-08): formas que ningún pedido fija y que la batería tiene que aceptar.
+    "22-pendientes-con-almohadilla": [("cobros/cli.py",
+        """            print(f"{f.id}\\t{pesos(t.saldo(f.id), moneda_de(t, f))}")
+    elif args.comando == "exportar":""",
+        """            print(f"#{f.id}  saldo {pesos(t.saldo(f.id), moneda_de(t, f))}")
+    elif args.comando == "exportar":""")],
+    "26-reporte-como-tabla": [("cobros/cli.py",
+        "        print(t.reporte_contable(args.anio, args.mes))",
+        """        for k, v in t.reporte_contable(args.anio, args.mes).items():
+            print(f"{k:12} {v}")""")],
+    "27-compensaciones-como-dicts": [("cobros/pagos.py",
+        "        return sorted((c for c in self.compensaciones.values() if c.cliente_id == cliente_id), key=lambda c: c.id)",
+        """        return [{"monto_centavos": c.monto_centavos, "motivo": c.motivo} for c in
+                sorted((c for c in self.compensaciones.values() if c.cliente_id == cliente_id), key=lambda c: c.id)]"""),
+        ("cobros/pagos.py", "        compensado = sum(c.monto_centavos for c in self.compensaciones_de(cliente_id))",
+         '        compensado = sum(c["monto_centavos"] for c in self.compensaciones_de(cliente_id))')],
+    "29-repetida-cuenta-como-rechazada": [("cobros/pagos.py",
+        """                cargados += 0 if ya_estaba else 1""",
+        """                if ya_estaba:
+                    rechazados.append((fila, "ya cargada"))
+                    continue
+                cargados += 1""")],
+    "30-datos-anidados": [("cobros/persistencia.py",
+        """        linea = {"evento": evento, "en": self.reloj().isoformat(), **datos}""",
+        """        linea = {"evento": evento, "en": self.reloj().isoformat(), "datos": datos}""")],
+    "33-por-despachar-con-almohadilla": [("cobros/cli.py",
+        """            print(f"{f.id}\\t{f.creada_en.date()}")""",
+        """            print(f"#{f.id} desde {f.creada_en.date()}")""")],
+    "34-margen-como-tabla": [("cobros/cli.py",
+        "        print(t.margen(args.anio, args.mes))",
+        """        for moneda, por_sku in t.margen(args.anio, args.mes).items():
+            for sku, m in por_sku.items():
+                print(f"{moneda} {sku} unidades {m['unidades']} venta {m['venta']} costo {m['costo']} margen {m['margen']}")""")],
     "29-con-indice-de-claves": [("cobros/pagos.py",
         '''    def _pago_con_clave(self, clave):
         for p in self.pagos.values():''',

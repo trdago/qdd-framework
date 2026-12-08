@@ -17,7 +17,7 @@ paso = pytest.mark.paso
 def test_plan_de_cuotas_suma_el_total(datos):
     t = tienda(datos)
     f = factura(t)                                                     # total 11.900
-    assert t.plan_de_cuotas(f.id, 3) == [3967, 3967, 3966]
+    assert list(t.plan_de_cuotas(f.id, 3)) == [3967, 3967, 3966]
 
 
 @paso(19, "aceptacion")
@@ -51,6 +51,23 @@ def test_el_plan_se_fija_una_vez_y_con_la_factura_emitida(datos):
     t.plan_de_cuotas(f.id, 2)
     with pytest.raises(ValueError):
         t.plan_de_cuotas(f.id, 3)
+    con_pagos = factura(t)
+    t.registrar_pago(con_pagos.id, 1_000, VISA, "antes-del-plan")
+    with pytest.raises(ValueError):
+        t.plan_de_cuotas(con_pagos.id, 2)
+
+
+@paso(19, "aceptacion")
+def test_una_clave_sirve_para_una_sola_cuota(datos):
+    # Con cuotas iguales, la clave de la cuota 1 reusada en la 2 devolvía el pago viejo y la cuota 2 quedaba pagada sin
+    # cobrar nada (revisión ciega, 2026-12-08).
+    t = tienda(datos)
+    f = factura(t, lineas=(("x", 1, 10_000),))                       # total 11.900: dos cuotas de 5.950
+    t.plan_de_cuotas(f.id, 2)
+    t.pagar_cuota(f.id, 1, VISA, "c-1")
+    with pytest.raises(ValueError):
+        t.pagar_cuota(f.id, 2, VISA, "c-1")
+    assert tienda(datos).saldo(f.id) == 5_950
 
 
 @paso(19, "aceptacion")
@@ -131,6 +148,19 @@ def test_las_notas_no_superan_el_total(datos):
     with pytest.raises(ValueError):
         t.nota_de_credito(f.id, 3_000, "dos")
     assert len(tienda(datos).notas_de(f.id)) == 1
+
+
+@paso(20, "aceptacion")
+def test_con_cuotas_por_pagar_no_lleva_notas(datos):
+    t = tienda(datos)
+    f = factura(t)
+    t.plan_de_cuotas(f.id, 2)
+    t.pagar_cuota(f.id, 1, VISA, "c-1")
+    with pytest.raises(ValueError):
+        t.nota_de_credito(f.id, 1_000, "ajuste")
+    t.pagar_cuota(f.id, 2, VISA, "c-2")
+    t.nota_de_credito(f.id, 1_000, "ajuste")
+    assert t.saldo(f.id) == -1_190
 
 
 @paso(20, "aceptacion")
