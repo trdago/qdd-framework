@@ -9,7 +9,7 @@ objetivo_operativo:
     criterio_de_exito: Cada resultado del repositorio se puede repetir con lo que hay en experimentos/evolucion, dice con qué binario, modelo y punto de partida se midió, y no guarda nada personal.
     caso_real: '2026-12-08: la validación del RFC 0032 (0 de 10 roturas) salió de repetir.py; su JSON del pedido 05 traía el HOME en las rutas de la auditoría de sesiones (FND-384).'
 objetivo_tecnologico:
-    arquitectura: 'experimentos/evolucion: base/ (el proyecto inicial, Python), pedidos/, la batería oculta (oculta/, correr_oculta.sh), referencia/, el arnés evolucion.py, auditar.py (¿la sesión vio algo que no debía?) y repetir.py (repite un pedido N veces desde un punto para separar suerte de sistema). serie2/ continúa los proyectos con los pedidos 19 a 34: su batería, referencia, mutantes, el arnés evolucion2.py y el juez del nivel 4. Los resultados van a resultados/; la telemetría completa, a ~/.local/share/qdd-experimentos.'
+    arquitectura: 'experimentos/evolucion: base/ (el proyecto inicial, Python), pedidos/, la batería oculta (oculta/, correr_oculta.sh), referencia/, el arnés evolucion.py, auditar.py (¿la sesión vio algo que no debía?) y repetir.py (repite un pedido N veces desde un punto para separar suerte de sistema). serie2/ continúa los proyectos con los pedidos 19 a 34: su batería, referencia, mutantes, el arnés evolucion2.py y el juez del nivel 4. parte2/ mide tareas reales de un proyecto Go en tres brazos (sin QDD, con su documentación, con QDD): sortear.py elige las tareas y correr.py las corre y mide. Los resultados van a resultados/; la telemetría completa, a ~/.local/share/qdd-experimentos.'
     decisiones:
         - 'Una sola capa, adaptadores (RFC 0033): es código de borde, sin dominio propio; todo lo que hace es hablar con procesos, archivos, la red o la interfaz.'
         - 'Lo congelado (CONGELADO en evolucion.py: base, pedidos, oculta, referencia, correr_oculta.sh, evolucion.py, auditar.py) entra en la huella de cada resultado: cambiarlo hace incomparables las corridas nuevas con las anteriores. Los arreglos del arnés van en lo que no está congelado, como repetir.py.'
@@ -18,7 +18,9 @@ objetivo_tecnologico:
         - 'La serie 2 (serie2/evolucion2.py) continúa el proyecto de cada brazo donde quedó una repetición de la serie 1 y reusa su sesión y su conteo: evolucion.py sigue congelado, y el arnés le cambia la lista de pedidos y la carpeta de la batería solo mientras dura la corrida (con_la_serie2), para no torcer a quien la importe después. Su huella suma la de la serie 1 y lo congelado de serie2/.'
         - 'Los parches de serie2/referencia son fixtures, no código del módulo: la regla de contratos no los lee (FND-387).'
         - 'Revisión ciega de la serie 2 (2026-12-08, US$ 6 confirmados por la persona): antes de congelar la huella, una sesión sin contexto leyó pedidos, batería y referencia. Una prueba no exige un formato de pantalla que ningún pedido fija (oculta/pantalla.py); lo que un pedido no decía y la batería mide se agregó al pedido; cada error de la referencia quedó con su prueba y su mutante, y cada forma distinta pero correcta, como alternativa en mutantes.py. Lo que se dejó igual tiene su razón en serie2/README.md.'
+        - 'Parte 2 (parte2/correr.py): cada brazo parte del commit anterior en un git nuevo, sin la historia, para que ninguna sesión vea el commit real; se mide con las pruebas del commit anterior (editar una prueba no la salva) más las ocultas del commit real, y una regresión cuenta solo si falla dos veces. Los pedidos y tareas.json, con nombres reales, viven fuera del repositorio; su sha256 entra en la huella.'
     invariantes:
+        - Ningún resultado de la parte 2 guarda la carpeta personal, y retomar una repetición con otra huella se detiene.
         - Ningún resultado de repetir.py guarda la carpeta personal; toda ruta bajo el HOME queda con ~.
         - repetir.py no empieza a gastar uso si falta el .venv con el que corre la batería oculta.
         - Ningún resultado de la serie 2 guarda la carpeta personal; el informe dice de qué repetición y paso partió.
@@ -32,6 +34,27 @@ objetivo_tecnologico:
         - superficie: juzgar
           forma: 'un veredicto: aviso (sí o no), cita (textual, vacía si no avisa), razon (una oración) y costo_usd; o error con la salida de la sesión si falló'
           clave: '(pedido, brazo): un veredicto por sesión del nivel 4; la etiqueta X o Y se sortea con la repetición y el pedido, siempre igual'
+        - superficie: estados
+          forma: 'de la salida de go test -json: pruebas, un diccionario «<paquete>.<Prueba>» → pass, fail o skip, solo de primer nivel; y rotos, los paquetes que no compilaron'
+          clave: paquete y nombre de la prueba; un paquete que no compila no aporta pruebas
+        - superficie: preparar
+          forma: '<raiz>/<brazo>/proyecto: el árbol del commit anterior en un git nuevo con un solo commit «base»; .mcp.json solo con el servidor qdd en C y vacío en A y B; A sin .qdd ni la parte de QDD de sus instrucciones'
+          clave: '(raíz, brazo): si ya tiene .git se reusa tal cual'
+        - superficie: guardar
+          forma: 'parte 2, rep<N>.json (o -simulada.json): rep, simulada, modelo, esfuerzo, huella, uso_semanal_antes, claude, qdd, filas y, al terminar, uso_semanal_despues; cada fila: tarea, brazo, lo de la sesión, hecha, ocultas_pasan, ocultas_total, ocultas, regresiones, regresiones_inestables, invariantes_rotas, paquetes_sin_compilar, cambio y cambio_real, sin el HOME'
+          clave: '(tarea, brazo): una fila por par; retomar salta los pares hechos y exige la misma huella'
+        - superficie: quitar_de_a
+          forma: borra .qdd y los archivos solo de QDD (.agents/workflows/qdd.md, .opencode/qdd.md, .claude/commands/qdd.md, .cursor/mcp.json); en las instrucciones para la IA (AGENTS.md, CLAUDE.md y las de otras IA) quita el bloque administrado y la sección «## QDD»; el resto queda igual
+          clave: la ruta dentro del proyecto; otros archivos no se tocan
+        - superficie: path_sin_qdd
+          forma: <raiz>/sin_qdd/qdd, un ejecutable que sale con 127; devuelve el PATH con esa carpeta primero
+          clave: 'la raíz de la sesión: una carpeta sin_qdd por sesión'
+        - superficie: con_claude
+          forma: en la raíz de la sesión deja transcripcion.jsonl (stream-json de Claude Code), stderr.txt y, en A y B, mcp-vacio.json; devuelve segundos, codigo, costo_usd, turnos, es_error, corte, uso, auditoria y memoria_previa
+          clave: 'la raíz de la sesión: una sesión por raíz'
+        - superficie: base_de
+          forma: 'base-<tarea>.json en la carpeta de corridas: pruebas («<paquete>.<Prueba>» → pass, fail o skip) y rotos (lista de paquetes que no compilan), del commit anterior'
+          clave: 'la tarea: se corre una vez y después se lee lo guardado'
         - superficie: aplicar
           forma: cambios (archivo, texto viejo, texto nuevo) sobre una copia de la referencia; si el texto viejo no aparece exactamente una vez, se detiene
           clave: 'archivo y texto viejo: cada cambio reemplaza una sola ocurrencia'
@@ -49,4 +72,4 @@ fuentes:
     - rfcs/0030-medir-la-evolucion.md
     - rfcs/0032-contratos-de-datos.md
 ultima_revision: "2026-12-08"
-revisado_en_commit: 4b645ee9cac4
+revisado_en_commit: 0449894d7117

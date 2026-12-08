@@ -288,6 +288,23 @@ proceso aporta por sí mismo. Si A rinde como B y C, en ese proyecto QDD no apor
 **Privacidad.** El código de proyecto-a no sale de la máquina. En este repositorio solo quedan los números y las tareas
 descritas sin nombres reales, como pide la ficha de documentación.
 
+**Arnés (2026-12-08, antes de gastar).** `experimentos/evolucion/parte2/correr.py` arma cada brazo desde el commit
+anterior, en un git nuevo y sin la historia del proyecto, para que ninguna sesión pueda ver el commit real:
+
+- A no tiene `.qdd/`, ni el bloque ni la sección «## QDD» de sus instrucciones, ni el servidor MCP de QDD.
+- En A y B, `qdd` no existe en el PATH.
+- C tiene el MCP, el plugin y la CLI, con un QDD_HOME propio que trae copia de los blueprints.
+- Ningún brazo tiene otros servidores MCP, credenciales de servicios ni red para dependencias.
+
+Al medir, el código de la sesión corre con las pruebas del commit anterior, para que editar una prueba no la salve, y
+con las ocultas del commit real. Una regresión cuenta solo si falla dos veces seguidas. No cuentan las pruebas que el
+commit real cambió, porque su versión vieja puede contradecir la interfaz pedida.
+
+Antes de gastar se probó con `--simular`, que aplica el diff real en vez de abrir una sesión. Las 3 tareas quedan
+hechas (5 de 5, 14 de 14 y 14 de 14 pruebas ocultas), sin regresiones sobre suites de unas 3 000 a 4 200 pruebas, y el
+tamaño medido coincide con el del commit, en los tres brazos. Sin ningún cambio, la tarea 1 queda no hecha (1 de 5) y
+sin regresiones. Cada resultado guarda la huella del arnés, los pedidos y los commits.
+
 ## Lo que no se puede romper
 
 - Ninguna corrida gasta sin un pedido confirmado por la persona con el costo estimado a la vista.
