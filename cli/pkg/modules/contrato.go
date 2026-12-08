@@ -137,3 +137,9 @@ func lineaDeClausula(cl Clausula) string {
 	}
 	return base + " (probado en " + strings.Join(cl.Pruebas, ", ") + ")"
 }
+
+// EsArchivoDePruebas dice si una ruta es de pruebas en cualquiera de las convenciones que QDD reconoce (_test., .test.,
+// .spec., test_, carpetas tests/ y e2e/).
+func EsArchivoDePruebas(p string) bool {
+	return esArchivoDePruebas(p) || isTestFile(p)
+}

@@ -34,7 +34,7 @@ cada comando está en la [Command Reference](../docs/command-reference.md). No e
 | [0028](0028-preguntas-antes-de-integrar.md) | Preguntas socráticas antes de integrar lo nuevo | Aceptado (2026-11-29). En parte: fases 1 y 2 (terminal y panel). Faltan el teléfono y la activación por proyecto |
 | [0029](0029-medir-frente-al-estandar.md) | Medir QDD frente al estándar | Aceptado (2026-12-07): vueltas 1 y 2 sobre 20 tareas difíciles; la 3 espera la decisión de la persona |
 | [0030](0030-medir-la-evolucion.md) | Medir si QDD cumple lo que promete en un proyecto que evoluciona | Propuesto (2026-12-07): fase 1 hecha, experimento congelado; el piloto espera aprobación |
-| [0031](0031-calidad-adversarial.md) | Calidad adversarial: mutantes sobre el cambio y pruebas de quien no construyó | Propuesto (2026-12-07): fase 1 sin gastar uso, sobre los proyectos del RFC 0030 |
+| [0031](0031-calidad-adversarial.md) | Calidad adversarial: mutantes sobre el cambio y pruebas de quien no construyó | Aceptado para la fase 1 (2026-12-07): `qdd mutantes` hecho; con y sin QDD las pruebas atrapan casi lo mismo (95 % y 93 %) |
 
 ## Proponer uno
 

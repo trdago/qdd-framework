@@ -1,7 +1,7 @@
 # RFC 0031: calidad adversarial
 
-**Estado:** propuesto (2026-12-07). La persona pidió escribirlo. Cada fase que gaste uso de Claude espera su
-aprobación, con el costo a la vista.
+**Estado:** aceptado para la fase 1 (2026-12-07): la persona eligió «Sí, construye la fase 1», con el modo goal
+apagado. Las fases que gasten uso de Claude esperan su aprobación, con el costo a la vista.
 
 **Origen:** la persona, 2026-12-07: «¿conoces el concepto de pruebas adversarial? ¿tiene sentido que lo agreguemos para
 asegurar calidad en QDD?». Antes, el mismo día: «siempre primero es la calidad, sin calidad no sirven las mejoras».
@@ -69,6 +69,39 @@ pruebas del primero, y escribe pruebas que intentan romper lo prometido.
 Antes de pedir el merge, un revisor sin el contexto del autor busca qué puede romper el cambio, y QDD lo registra en el
 PR. Si encuentra algo real, es un finding y el merge espera. Hoy existe en parte (`/code-review`); falta que el método
 lo pida y deje su rastro.
+
+## Resultados de la fase 1 (2026-12-07)
+
+`qdd mutantes --base <primer commit> --max 40` sobre el proyecto final de cada repetición del RFC 0030, en copias, con
+las pruebas del propio proyecto (`pytest -q -x`). Son 40 mutantes repartidos parejo por proyecto: cada cifra tiene unos
+±5 puntos de ruido, y el código de cada proyecto es distinto. Las 320 corridas dejaron cada archivo como estaba.
+
+| Brazo | Repeticiones | Puntaje (mutantes atrapados) | Sobrevivientes |
+|---|---|---|---|
+| Claude solo | 1, 2, 3 | 87, 97, 95 → **93 %** | 8 de 120 |
+| Claude con QDD | 1, 2, 3 | 87, 100, 97 → **95 %** | 6 de 120 |
+| Claude con QDD | 4 | 100 % | 0 de 40 |
+| Claude con QDD, ficha por partes | 5 | **85 %** | 6 de 40 |
+
+Lo que dice:
+
+- **Más pruebas no es lo mismo que pruebas más fuertes.** QDD deja 62 % más pruebas (224 contra 138), pero por línea
+  cambiada atrapan casi lo mismo: 95 % contra 93 %, dentro del ruido. La ventaja de QDD en la serie 1 (0 regresiones
+  contra el CSV roto en 2 de 3) no viene de pruebas más finas, sino de que la ficha cuidó el formato.
+- **La repetición 5 es la más débil (85 %)**, la misma que trajo la regresión: otra señal de que ahorrar salida le costó
+  calidad. No cuenta como mejora (ver FND-379).
+- **Los huecos se repiten en los dos brazos:** el borde de una comparación (`<= 0` contra `< 0`: nadie prueba el
+  monto 0), los valores por omisión de la CLI (`--dias 30`) y ramas que ninguna prueba ejecuta (el texto de un monto
+  negativo en dólares). Son justo los errores que una IA comete al cambiar un límite.
+- **Una prueba depende de la hora:** en la repetición 3 con QDD, `test_cli_exportar_con_fechas` compara `date.today()`
+  (hora local) con fechas guardadas en UTC, y en una zona horaria detrás de UTC falla desde que la fecha UTC ya es
+  mañana. Se excluyó para medir.
+
+Ajuste hecho durante la medición: dos sobrevivientes estaban dentro de docstrings de varias líneas; desde entonces no se
+mutan las líneas de un texto o comentario de varias líneas.
+
+**Siguiente paso propuesto (fase 2):** que el audit recomiende, sin bloquear, cuando un mutante sobrevive en una línea
+cambiada, empezando por los bordes de comparación, y medirlo en una repetición (pedido con su costo).
 
 ## Relación con otras propuestas
 
