@@ -15,6 +15,9 @@ import (
 //     cualquier IA que la lea.
 //   - HEART-04-INVARIANTE-SIN-PRUEBA: siempre, como recomendación; un invariante de una ficha aprobada que ninguna
 //     prueba cita («contrato: <ficha>#<id>») es una promesa que nada demuestra.
+//   - HEART-05-DEFINICION-SIN-FICHA y HEART-06-PRUEBA-ESPERA-OTRA-COSA: siempre, como recomendación, sobre el cambio
+//     sin commitear (RFC 0030, repetición 5): una definición pública nueva que la ficha no nombra, y una prueba que ya
+//     existía y ahora espera otra cosa.
 //   - HEART-02-STALE-RECORD y HEART-03-ZONE-WITHOUT-RECORD: solo con la
 //     política module_heart activa (adopción gradual por proyecto).
 func RunModuleHeartCheck(cwd string, enforce bool) []Violation {
@@ -39,6 +42,7 @@ func RunModuleHeartCheck(cwd string, enforce bool) []Violation {
 		}
 	}
 	violations = append(violations, invariantesSinPrueba(mods, citas())...)
+	violations = append(violations, cambioSinFicha(cwd, mods)...)
 	if !enforce {
 		return violations
 	}
@@ -99,3 +103,39 @@ func invariantesSinPrueba(mods []modules.Module, citas map[string][]string) []Vi
 
 // maxFichasEnAviso es cuántas fichas nombra el aviso.
 const maxFichasEnAviso = 5
+
+// maxNombresEnAviso es cuántas definiciones nombra HEART-05 por ficha.
+const maxNombresEnAviso = 4
+
+// cambioSinFicha recomienda, antes del commit, anotar en la ficha lo nuevo que no nombra y revisar una prueba existente
+// que ahora espera otra cosa: cambiar lo que una prueba esperaba es cambiar una promesa ya entregada.
+func cambioSinFicha(cwd string, mods []modules.Module) []Violation {
+	var out []Violation
+	for _, m := range mods {
+		nombres := modules.DefinicionesSinFicha(cwd, m)
+		if len(nombres) == 0 {
+			continue
+		}
+		v := heartViolation("HEART-05-DEFINICION-SIN-FICHA", relPath(cwd, m.File), fmt.Sprintf(
+			"El cambio agrega %s en '%s' y su ficha no lo nombra: si es parte de lo que el módulo promete (formato, columnas, comando), súmalo con qdd_module_save agregar «id: %s» y «decision: …»; la próxima sesión lo cuida.",
+			strings.Join(nombres[:min(len(nombres), maxNombresEnAviso)], ", "), m.ID, m.ID))
+		v.Recomendacion = true
+		out = append(out, v)
+	}
+	for _, c := range modules.PruebasCambiadas(cwd) {
+		v := heartViolation("HEART-06-PRUEBA-ESPERA-OTRA-COSA", c.Archivo, fmt.Sprintf(
+			"Esta prueba ya existía y ahora espera otra cosa (%d línea(s) cambiada(s); antes: «%s»): cambia una promesa ya entregada. Si el pedido no lo pide, deja la prueba como estaba y haz que el código la cumpla; si es a propósito, anótalo como decisión de la ficha y díselo a la persona.",
+			c.Lineas, recortarAviso(c.Antes)))
+		v.Recomendacion = true
+		out = append(out, v)
+	}
+	return out
+}
+
+func recortarAviso(s string) string {
+	r := []rune(s)
+	if len(r) <= 100 {
+		return s
+	}
+	return string(r[:99]) + "…"
+}

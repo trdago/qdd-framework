@@ -6,6 +6,9 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Fixed
+- **El audit avisa antes del commit cuando una función nueva no está en la ficha o una prueba existente pasa a esperar otra cosa (FND-379).** Dos recomendaciones nuevas, sin bloquear: HEART-05 nombra las definiciones públicas nuevas que la ficha no menciona y HEART-06 nombra cada prueba que ya existía y cambió. En la repetición 5 del RFC 0030 las dos cosas juntas rompieron el CSV por 9 sesiones sin que el audit dijera nada.
+
 ### Added
 - **`qdd mutantes`: ¿las pruebas atrapan errores de verdad? (RFC 0031, fase 1).** Mete un error pequeño en cada línea de código que cambió (un operador o un número), corre las pruebas de su ficha y deja el archivo como estaba. Dice qué líneas no protegen las pruebas, con archivo, línea, mutación y comando. No usa IA y funciona en cualquier lenguaje.
 

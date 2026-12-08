@@ -1,0 +1,9 @@
+id: "FND-379"
+title: "El audit aprobaba una función nueva que la ficha no nombraba y una prueba existente que pasaba a esperar otra cosa"
+description: "RFC 0030, repetición 5 (2026-12-07): con QDD, la sesión 5 agregó exportar_csv sin anotar su formato en la ficha, y la 10 agregó una columna moneda al CSV y cambió su prueba test_exportar_csv para que pasara. qdd audit aprobó las dos; la prueba oculta test_exportar_csv falló desde la sesión 10 hasta la 18. HEART-02 solo cuenta commits y el audit corre antes del commit; las repeticiones 1 y 3 también se saltaron la ficha en la sesión 5, sin regresión por suerte."
+impact: "Primera regresión con QDD en la serie: un formato ya entregado se rompe sin que nada lo advierta, y el ahorro de tiempo de la repetición 5 no puede contar como mejora."
+action_taken: "pkg/modules/cambios_sin_ficha.go lee el cambio sin commitear contra HEAD: DefinicionesSinFicha y PruebasCambiadas. pkg/audit/module_heart.go las recomienda como HEART-05-DEFINICION-SIN-FICHA y HEART-06-PRUEBA-ESPERA-OTRA-COSA, sin bloquear. Repetido sobre el proyecto real de la rep 5: HEART-05 nombra exportar_csv en la sesión 5 y HEART-06 nombra tests/test_exportar_csv.py en la 10."
+test_result: "cambios_sin_ficha_test.go (incluye la aserción de varias líneas de la rep 5) y module_heart_cambio_test.go fallaron antes y pasan; go test ./pkg/modules ./pkg/audit en verde."
+status: resolved
+detectado_por: ia
+date: "2026-12-07"
