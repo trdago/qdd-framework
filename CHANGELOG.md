@@ -6,6 +6,9 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Fixed
+- **La regla de contratos de datos ya no lee los parches guardados como código (FND-387).** Un `.diff` o `.patch` en el repositorio (una referencia, un fixture) traía líneas como `+ open(...)` y DATA-01/DATA-03 pedían un contrato por cada parche. Ahora se saltan, como las pruebas; el mismo código en un archivo fuente sigue pidiendo su contrato.
+
 ## [2.11.0-rc.18] - 2026-12-08
 
 ### Added

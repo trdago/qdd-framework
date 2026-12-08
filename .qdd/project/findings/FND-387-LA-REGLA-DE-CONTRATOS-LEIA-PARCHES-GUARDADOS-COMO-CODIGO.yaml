@@ -1,0 +1,9 @@
+id: "FND-387"
+title: "La regla de contratos de datos leía los parches guardados como si fueran código"
+description: "Observado 2026-12-08 al auditar la serie 2 del experimento de evolución. La regla de contratos (DATA-01 y DATA-03) mira las líneas agregadas de cualquier archivo. Los .diff de experimentos/evolucion/serie2/referencia son fixtures: traen el código de otro proyecto, con líneas como «+ csv.writer(open(...))». La regla los tomó por código del módulo que escribe datos y pidió un contrato por cada parche."
+impact: "Un proyecto que guarda parches (referencias, fixtures, backports) no podía commitear sin anotar contratos sin sentido en su ficha, uno por archivo .diff."
+action_taken: "BordesSinContrato salta los archivos .diff y .patch (esParche), igual que salta las pruebas y los comentarios. El mismo código en un archivo fuente sigue pidiendo su prueba y su contrato."
+test_result: "TestDatos_UnParcheGuardadoNoEsUnBordeDeDatos_FND387 falla sin el arreglo y pasa con él; go test ./pkg/audit/ ./pkg/modules/ pasa."
+status: resolved
+detectado_por: ia
+date: "2026-12-08"

@@ -102,7 +102,8 @@ func BordesSinContrato(root string, m Module, citas map[string][]string) []Borde
 	vistas := map[string]bool{}
 	pruebas := sync.OnceValue(func() []archivoDePrueba { return archivosDePrueba(root) })
 	for _, l := range lineasAgregadas(root, m.Rutas...) {
-		if esArchivoDePruebas(l.archivo) || isTestFile(l.archivo) || comentario.MatchString(strings.TrimSpace(l.texto)) {
+		if esArchivoDePruebas(l.archivo) || isTestFile(l.archivo) || esParche(l.archivo) ||
+			comentario.MatchString(strings.TrimSpace(l.texto)) {
 			continue
 		}
 		borde := bordeDe(l.texto)
@@ -125,6 +126,13 @@ func BordesSinContrato(root string, m Module, citas map[string][]string) []Borde
 		out = append(out, b)
 	}
 	return out
+}
+
+// esParche: un .diff o .patch guardado (una referencia, un fixture) es texto de otro código, no código del módulo
+// (FND-387).
+func esParche(archivo string) bool {
+	ext := strings.ToLower(filepath.Ext(archivo))
+	return ext == ".diff" || ext == ".patch"
 }
 
 // citado: alguna prueba cita la forma o la clave del contrato de la superficie.
