@@ -126,6 +126,35 @@ func TestApproveAndDrift(t *testing.T) {
 	}
 }
 
+// FND-381 (2026-12-08): el método pide aprobar la ficha y después commitear el código junto con la ficha. HEART-02
+// contaba ese mismo commit como un cambio sin revisar, y cada ficha aprobada así quedaba «cambiada en 1 commit». Medido
+// al encender module_heart en QDD: varias de 38 fichas desactualizadas eran eso. El commit que trae la aprobación de la
+// ficha (cambia su revisado_en_commit) ya está revisado.
+func TestDrift_ElCommitQueTraeLaAprobacionNoCuenta_FND381(t *testing.T) {
+	root := gitRepo(t)
+	put(t, root, "internal/validador/v.go", "package validador\n")
+	git(t, root, "add", ".")
+	git(t, root, "commit", "-qm", "init")
+	if _, problems := Save(root, validador()); len(problems) > 0 {
+		t.Fatal(problems)
+	}
+	put(t, root, "internal/validador/v.go", "package validador\n// cambio revisado\n")
+	m, problems := Approve(root, "validador")
+	if len(problems) > 0 {
+		t.Fatal(problems)
+	}
+	git(t, root, "add", ".")
+	git(t, root, "commit", "-qm", "cambio con su ficha aprobada")
+	if d := Drift(root, m); d != 0 {
+		t.Fatalf("el commit que trae la aprobación ya está revisado: drift=%d", d)
+	}
+	put(t, root, "internal/validador/v.go", "package validador\n// cambio sin revisar\n")
+	git(t, root, "commit", "-qam", "otro cambio")
+	if d := Drift(root, m); d != 1 {
+		t.Fatalf("un cambio después sí cuenta: drift=%d", d)
+	}
+}
+
 func TestUncoveredZones(t *testing.T) {
 	root := gitRepo(t)
 	for _, f := range []string{

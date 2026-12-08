@@ -344,18 +344,42 @@ func Drift(root string, m Module) int {
 	if m.RevisadoEnCommit == "" {
 		return -1
 	}
-	args := append([]string{"rev-list", "--count", m.RevisadoEnCommit + "..HEAD", "--"}, m.Rutas...)
-	cmd := exec.Command("git", args...)
-	cmd.Dir = root
-	out, err := cmd.Output()
+	cambios, err := commitsEn(root, append([]string{m.RevisadoEnCommit + "..HEAD", "--"}, m.Rutas...)...)
 	if err != nil {
 		return -1
 	}
-	var n int
-	if _, err := fmt.Sscanf(strings.TrimSpace(string(out)), "%d", &n); err != nil {
-		return -1
+	// FND-381: el commit que trae la aprobación de la ficha (cambia su revisado_en_commit) ya está revisado.
+	aprobados, _ := commitsEn(root, "-G^revisado_en_commit:", m.RevisadoEnCommit+"..HEAD", "--", rutaDeFicha(root, m))
+	n := 0
+	for c := range cambios {
+		if !aprobados[c] {
+			n++
+		}
 	}
 	return n
+}
+
+// commitsEn son los commits de git log con esos argumentos.
+func commitsEn(root string, args ...string) (map[string]bool, error) {
+	cmd := exec.Command("git", append([]string{"log", "--format=%H"}, args...)...)
+	cmd.Dir = root
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, err
+	}
+	commits := map[string]bool{}
+	for _, c := range strings.Fields(string(out)) {
+		commits[c] = true
+	}
+	return commits, nil
+}
+
+func rutaDeFicha(root string, m Module) string {
+	rel, err := filepath.Rel(root, m.File)
+	if err != nil || m.File == "" {
+		return filepath.Join(Dir, m.ID+".yaml")
+	}
+	return rel
 }
 
 func headCommit(root string) string {
