@@ -70,4 +70,4 @@ pruebas:
         - cd cli && go test ./pkg/audit/ -run 'Coverage|TestCommand|SinMedir|MarcarRecomendaciones|Suite|VerificarRutas|InformeDeRutas|ParandoAlBloquear|RunAll|LogDeFallo'
         - cd cli && go test ./pkg/audit/ -run CambiosDesde && go test -count=1 ./cmd/ -run 'AreasDelPR|CambiosDesde'
 ultima_revision: "2026-12-08"
-revisado_en_commit: 4b645ee9cac4
+revisado_en_commit: 670554c4db4b

@@ -26,4 +26,4 @@ fuentes:
     - .qdd/project/findings/FND-203-EL-GATE-NO-REVISABA-EL-FORMATO-Y-EL-CI-RECHAZABA-EL-COMMIT.yaml
     - cli/pkg/audit/engine.go
 ultima_revision: "2026-12-08"
-revisado_en_commit: 0165f7499376
+revisado_en_commit: 670554c4db4b
