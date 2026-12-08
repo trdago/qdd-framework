@@ -210,6 +210,7 @@ func hasCodeExtension(filename string) bool {
 	ext := filepath.Ext(filename)
 	valid := map[string]bool{
 		".go": true, ".ts": true, ".js": true, ".py": true, ".java": true,
+		".dart": true, ".kt": true, // Flutter y su carcasa nativa (MEJ-140)
 	}
 	return valid[ext]
 }

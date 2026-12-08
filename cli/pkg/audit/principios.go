@@ -92,8 +92,8 @@ type detector struct {
 
 var (
 	soloGo         = []string{contexto.Go}
-	lenguajesDeIA  = []string{contexto.Go, contexto.Node, contexto.Python, contexto.JVM}
-	limiteDeIA     = "lee archivos .go, .js, .ts, .py y .java"
+	lenguajesDeIA  = []string{contexto.Go, contexto.Node, contexto.Python, contexto.JVM, contexto.Dart}
+	limiteDeIA     = "lee archivos .go, .js, .ts, .py, .java, .kt y .dart"
 	limiteDeExiste = "solo revisa que exista, no su contenido"
 )
 

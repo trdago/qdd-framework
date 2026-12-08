@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -72,6 +73,8 @@ type Contexto struct {
 // Si no encuentra ningún manifiesto, la raíz es una unidad sin stack.
 func Leer(root string) Contexto {
 	stacks := map[string]map[string]bool{}
+	gradle := map[string]bool{}
+	construcciones := map[string]bool{}
 	Recorrer(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil
@@ -79,18 +82,51 @@ func Leer(root string) Contexto {
 		if d.IsDir() && path != root && carpetasAjenas[d.Name()] {
 			return filepath.SkipDir
 		}
+		rel := relativa(root, filepath.Dir(path))
+		if ajustesDeGradle[d.Name()] {
+			construcciones[rel] = true
+		}
+		if strings.HasPrefix(d.Name(), "build.gradle") {
+			gradle[rel] = true
+		}
 		stack, ok := stackDeManifiesto(d)
 		if !ok {
 			return nil
 		}
-		rel := relativa(root, filepath.Dir(path))
 		if stacks[rel] == nil {
 			stacks[rel] = map[string]bool{}
 		}
 		stacks[rel][stack] = true
 		return nil
 	})
+	quitarModulosDeGradle(stacks, gradle, construcciones)
 	return Contexto{Raiz: root, Unidades: unidades(stacks)}
+}
+
+// ajustesDeGradle declaran una construcción de varios módulos: lo que cuelga de ella es parte suya (FND-396).
+var ajustesDeGradle = map[string]bool{"settings.gradle": true, "settings.gradle.kts": true}
+
+// quitarModulosDeGradle: un build.gradle bajo una carpeta con settings.gradle es un módulo de esa construcción, no
+// otra unidad JVM (android/app de un proyecto Flutter, FND-396).
+func quitarModulosDeGradle(stacks map[string]map[string]bool, gradle, construcciones map[string]bool) {
+	for rel := range gradle {
+		if !dentroDeUnaConstruccion(rel, construcciones) {
+			continue
+		}
+		delete(stacks[rel], JVM)
+		if len(stacks[rel]) == 0 {
+			delete(stacks, rel)
+		}
+	}
+}
+
+func dentroDeUnaConstruccion(rel string, construcciones map[string]bool) bool {
+	for d := path.Dir(rel); rel != "." && d != rel; rel, d = d, path.Dir(d) {
+		if construcciones[d] {
+			return true
+		}
+	}
+	return false
 }
 
 func stackDeManifiesto(d fs.DirEntry) (string, bool) {

@@ -9,6 +9,8 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ### Fixed
 
 - ARQ-02 cuenta `syscall` y `golang.org/x/sys` de Go como infraestructura: tocan el sistema operativo (FND-395).
+- Un módulo de Gradle bajo un `settings.gradle` ya no cuenta como otra unidad: `android/app` de un proyecto Flutter es parte de `android/` (FND-396).
+- Las reglas de IA (inyección en prompts, salida de un modelo sin validar, secretos en prompts) leen también Dart y Kotlin (MEJ-140).
 
 ### Changed
 
