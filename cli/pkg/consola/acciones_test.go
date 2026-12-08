@@ -87,6 +87,14 @@ func TestAcciones_SinEstadoNoOfreceRevisar(t *testing.T) {
 	}
 }
 
+// «Auditar» pide el resumen para el panel: el veredicto en las 4 líneas que se ven (pedido de la persona, 2026-12-08).
+func TestAcciones_AuditarPideElResumenParaElPanel(t *testing.T) {
+	a := Acciones(proyectoConFichas(t, nil, nil), false)
+	if len(a) != 1 || strings.Join(a[0].Args, " ") != "audit --panel" || a[0].Detalle != "qdd audit" {
+		t.Fatalf("auditar corre qdd audit --panel: %+v", a)
+	}
+}
+
 func TestAcciones_FueraDeUnProyectoNoOfreceNada(t *testing.T) {
 	if got := Acciones(t.TempDir(), false); len(got) != 0 {
 		t.Fatalf("una carpeta sin .qdd/ no tiene acciones: %v", ids(got))
