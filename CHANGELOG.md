@@ -6,6 +6,8 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+## [2.11.0-rc.19] - 2026-12-08
+
 ### Fixed
 - **La regla de contratos de datos ya no lee los parches guardados como código (FND-387).** Un `.diff` o `.patch` en el repositorio (una referencia, un fixture) traía líneas como `+ open(...)` y DATA-01/DATA-03 pedían un contrato por cada parche. Ahora se saltan, como las pruebas; el mismo código en un archivo fuente sigue pidiendo su contrato.
 - **Una etiqueta con PASSWORD en el nombre ya no se toma por un secreto (FND-388).** SOC2-AI-03 marcaba `UPDATE_PASSWORD: 'Contraseña actualizada'`. Ahora un valor asignado a un nombre de secreto tiene que parecer uno: 8 o más caracteres, sin espacios, con letras y dígitos, y que no sea el nombre de una variable. Los prefijos conocidos (`sk-`, `ghp_`, `AIza`, `AKIA`…) se reconocen solos.
