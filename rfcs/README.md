@@ -36,6 +36,7 @@ cada comando está en la [Command Reference](../docs/command-reference.md). No e
 | [0030](0030-medir-la-evolucion.md) | Medir si QDD cumple lo que promete en un proyecto que evoluciona | Propuesto (2026-12-07): fase 1 hecha, experimento congelado; el piloto espera aprobación |
 | [0031](0031-calidad-adversarial.md) | Calidad adversarial: mutantes sobre el cambio y pruebas de quien no construyó | Aceptado para la fase 1 (2026-12-07): `qdd mutantes` hecho; con y sin QDD las pruebas atrapan casi lo mismo (95 % y 93 %) |
 | [0032](0032-contratos-de-datos.md) | Contratos de datos: forma y clave declaradas, cambiarlas lo aprueba la persona | Fase 1 construida (2026-12-08): DATA-01, DATA-02, `qdd consola contrato` y la tarjeta en «▶ Para ti»; falta medir la fase 2 |
+| [0033](0033-arquitectura-limpia-hexagonal.md) | Clean Architecture y hexagonal: capas en la ficha, dependencias hacia adentro, exigidas por defecto | Propuesto (2026-12-08) |
 
 ## Proponer uno
 
