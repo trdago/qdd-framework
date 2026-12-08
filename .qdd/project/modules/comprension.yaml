@@ -26,7 +26,7 @@ objetivo_tecnologico:
         - 'Una alternativa de una palabra («Sí», «No») no cuenta como regalada aunque aparezca en el texto: aparece por azar.'
         - 'El C4 del nivel tocado va en el «cómo» del relato (lo eligió la persona, 2026-11-29, después de preguntar qué es el modelo C4): Mermaid, que GitHub dibuja en el PR; QDD revisa el tipo según el nivel, que tenga un Rel y que nombre algo del PR, sin juzgar el dibujo.'
         - "Fase 2 (2026-11-29): el bloqueo vive en pkg/consola, en aceptar (panel, goal y teléfono pasan por ahí) y en mergear-pr (por si el pedido ya estaba armado). Un merge que qdd ofrece por su cuenta (\U0001F500) pide preguntas solo si la IA las preparó; qdd doctor avisará de lo integrado sin ellas (fase 4)."
-        - '«Explícamelo» todavía no es un botón: un punto sin entender deja el merge bloqueado con el texto de pedirle a la IA que lo explique y prepare las preguntas de nuevo, que empiezan de cero.'
+        - 'Otra oportunidad con un botón (la persona, 2026-12-07: «no debería tener que preguntar qué hacemos con lo que contesté mal para tener otra oportunidad, debería tener un botón para volver a intentar»; reemplaza «Explícamelo todavía no es un botón»): con un punto sin entender, la tarjeta muestra la explicación de la última respuesta y «↻ Otra oportunidad». El clic corre qdd consola comprension <pedido> otra, que anota otra_pedida en el registro y devuelve el mensaje para la IA (qué preguntas falló, qué eligió y qué era); el panel se lo pasa al chat. La IA explica y prepara una tarjeta nueva, que empieza de cero en el intento siguiente. QDD no gasta tokens: las preguntas nuevas las sigue escribiendo la IA que dejó el merge. Al teléfono solo le llega el bloqueo y otra_pedida en la vista; su botón espera a qdd-movile.'
         - 'El parámetro preguntas de qdd_consola_pedir cupo en tools/list recortando ejemplos de otras descripciones de la misma tool: el tope de 16.000 caracteres no se subió.'
         - 'FND-351 (2026-12-05): al integrar el #371, apilado sobre el #370 que traía el #369, GitHub dio por integrados los tres sin respuestas. qdd consola mergear-pr N pregunta a gh qué commits trae N solo si otro PR tiene preguntas sin responder, y espera («todavía no») si el último commit de un PR abierto así viene dentro.'
         - '«Explícame» (FND-352, la persona, 2026-12-05: «queda muy críptico»): cada pregunta trae una explicación que la IA escribe al prepararla, y el botón la muestra con el relato, que antes desaparecía después de «Leído». Se eligió texto escrito antes y no preguntarle a la IA al hacer clic: sale al tiro, sin tokens, y llega igual al teléfono. Las preguntas preparadas antes no la traen: el botón igual muestra el relato.'
@@ -52,11 +52,13 @@ objetivo_tecnologico:
         - 'El relato trae un diagrama Mermaid C4 del nivel que el PR tocó (contexto, contenedores o componentes): empieza con C4Context, C4Container o C4Component según el nivel, tiene al menos una relación Rel y nombra algo del PR (una ficha nueva o cambiada, o la carpeta o el archivo de una línea cambiada).'
         - 'Un PR no se integra si trae dentro el último commit de otro PR abierto con preguntas sin responder: integrarlo integraría también ese otro.'
         - Cada pregunta, principal o de reserva, trae una explicación en palabras simples que no nombra su correcta, y la persona la abre con «Explícame» junto al relato sin que cuente como respuesta.
+        - 'Con un punto sin entender, la persona pide otra oportunidad con un clic, sin escribirle a la IA: queda anotado en el registro, el merge sigue bloqueado y la IA recibe qué preguntas falló, qué eligió y qué era cada respuesta.'
+        - Una tarjeta nueva para un PR que quedó sin entender no repite ninguna pregunta que la persona ya respondió (ya vio su respuesta), y la constancia del merge dice en qué intento se entendió.
 pruebas:
     comandos:
         - cd cli && go test ./pkg/comprension/
         - cd cli && go test ./cmd/ -run 'Comprension'
 adrs:
     - rfcs/0028-preguntas-antes-de-integrar.md
-ultima_revision: "2026-12-06"
-revisado_en_commit: 94879c6dc29f
+ultima_revision: "2026-12-07"
+revisado_en_commit: 7bd9c556a09d
