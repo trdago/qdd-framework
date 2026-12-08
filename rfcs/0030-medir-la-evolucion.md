@@ -207,7 +207,7 @@ limpia a los 30 días. En el repositorio quedan los números.
 **Montaje (2026-12-08).** Está todo en [`experimentos/evolucion/serie2/`](../experimentos/evolucion/serie2/README.md),
 sin gastar uso:
 
-- La referencia de los 16 pedidos pasa la batería de las dos series en cada paso (161 pruebas en el 34), y la del paso
+- La referencia de los 16 pedidos pasa la batería de las dos series en cada paso (165 pruebas en el 34, tras la revisión ciega del 2026-12-08), y la del paso
   anterior falla lo nuevo de cada pedido.
 - Las 24 versiones ingenuas de las trampas quedan atrapadas y las 4 soluciones correctas distintas pasan.
 - El arnés corrió entero con la referencia (`--simular`) y copia bien los brazos de la repetición 1: en el paso 18,

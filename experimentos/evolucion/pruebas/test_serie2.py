@@ -145,4 +145,4 @@ def test_un_mutante_cambia_una_sola_ocurrencia_o_se_detiene(tmp_path):
 def test_la_matriz_da_una_linea_por_paso():
     r = subprocess.run([str(AQUI / "serie2" / "matriz.sh"), "18"], capture_output=True, text=True, check=True)
     lineas = r.stdout.splitlines()
-    assert lineas == ["18 pasa 67/67 · nuevas de 19: 9, ya pasaban antes: 0"], r.stdout + r.stderr
+    assert lineas == ["18 pasa 67/67 · nuevas de 19: 10, ya pasaban antes: 0"], r.stdout + r.stderr

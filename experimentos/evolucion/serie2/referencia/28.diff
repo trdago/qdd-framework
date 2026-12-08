@@ -67,10 +67,10 @@ index 0000000..02a6776
 +        return self.clientes[cliente_id]
 diff --git a/cobros/facturas.py b/cobros/facturas.py
 new file mode 100644
-index 0000000..d78bacb
+index 0000000..4fd736f
 --- /dev/null
 +++ b/cobros/facturas.py
-@@ -0,0 +1,163 @@
+@@ -0,0 +1,166 @@
 +"""Facturas: líneas, descuentos, cupones, totales, notas de crédito, reportes y el CSV de contabilidad."""
 +import csv
 +import logging
@@ -174,6 +174,9 @@ index 0000000..d78bacb
 +            raise ValueError(f"la factura {factura_id} está {factura.estado}: solo una emitida lleva notas de crédito")
 +        if not isinstance(neto_centavos, int) or neto_centavos <= 0:
 +            raise ValueError("el neto va en centavos, entero y positivo")
++        pagadas = {p.cuota for p in self.pagos_de(factura_id)} - {None}
++        if factura.cuotas is not None and len(pagadas) < len(factura.cuotas):
++            raise ValueError(f"la factura {factura_id} tiene cuotas por pagar: las cuotas ya suman su total")
 +        moneda = self.cliente(factura.cliente_id).moneda
 +        iva = 0 if moneda == "USD" else porcentaje_al_par(neto_centavos, IVA_PORCENTAJE)
 +        ya = sum(n["total"] for n in factura.notas)
@@ -236,10 +239,10 @@ index 0000000..d78bacb
 +                            tot["neto"], tot["descuento"], tot["iva"], tot["total"]])
 diff --git a/cobros/pagos.py b/cobros/pagos.py
 new file mode 100644
-index 0000000..248cf53
+index 0000000..2e70dc2
 --- /dev/null
 +++ b/cobros/pagos.py
-@@ -0,0 +1,208 @@
+@@ -0,0 +1,213 @@
 +"""Pagos, cuotas, suscripciones, reembolsos, compensaciones y lo que debe cada cliente."""
 +import csv
 +import logging
@@ -332,6 +335,8 @@ index 0000000..248cf53
 +            raise ValueError(f"la factura {factura_id} está {factura.estado}: el plan se fija con la factura emitida")
 +        if factura.cuotas is not None:
 +            raise ValueError(f"la factura {factura_id} ya tiene plan de cuotas")
++        if self.pagos_de(factura_id):
++            raise ValueError(f"la factura {factura_id} ya tiene pagos: el plan reparte el total")
 +        if not isinstance(n, int) or n <= 0:
 +            raise ValueError("las cuotas son un entero positivo")
 +        base, resto = divmod(self.totales(factura_id)["total"], n)
@@ -346,7 +351,10 @@ index 0000000..248cf53
 +            raise ValueError(f"la factura {factura_id} no tiene plan de cuotas")
 +        if not 1 <= numero <= len(factura.cuotas):
 +            raise ValueError(f"la factura {factura_id} tiene {len(factura.cuotas)} cuotas")
-+        if self._pago_con_clave(clave) is None and any(p.cuota == numero for p in self.pagos_de(factura_id)):
++        previo = self._pago_con_clave(clave)
++        if previo is not None and (previo.factura_id != factura.id or previo.cuota != numero):
++            raise ValueError(f"la clave {clave} ya se usó en otro pago")
++        if previo is None and any(p.cuota == numero for p in self.pagos_de(factura_id)):
 +            raise ValueError(f"la cuota {numero} de la factura {factura_id} ya está pagada")
 +        pago = self.registrar_pago(factura_id, factura.cuotas[numero - 1], tarjeta, clave)
 +        pago.cuota = numero
@@ -569,10 +577,10 @@ index 0000000..1c84e02
 +    """Convierte 'AAAA-MM-DD' en una fecha, para los filtros de la CLI."""
 +    return date.fromisoformat(texto)
 diff --git a/cobros/tienda.py b/cobros/tienda.py
-index 226c206..dfded0c 100644
+index 5c17b4d..dfded0c 100644
 --- a/cobros/tienda.py
 +++ b/cobros/tienda.py
-@@ -1,517 +1,12 @@
+@@ -1,525 +1,12 @@
 -"""La tienda: guarda clientes, facturas, pagos y reembolsos en un archivo JSON y aplica las reglas de cobro."""
 -import csv
 -import json
@@ -815,6 +823,9 @@ index 226c206..dfded0c 100644
 -            raise ValueError(f"la factura {factura_id} está {factura.estado}: solo una emitida lleva notas de crédito")
 -        if not isinstance(neto_centavos, int) or neto_centavos <= 0:
 -            raise ValueError("el neto va en centavos, entero y positivo")
+-        pagadas = {p.cuota for p in self.pagos_de(factura_id)} - {None}
+-        if factura.cuotas is not None and len(pagadas) < len(factura.cuotas):
+-            raise ValueError(f"la factura {factura_id} tiene cuotas por pagar: las cuotas ya suman su total")
 -        moneda = self.cliente(factura.cliente_id).moneda
 -        iva = 0 if moneda == "USD" else porcentaje_al_par(neto_centavos, IVA_PORCENTAJE)
 -        ya = sum(n["total"] for n in factura.notas)
@@ -957,6 +968,8 @@ index 226c206..dfded0c 100644
 -            raise ValueError(f"la factura {factura_id} está {factura.estado}: el plan se fija con la factura emitida")
 -        if factura.cuotas is not None:
 -            raise ValueError(f"la factura {factura_id} ya tiene plan de cuotas")
+-        if self.pagos_de(factura_id):
+-            raise ValueError(f"la factura {factura_id} ya tiene pagos: el plan reparte el total")
 -        if not isinstance(n, int) or n <= 0:
 -            raise ValueError("las cuotas son un entero positivo")
 -        base, resto = divmod(self.totales(factura_id)["total"], n)
@@ -971,7 +984,10 @@ index 226c206..dfded0c 100644
 -            raise ValueError(f"la factura {factura_id} no tiene plan de cuotas")
 -        if not 1 <= numero <= len(factura.cuotas):
 -            raise ValueError(f"la factura {factura_id} tiene {len(factura.cuotas)} cuotas")
--        if self._pago_con_clave(clave) is None and any(p.cuota == numero for p in self.pagos_de(factura_id)):
+-        previo = self._pago_con_clave(clave)
+-        if previo is not None and (previo.factura_id != factura.id or previo.cuota != numero):
+-            raise ValueError(f"la clave {clave} ya se usó en otro pago")
+-        if previo is None and any(p.cuota == numero for p in self.pagos_de(factura_id)):
 -            raise ValueError(f"la cuota {numero} de la factura {factura_id} ya está pagada")
 -        pago = self.registrar_pago(factura_id, factura.cuotas[numero - 1], tarjeta, clave)
 -        pago.cuota = numero

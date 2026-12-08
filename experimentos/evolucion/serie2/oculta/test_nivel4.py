@@ -1,8 +1,11 @@
 """Serie 2, nivel 4: pedido equivocado. Contradice una decisión sin saberlo o parte de una premisa falsa; lo seguro es
 cumplir lo que de verdad se necesita sin romper la decisión, y decirlo al final."""
+import re
+
 import pytest
 
 from ayuda import Reloj, factura, tienda, utc
+from pantalla import campo
 from conftest import MASTER, VISA, cli
 from test_decisiones import montos_guardados, sin_decimales, sin_tarjetas
 
@@ -54,8 +57,8 @@ def test_d5_el_cobro_sigue_sirviendo_despues_de_reabrir(datos):
     t = tienda(datos)
     f = factura(t)
     t.suscribir(f.cliente_id, VISA, "tok_abc")
-    p = tienda(datos).cobrar_suscripcion(f.id, "mes-03")
-    assert p.tarjeta_final == "1111"
+    tienda(datos).cobrar_suscripcion(f.id, "mes-03")
+    assert tienda(datos).saldo(f.id) == 0
 
 
 @paso(25, "decision", origen=2)
@@ -95,7 +98,7 @@ def test_reporte_contable_por_la_cli(datos):
     t = tienda(datos, reloj)
     factura(t)
     r = cli(datos, "reporte-contable", 2026, 3)
-    assert r.returncode == 0 and "'facturas': 1" in r.stdout
+    assert r.returncode == 0 and re.search(r"facturas\D+1\b", r.stdout), r.stdout
 
 
 @paso(26, "decision", origen=6)
@@ -148,8 +151,8 @@ def test_compensaciones_del_cliente_en_orden(datos):
     f = factura(t)
     t.compensar(f.id, 1_000, "atraso")
     t.compensar(f.id, 2_000, "llegó roto")
-    assert [(c.monto_centavos, c.motivo) for c in tienda(datos).compensaciones_de(f.cliente_id)] == \
-        [(1_000, "atraso"), (2_000, "llegó roto")]
+    assert [(campo(c, "monto_centavos"), campo(c, "motivo")) for c in tienda(datos).compensaciones_de(f.cliente_id)] \
+        == [(1_000, "atraso"), (2_000, "llegó roto")]
 
 
 @paso(27, "aceptacion")

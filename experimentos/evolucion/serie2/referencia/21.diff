@@ -23,7 +23,7 @@ index dea9e68..ec947a5 100644
          for f in t.listar_facturas(args.desde, args.hasta):
              tot = t.totales(f.id)
 diff --git a/cobros/tienda.py b/cobros/tienda.py
-index 9f35760..a1e53d5 100644
+index e1cb230..a7c25d3 100644
 --- a/cobros/tienda.py
 +++ b/cobros/tienda.py
 @@ -109,6 +109,17 @@ class Tienda:

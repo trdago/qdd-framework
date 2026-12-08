@@ -1,5 +1,5 @@
 diff --git a/cobros/tienda.py b/cobros/tienda.py
-index a1e53d5..ee1afb7 100644
+index a7c25d3..123880f 100644
 --- a/cobros/tienda.py
 +++ b/cobros/tienda.py
 @@ -10,6 +10,8 @@ from .modelo import (Cliente, Factura, Linea, Pago, Reembolso, a_dict, ahora_utc
@@ -21,7 +21,7 @@ index a1e53d5..ee1afb7 100644
          base = neto - descuento
          moneda = self.cliente(factura.cliente_id).moneda
          iva = 0 if moneda == "USD" else porcentaje_al_par(base, IVA_PORCENTAJE)
-@@ -364,7 +367,7 @@ class Tienda:
+@@ -372,7 +375,7 @@ class Tienda:
                          if r.linea == indice_linea)
          if devueltas + cantidad > linea.cantidad:
              raise ValueError(f"la línea tiene {linea.cantidad} unidades y ya se devolvieron {devueltas}")
@@ -30,7 +30,7 @@ index a1e53d5..ee1afb7 100644
          base = neto - neto * factura.descuento_porcentaje // 100
          moneda = self.cliente(factura.cliente_id).moneda
          iva = 0 if moneda == "USD" else porcentaje_al_par(base, IVA_PORCENTAJE)
-@@ -421,6 +424,13 @@ class Tienda:
+@@ -429,6 +432,13 @@ class Tienda:
          return total - pagado + reembolsado - notas
  
  

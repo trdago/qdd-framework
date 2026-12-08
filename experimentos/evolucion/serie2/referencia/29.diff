@@ -1,7 +1,7 @@
-diff --git c/cobros/pagos.py w/cobros/pagos.py
-index 248cf53..4d1ea09 100644
---- c/cobros/pagos.py
-+++ w/cobros/pagos.py
+diff --git a/cobros/pagos.py b/cobros/pagos.py
+index 2e70dc2..5f6c8ea 100644
+--- a/cobros/pagos.py
++++ b/cobros/pagos.py
 @@ -65,9 +65,10 @@ class Pagos:
  
      def importar_pagos(self, ruta_csv):
@@ -15,10 +15,10 @@ index 248cf53..4d1ea09 100644
              for fila, d in enumerate(csv.DictReader(a), start=1):
                  try:
                      ya_estaba = self._pago_con_clave(d["referencia"]) is not None
-diff --git c/cobros/persistencia.py w/cobros/persistencia.py
+diff --git a/cobros/persistencia.py b/cobros/persistencia.py
 index 280dc19..92b6f5e 100644
---- c/cobros/persistencia.py
-+++ w/cobros/persistencia.py
+--- a/cobros/persistencia.py
++++ b/cobros/persistencia.py
 @@ -2,6 +2,7 @@
  import json
  import logging

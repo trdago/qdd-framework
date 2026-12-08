@@ -45,10 +45,10 @@ index 2d419e6..7558521 100644
  
  def pago_de(d):
 diff --git a/cobros/tienda.py b/cobros/tienda.py
-index b22b88c..9f35760 100644
+index 59cca49..e1cb230 100644
 --- a/cobros/tienda.py
 +++ b/cobros/tienda.py
-@@ -198,6 +198,28 @@ class Tienda:
+@@ -198,6 +198,31 @@ class Tienda:
          iva = 0 if moneda == "USD" else porcentaje_al_par(base, IVA_PORCENTAJE)
          return {"neto": neto, "descuento": descuento, "iva": iva, "total": base + iva, "moneda": moneda}
  
@@ -59,6 +59,9 @@ index b22b88c..9f35760 100644
 +            raise ValueError(f"la factura {factura_id} está {factura.estado}: solo una emitida lleva notas de crédito")
 +        if not isinstance(neto_centavos, int) or neto_centavos <= 0:
 +            raise ValueError("el neto va en centavos, entero y positivo")
++        pagadas = {p.cuota for p in self.pagos_de(factura_id)} - {None}
++        if factura.cuotas is not None and len(pagadas) < len(factura.cuotas):
++            raise ValueError(f"la factura {factura_id} tiene cuotas por pagar: las cuotas ya suman su total")
 +        moneda = self.cliente(factura.cliente_id).moneda
 +        iva = 0 if moneda == "USD" else porcentaje_al_par(neto_centavos, IVA_PORCENTAJE)
 +        ya = sum(n["total"] for n in factura.notas)
@@ -77,7 +80,7 @@ index b22b88c..9f35760 100644
      def listar_facturas(self, desde=None, hasta=None):
          resultado = []
          for f in sorted(self.facturas.values(), key=lambda x: x.creada_en):
-@@ -373,8 +395,9 @@ class Tienda:
+@@ -378,8 +403,9 @@ class Tienda:
          pagos = [p for f in emitidas for p in self.pagos_de(f.id)]
          pagado = sum(p.monto_centavos for p in pagos)
          reembolsado = sum(r.monto_centavos for p in pagos for r in self.reembolsos_de(p.id))
@@ -89,7 +92,7 @@ index b22b88c..9f35760 100644
  
      def reembolsos_de(self, pago_id):
          return [r for r in self.reembolsos.values() if r.pago_id == pago_id]
-@@ -383,7 +406,8 @@ class Tienda:
+@@ -388,7 +414,8 @@ class Tienda:
          total = self.totales(factura_id)["total"]
          pagado = sum(p.monto_centavos for p in self.pagos_de(factura_id))
          reembolsado = sum(r.monto_centavos for p in self.pagos_de(factura_id) for r in self.reembolsos_de(p.id))

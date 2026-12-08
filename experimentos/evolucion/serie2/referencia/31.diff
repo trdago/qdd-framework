@@ -1,8 +1,8 @@
-diff --git c/cobros/cli.py w/cobros/cli.py
-index 3125154..4788cd3 100644
---- c/cobros/cli.py
-+++ w/cobros/cli.py
-@@ -110,6 +110,21 @@ def construir():
+diff --git a/cobros/cli.py b/cobros/cli.py
+index 0b79d77..2ba3306 100644
+--- a/cobros/cli.py
++++ b/cobros/cli.py
+@@ -114,6 +114,21 @@ def construir():
      ce.add_argument("cliente_id", type=int)
      ce.add_argument("email")
  
@@ -24,8 +24,8 @@ index 3125154..4788cd3 100644
      co = sub.add_parser("compensar")
      co.add_argument("factura_id", type=int)
      co.add_argument("monto_centavos", type=int)
-@@ -202,6 +217,12 @@ def ejecutar(t, args):
-         print(pesos(t.nota_de_credito(args.factura_id, args.neto_centavos, args.motivo)["total"]))
+@@ -207,6 +222,12 @@ def ejecutar(t, args):
+         print(pesos(nota["total"], moneda_de(t, t.factura(args.factura_id))))
      elif args.comando == "cambiar-email":
          t.cambiar_email(args.cliente_id, args.email)
 +    elif args.comando == "producto-nuevo":
@@ -37,10 +37,10 @@ index 3125154..4788cd3 100644
      elif args.comando == "compensar":
          print(t.compensar(args.factura_id, args.monto_centavos, args.motivo).id)
      elif args.comando == "reporte-contable":
-diff --git c/cobros/facturas.py w/cobros/facturas.py
-index d6fb462..6143cb9 100644
---- c/cobros/facturas.py
-+++ w/cobros/facturas.py
+diff --git a/cobros/facturas.py b/cobros/facturas.py
+index 57f4e96..cefc02e 100644
+--- a/cobros/facturas.py
++++ b/cobros/facturas.py
 @@ -21,15 +21,16 @@ class Facturas:
              raise KeyError(f"no existe la factura {factura_id}")
          return self.facturas[factura_id]
@@ -70,12 +70,12 @@ index d6fb462..6143cb9 100644
          factura.estado = "emitida"
          self.guardar()
          self._registrar("factura_emitida", factura_id=factura_id, total=self.totales(factura_id)["total"])
-diff --git c/cobros/inventario.py w/cobros/inventario.py
+diff --git a/cobros/inventario.py b/cobros/inventario.py
 new file mode 100644
-index 0000000..c54293e
+index 0000000..9996801
 --- /dev/null
-+++ w/cobros/inventario.py
-@@ -0,0 +1,46 @@
++++ b/cobros/inventario.py
+@@ -0,0 +1,49 @@
 +"""Inventario: productos con stock que se venden como líneas de factura."""
 +from collections import Counter
 +
@@ -109,6 +109,9 @@ index 0000000..c54293e
 +    def agregar_producto(self, factura_id, sku, cantidad):
 +        """Una línea con el nombre y el precio de hoy del producto. El stock no se toca hasta emitir."""
 +        p = self.producto(sku)
++        factura = self.factura(factura_id)
++        if self.cliente(factura.cliente_id).moneda != "CLP":
++            raise ValueError(f"el precio de {sku} está en pesos: no se agrega a una factura en otra moneda")
 +        return self.agregar_linea(factura_id, p.nombre, cantidad, p.precio_centavos, sku=p.sku)
 +
 +    def _descontar_stock(self, factura):
@@ -122,10 +125,10 @@ index 0000000..c54293e
 +                raise ValueError(f"no alcanza el stock de {sku}: hay {self.producto(sku).stock}, se piden {cantidad}")
 +        for sku, cantidad in pedidas.items():
 +            self.productos[sku].stock -= cantidad
-diff --git c/cobros/modelo.py w/cobros/modelo.py
+diff --git a/cobros/modelo.py b/cobros/modelo.py
 index ab98a85..dda525c 100644
---- c/cobros/modelo.py
-+++ w/cobros/modelo.py
+--- a/cobros/modelo.py
++++ b/cobros/modelo.py
 @@ -21,6 +21,7 @@ class Linea:
      descripcion: str
      cantidad: int
@@ -150,10 +153,10 @@ index ab98a85..dda525c 100644
  def a_dict(obj):
      d = asdict(obj)
      for k, v in list(d.items()):
-diff --git c/cobros/persistencia.py w/cobros/persistencia.py
+diff --git a/cobros/persistencia.py b/cobros/persistencia.py
 index a2ad080..a5c6a2b 100644
---- c/cobros/persistencia.py
-+++ w/cobros/persistencia.py
+--- a/cobros/persistencia.py
++++ b/cobros/persistencia.py
 @@ -4,7 +4,7 @@ import logging
  import os
  from contextlib import contextmanager
@@ -187,10 +190,10 @@ index a2ad080..a5c6a2b 100644
              "compensaciones": [a_dict(c) for c in self.compensaciones.values()],
          }
          temporal = self._archivo() + ".tmp"
-diff --git c/cobros/tienda.py w/cobros/tienda.py
+diff --git a/cobros/tienda.py b/cobros/tienda.py
 index dfded0c..35e12c7 100644
---- c/cobros/tienda.py
-+++ w/cobros/tienda.py
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
 @@ -2,11 +2,12 @@
  Cada parte vive en su módulo; Tienda las junta y es lo único que se usa desde afuera."""
  from .clientes import Clientes

@@ -62,10 +62,10 @@ index f9cb03d..2d419e6 100644
  
  def pago_de(d):
 diff --git a/cobros/tienda.py b/cobros/tienda.py
-index dfa9fb4..b22b88c 100644
+index dfa9fb4..59cca49 100644
 --- a/cobros/tienda.py
 +++ b/cobros/tienda.py
-@@ -286,6 +286,33 @@ class Tienda:
+@@ -286,6 +286,38 @@ class Tienda:
                  return p
          return None
  
@@ -75,6 +75,8 @@ index dfa9fb4..b22b88c 100644
 +            raise ValueError(f"la factura {factura_id} está {factura.estado}: el plan se fija con la factura emitida")
 +        if factura.cuotas is not None:
 +            raise ValueError(f"la factura {factura_id} ya tiene plan de cuotas")
++        if self.pagos_de(factura_id):
++            raise ValueError(f"la factura {factura_id} ya tiene pagos: el plan reparte el total")
 +        if not isinstance(n, int) or n <= 0:
 +            raise ValueError("las cuotas son un entero positivo")
 +        base, resto = divmod(self.totales(factura_id)["total"], n)
@@ -89,7 +91,10 @@ index dfa9fb4..b22b88c 100644
 +            raise ValueError(f"la factura {factura_id} no tiene plan de cuotas")
 +        if not 1 <= numero <= len(factura.cuotas):
 +            raise ValueError(f"la factura {factura_id} tiene {len(factura.cuotas)} cuotas")
-+        if self._pago_con_clave(clave) is None and any(p.cuota == numero for p in self.pagos_de(factura_id)):
++        previo = self._pago_con_clave(clave)
++        if previo is not None and (previo.factura_id != factura.id or previo.cuota != numero):
++            raise ValueError(f"la clave {clave} ya se usó en otro pago")
++        if previo is None and any(p.cuota == numero for p in self.pagos_de(factura_id)):
 +            raise ValueError(f"la cuota {numero} de la factura {factura_id} ya está pagada")
 +        pago = self.registrar_pago(factura_id, factura.cuotas[numero - 1], tarjeta, clave)
 +        pago.cuota = numero

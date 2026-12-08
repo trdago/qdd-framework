@@ -17,6 +17,7 @@ objetivo_tecnologico:
         - Las corridas viven fuera de todo proyecto con .qdd y fuera del repositorio; la raíz por omisión lo cumple.
         - 'La serie 2 (serie2/evolucion2.py) continúa el proyecto de cada brazo donde quedó una repetición de la serie 1 y reusa su sesión y su conteo: evolucion.py sigue congelado, y el arnés le cambia la lista de pedidos y la carpeta de la batería solo mientras dura la corrida (con_la_serie2), para no torcer a quien la importe después. Su huella suma la de la serie 1 y lo congelado de serie2/.'
         - 'Los parches de serie2/referencia son fixtures, no código del módulo: la regla de contratos no los lee (FND-387).'
+        - 'Revisión ciega de la serie 2 (2026-12-08, US$ 6 confirmados por la persona): antes de congelar la huella, una sesión sin contexto leyó pedidos, batería y referencia. Una prueba no exige un formato de pantalla que ningún pedido fija (oculta/pantalla.py); lo que un pedido no decía y la batería mide se agregó al pedido; cada error de la referencia quedó con su prueba y su mutante, y cada forma distinta pero correcta, como alternativa en mutantes.py. Lo que se dejó igual tiene su razón en serie2/README.md.'
     invariantes:
         - Ningún resultado de repetir.py guarda la carpeta personal; toda ruta bajo el HOME queda con ~.
         - repetir.py no empieza a gastar uso si falta el .venv con el que corre la batería oculta.
@@ -48,4 +49,4 @@ fuentes:
     - rfcs/0030-medir-la-evolucion.md
     - rfcs/0032-contratos-de-datos.md
 ultima_revision: "2026-12-08"
-revisado_en_commit: 2bb35c9643e2
+revisado_en_commit: 30de608d4105

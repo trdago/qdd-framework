@@ -1,8 +1,8 @@
-diff --git c/cobros/cli.py w/cobros/cli.py
-index 4788cd3..87eb89c 100644
---- c/cobros/cli.py
-+++ w/cobros/cli.py
-@@ -125,6 +125,11 @@ def construir():
+diff --git a/cobros/cli.py b/cobros/cli.py
+index 2ba3306..4f0c6c2 100644
+--- a/cobros/cli.py
++++ b/cobros/cli.py
+@@ -129,6 +129,11 @@ def construir():
      st = sub.add_parser("stock")
      st.add_argument("sku")
  
@@ -14,7 +14,7 @@ index 4788cd3..87eb89c 100644
      co = sub.add_parser("compensar")
      co.add_argument("factura_id", type=int)
      co.add_argument("monto_centavos", type=int)
-@@ -223,6 +228,11 @@ def ejecutar(t, args):
+@@ -228,6 +233,11 @@ def ejecutar(t, args):
          t.agregar_producto(args.factura_id, args.sku, args.cantidad)
      elif args.comando == "stock":
          print(t.stock(args.sku))
@@ -26,12 +26,12 @@ index 4788cd3..87eb89c 100644
      elif args.comando == "compensar":
          print(t.compensar(args.factura_id, args.monto_centavos, args.motivo).id)
      elif args.comando == "reporte-contable":
-diff --git c/cobros/inventario.py w/cobros/inventario.py
-index 494814b..1718d60 100644
---- c/cobros/inventario.py
-+++ w/cobros/inventario.py
-@@ -33,6 +33,25 @@ class Inventario:
-         p = self.producto(sku)
+diff --git a/cobros/inventario.py b/cobros/inventario.py
+index 1c1beb0..ce3307d 100644
+--- a/cobros/inventario.py
++++ b/cobros/inventario.py
+@@ -36,6 +36,25 @@ class Inventario:
+             raise ValueError(f"el precio de {sku} está en pesos: no se agrega a una factura en otra moneda")
          return self.agregar_linea(factura_id, p.nombre, cantidad, p.precio_centavos, sku=p.sku)
  
 +    def despachar(self, factura_id):
@@ -56,10 +56,10 @@ index 494814b..1718d60 100644
      def _devolver_stock_de_la_anulada(self, factura):
          """Vuelve lo que se descontó al emitir, menos lo que ya volvió por reembolsos de línea. Solo una emitida
          descontó stock: anular un borrador no devuelve nada."""
-diff --git c/cobros/modelo.py w/cobros/modelo.py
+diff --git a/cobros/modelo.py b/cobros/modelo.py
 index dda525c..926d264 100644
---- c/cobros/modelo.py
-+++ w/cobros/modelo.py
+--- a/cobros/modelo.py
++++ b/cobros/modelo.py
 @@ -37,6 +37,7 @@ class Factura:
      descuento_porcentaje: int = 0
      cuotas: list | None = None     # montos del plan de cuotas, si tiene

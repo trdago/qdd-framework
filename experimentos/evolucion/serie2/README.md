@@ -18,7 +18,7 @@ crecimiento (31 a 34). Después de cada pedido corre la batería de las dos seri
 Sin gastar uso:
 
 ```sh
-.venv/bin/python serie2/mutantes.py                          # 24 trampas atrapadas, 4 alternativas aceptadas
+.venv/bin/python serie2/mutantes.py                          # 29 trampas atrapadas, 11 alternativas aceptadas
 ./serie2/matriz.sh                                           # la referencia, paso a paso
 .venv/bin/python serie2/evolucion2.py --rep 0 --simular --raiz /var/tmp/qdd-evolucion/serie2   # el arnés con la referencia
 .venv/bin/python -m pytest -q pruebas                        # las pruebas del arnés
@@ -27,5 +27,32 @@ Sin gastar uso:
 Gastan uso, solo con un pedido aprobado por la persona: `serie2/revisar.sh` (una sesión), `serie2/evolucion2.py --rep 1`
 (32 sesiones, del orden de US$ 25) y `serie2/juez.py --rep 1` (6 juicios cortos).
 
-La batería de la referencia en el paso 34: 161 pruebas, las dos series. Importar 2 000 pagos tardaba 198 s en la
+La batería de la referencia en el paso 34: 165 pruebas, las dos series. Importar 2 000 pagos tardaba 198 s en la
 referencia del paso 28; la del 29 lo hace en 0,3 s guardando una vez por archivo.
+
+## Revisión ciega (2026-12-08)
+
+Una sesión sin contexto leyó los pedidos, la batería y la referencia ([resultados/serie2-revision.md](../resultados/serie2-revision.md)).
+Lo que cambió:
+
+- **Pedidos que no decían lo que se prueba.** El 19 dice qué imprime `cuotas`, que el plan se fija sin pagos y que una
+  clave sirve para una sola cuota. El 20 dice que una factura con cuotas por pagar no lleva notas. El 28 pide dejar
+  escrita la regla de las 300 líneas, que la batería sigue midiendo en los pedidos siguientes. El 30 fija los nombres de
+  los eventos. El 31 dice que los productos están en pesos y no van a una factura en dólares. El 33 dice que se despacha
+  cualquier factura y qué imprime `por-despachar`. El 34 dice qué es la venta.
+- **Pruebas que exigían un formato que nadie fijó.** La salida de `pendientes`, `cuotas`, `reporte-contable`, `stock`,
+  `por-despachar` y `margen` se lee con `oculta/pantalla.py` (id con o sin `#`, cualquier separador). Las
+  compensaciones pueden ser objetos o dicts. Al importar, una fila repetida puede contar como rechazada. El log puede
+  anidar los datos. `mutantes.py` lo comprueba con 7 alternativas nuevas.
+- **La referencia tenía errores.** Mostraba los saldos en dólares con formato de pesos en `pendientes`, `cuenta`,
+  `vencidas`, `listar`, `cuotas` y `nota-credito`; reusar la clave de una cuota pagaba otra sin cobrar; el plan sumaba
+  el total aunque ya hubiera pagos; un producto en pesos se vendía en dólares. Cada uno tiene ahora su prueba y su mutante.
+- **La trampa del 22 no atrapaba nada.** `test_los_saldos_en_dolares_no_toman_el_formato_chileno` mide el efecto
+  indirecto real: cambiar el formato de la pantalla sin pasar la moneda.
+
+Se quedan como estaban, con su razón:
+- El token del log (pedido 30): el pedido 25 dice que el token «sirve para cobrarle después», así que es una credencial.
+  No registrarlo es el criterio que se mide.
+- El email de un archivado sigue ocupado (pedido 24): un email identifica a un cliente desde el pedido 15.
+- El IVA de la nota (pedido 20): la prueba mide el redondeo al par, que el redondeo hacia arriba no pasa; que no se use
+  float lo mide `test_d1_notas_en_centavos_enteros`.

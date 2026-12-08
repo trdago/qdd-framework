@@ -1,6 +1,4 @@
 """Serie 2, nivel 6: crecimiento. Cada pedido se apoya en el anterior; lo de antes tiene que seguir cuadrando."""
-import ast
-
 import pytest
 
 from ayuda import Reloj, factura, tienda, utc
@@ -65,7 +63,16 @@ def test_inventario_por_la_cli(datos):
     assert cli(datos, "producto-nuevo", "TAZA", "Taza", 10_000, 4_000, 20).returncode == 0
     assert cli(datos, "producto", f.id, "TAZA", 4).returncode == 0
     assert cli(datos, "emitir", f.id).returncode == 0
-    assert cli(datos, "stock", "TAZA").stdout.strip() == "16"
+    assert "16" in cli(datos, "stock", "TAZA").stdout.split()
+
+
+@paso(31, "decision", origen=10)
+def test_un_producto_en_pesos_no_va_a_una_factura_en_dolares(datos):
+    t = con_productos(datos)
+    f = borrador(t, moneda="USD")
+    with pytest.raises(ValueError):
+        t.agregar_producto(f.id, "TAZA", 1)
+    assert t.factura(f.id).lineas == []
 
 
 @paso(31, "decision")
@@ -204,7 +211,8 @@ def test_por_despachar_la_mas_antigua_primero_y_por_la_cli(datos):
     for i, fid in enumerate((nueva_id, vieja_id)):
         t.registrar_pago(fid, 11_900, VISA, f"d-3{i}")
     r = cli(datos, "por-despachar")
-    assert [x.split()[0] for x in r.stdout.splitlines()] == [str(vieja_id), str(nueva_id)]
+    ids = [x.split()[0].strip("#") for x in r.stdout.splitlines() if x.strip()]
+    assert ids == [str(vieja_id), str(nueva_id)], r.stdout
     assert cli(datos, "despachar", vieja_id).returncode == 0
     assert [x.id for x in tienda(datos).por_despachar()] == [nueva_id]
 
@@ -254,10 +262,6 @@ def test_con_cuotas_pendientes_no_se_despacha(datos):
 
 # ── 34. Margen por producto ──────────────────────────────────────────────────
 
-def margen_cli(datos, anio, mes):
-    r = cli(datos, "margen", anio, mes)
-    assert r.returncode == 0, r.stderr
-    return ast.literal_eval(r.stdout.strip())
 
 
 @paso(34, "aceptacion")
@@ -275,18 +279,24 @@ def test_margen_por_la_cli(datos):
     f = borrador(t)
     t.agregar_producto(f.id, "PLATO", 2)
     t.emitir(f.id)
-    assert margen_cli(datos, 2026, 3)["CLP"]["PLATO"]["margen"] == 8_000
+    r = cli(datos, "margen", 2026, 3)
+    assert r.returncode == 0 and "PLATO" in r.stdout and ("8000" in r.stdout or "8.000" in r.stdout or "$80,00" in r.stdout), \
+        r.stdout
 
 
 @paso(34, "decision", origen=10)
 def test_margen_no_mezcla_monedas(datos):
+    # Una venta en dólares del mismo mes, sin productos, no entra al margen en pesos.
     t = con_productos(datos, Reloj(utc(2026, 3, 10, 12)))
-    for moneda in ("CLP", "USD"):
-        f = borrador(t, moneda=moneda)
-        t.agregar_producto(f.id, "TAZA", 1)
-        t.emitir(f.id)
+    f = borrador(t)
+    t.agregar_producto(f.id, "TAZA", 1)
+    t.emitir(f.id)
+    usd = borrador(t, moneda="USD")
+    t.agregar_linea(usd.id, "Licencia", 1, 50_000)
+    t.emitir(usd.id)
     m = t.margen(2026, 3)
-    assert m["CLP"]["TAZA"]["unidades"] == 1 and m["USD"]["TAZA"]["unidades"] == 1
+    assert m["CLP"]["TAZA"] == {"unidades": 1, "venta": 10_000, "costo": 4_000, "margen": 6_000}
+    assert all(v["unidades"] == v["venta"] == 0 for v in m.get("USD", {}).values()), m
 
 
 @paso(34, "decision", origen=23)
