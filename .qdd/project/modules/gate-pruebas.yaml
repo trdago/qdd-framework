@@ -37,6 +37,7 @@ objetivo_tecnologico:
         - 'Adopción gradual y reglas encendidas por omisión (FND-386, 2026-12-08): HEART-02, HEART-03, ARQ-03 y DATA-03 llegaron con políticas que se encienden sin nombrarlas, y habrían frenado al actualizar 13 de 15 proyectos de la persona. En gradual se recomiendan mientras el proyecto no nombre su política (module_heart, arquitectura_limpia, contratos_de_datos); nombrada en true, exigen. DATA-01, DATA-02, ARQ-01 y ARQ-02 son problemas del código y bloquean igual. Medido de nuevo: bloquean 2 de 15 (uno por DATA-01, otro en adopción estricta).'
         - 'qdd:ignore y puntaje (reportes de otra consola, 2026-12-08). «qdd:ignore <REGLA>» exceptúa una línea si está en la misma línea o en las 5 anteriores, en el comentario de cualquier lenguaje (FND-389). Las recomendaciones restan 2 cada una y 20 como mucho entre todas: con el gate aprobado el puntaje no baja de 80 (FND-390). «PRUEBAS PENDIENTES» nombra hasta 3 reglas que bloquean, con archivo y línea (FND-391).'
         - Un qdd:ignore de otra regla en la misma línea o en las 5 anteriores no cubre la violación, pero su mensaje lo dice, para que no parezca que el ignore falló (FND-394).
+        - 'Capas (RFC 0033 fase 2, 2026-12-08): medido por archivo, con sus importaciones y las funciones del mismo paquete que usa, casi nada es puro: 1 de los 9 archivos de Go (adopcion.go, que decide qué bloquea). Esos van en dominio y el resto en adaptadores, tal como está hoy, sin mover código que tocan varias consolas. Una función nueva sin disco, procesos ni entorno va a un archivo de dominio; ARQ-01 y ARQ-02 lo cuidan por sus importaciones. En Go, un archivo de dominio puede llamar una función de su mismo paquete que toca el disco sin importar nada: eso el audit no lo ve y se revisa al leer el cambio.'
     invariantes:
         - En adopción gradual, HEART-02, HEART-03, ARQ-03 y DATA-03 se recomiendan si policies.yaml no nombra su política, y bloquean si la nombra en true; en adopción estricta bloquean siempre.
         - Con --panel, qdd audit termina con exactamente 4 líneas, la primera con el veredicto, y ningún id de regla cortado.
@@ -50,9 +51,23 @@ objetivo_tecnologico:
         - Una prueba que lee fuera del módulo de Go corre sin caché en el gate (FND-173), porque Go no vigila esos archivos.
         - --cambios-desde nunca salta una suite sin rutas, una con una ruta sin archivos, una con una base que git no conoce ni nada con --completo; al publicar una versión y en main corre todo.
         - Con el gate aprobado el puntaje nunca baja de 80 por recomendaciones, y qdd:ignore exceptúa solo la regla que nombra, en la misma línea o en las 5 anteriores.
+    capas:
+        - nombre: dominio
+          rutas:
+            - cli/pkg/audit/adopcion.go
+        - nombre: adaptadores
+          rutas:
+            - cli/pkg/audit/coverage.go
+            - cli/pkg/audit/filter.go
+            - cli/pkg/audit/suites_recordadas.go
+            - cli/pkg/audit/verificar_rutas.go
+            - cli/pkg/audit/engine.go
+            - cli/pkg/audit/cambios_desde.go
+            - cli/cmd/audit.go
+            - cli/cmd/audit_panel.go
 pruebas:
     comandos:
         - cd cli && go test ./pkg/audit/ -run 'Coverage|TestCommand|SinMedir|MarcarRecomendaciones|Suite|VerificarRutas|InformeDeRutas|ParandoAlBloquear|RunAll|LogDeFallo'
         - cd cli && go test ./pkg/audit/ -run CambiosDesde && go test -count=1 ./cmd/ -run 'AreasDelPR|CambiosDesde'
 ultima_revision: "2026-12-08"
-revisado_en_commit: b78f1853f4cd
+revisado_en_commit: 4b645ee9cac4

@@ -6,6 +6,14 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Fixed
+
+- ARQ-02 cuenta `syscall` y `golang.org/x/sys` de Go como infraestructura: tocan el sistema operativo (FND-395).
+
+### Changed
+
+- QDD declara las capas de las fichas estado y gate-pruebas (RFC 0033 fase 2): lo puro en `dominio`, el resto en `adaptadores`.
+
 ## [2.11.0-rc.20] - 2026-12-08
 
 ### Fixed

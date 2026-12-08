@@ -151,6 +151,7 @@ objetivo_tecnologico:
         - 'Consolas sin transcripción (FND-349, 2026-12-04): consola.ConsolasSinTranscripcion recibe la tabla de procesos (Proceso: pid, padre, nombre, carpeta, marca) y devuelve los claude con CLAUDE_CODE_CHILD_SESSION=1 sin otro claude arriba, ordenados por carpeta; TablaProcesos la lee de /proc solo en Linux (la marca exacta, en environ). Una subsesión de verdad corre bajo otro claude y no se lista.'
         - 'Sin persona (claude -p, MEJ-133; 2026-12-07): qdd estado activa y qdd_estado activar, terminar y pulso no hacen nada y lo dicen, y el set no recuerda declarar la tarea: nadie mira el panel y cada llamada era una vuelta más de la sesión.'
         - 'Cambio de contrato en «▶ Para ti» (RFC 0032, 2026-12-08): ResponderContrato registra el sí o el no de la persona sobre un cambio a un contrato de datos que frenó el audit (DATA-02). La acción tipo contrato lleva turno como una ficha, llega igual al teléfono y nunca la responde el modo goal. tarjetaDeContrato la dibuja con el antes y el ahora y dos botones sin tecla; responderContrato corre qdd consola contrato y le pasa a la IA el mensaje que devuelve.'
+        - 'Capas (RFC 0033 fase 2, 2026-12-08): medido por archivo, con sus importaciones y las funciones del mismo paquete que usa, casi nada es puro: 9 de los 93 archivos de sus paquetes (secretos.go de estado; argv, binario_version, consolas_sin_transcripcion, motivo y pedido_json de consola; ancho.go de materializar; listas). pkg/estado lee y escribe su archivo: «puro» en la arquitectura quiere decir sin terminal, no sin disco. Esos van en dominio y el resto en adaptadores, tal como está hoy, sin mover código que tocan varias consolas. Una función nueva sin disco, procesos ni entorno va a un archivo de dominio; ARQ-01 y ARQ-02 lo cuidan por sus importaciones. En Go, un archivo de dominio puede llamar una función de su mismo paquete que toca el disco sin importar nada: eso el audit no lo ve y se revisa al leer el cambio.'
     invariantes:
         - 'Lo que qdd le entrega al panel nunca trae una lista ni un mapa null (FND-189, MEJ-045, MEJ-050): las salidas JSON que lee el panel pasan por listas.Marshal, y una prueba de contrato (listas.Nulas) las revisa en un proyecto vacío y en uno con datos. Un elemento null dentro de una lista sí se conserva, porque dice «esta fila no tiene» (los segmentos de una línea del dibujo).'
         - 'Pedir a propósito (qdd consola pedir, qdd_consola_pedir) el mismo comando que falló lo deja pendiente otra vez, sin su resultado ni su «s  Sí» y con su id, su tecla, su marca de persona y lo que espera por él (FND-317). Un ciclo automático que vuelve a pedir lo suyo no lo reactiva: con el modo goal repetiría el fallo sin fin.'
@@ -198,6 +199,39 @@ objetivo_tecnologico:
         - 'qdd consola seguir entrega exactamente el JSON de qdd consola panel --json; los dos salen de la misma función (lecturaPanel). La única otra línea que escribe, si el panel pidió el latido, es telefono_entregar: no trae datos del panel y no los reemplaza (MEJ-020).'
         - Un flujo sin nadie que lo lea termina solo; nunca queda un proceso huérfano.
         - Una lectura lenta nunca pisa en el panel una línea más nueva del flujo.
+    capas:
+        - nombre: dominio
+          rutas:
+            - cli/pkg/estado/secretos.go
+            - cli/pkg/consola/argv.go
+            - cli/pkg/consola/binario_version.go
+            - cli/pkg/consola/consolas_sin_transcripcion.go
+            - cli/pkg/consola/motivo.go
+            - cli/pkg/consola/pedido_json.go
+            - cli/pkg/materializar/ancho.go
+            - cli/pkg/listas
+        - nombre: adaptadores
+          rutas:
+            - cli/pkg/estado
+            - cli/pkg/candado
+            - cli/pkg/consola
+            - cli/pkg/materializar
+            - cli/pkg/audit/estado_check.go
+            - cli/cmd/estado.go
+            - cli/cmd/estado_watch.go
+            - cli/cmd/estado_vt_windows.go
+            - cli/cmd/estado_vt_other.go
+            - cli/cmd/mcp_estado.go
+            - cli/cmd/estado_aprobar.go
+            - cli/cmd/consola.go
+            - cli/cmd/consola_ciclo.go
+            - cli/cmd/consola_materializar.go
+            - cli/cmd/consola_blueprints.go
+            - cli/cmd/consola_seguir.go
+            - cli/cmd/consola_preguntas.go
+            - cli/cmd/consola_telefono.go
+            - cli/cmd/consola_fin_de_turno.go
+            - cli/cmd/mcp_consola.go
 pruebas:
     comandos:
         - cd cli && go test ./pkg/estado/...
@@ -227,4 +261,4 @@ fuentes:
     - rfcs/0013-consola-remota.md
     - rfcs/0016-panel-en-go-evaluacion.md
 ultima_revision: "2026-12-08"
-revisado_en_commit: 37478140f042
+revisado_en_commit: 4b645ee9cac4
