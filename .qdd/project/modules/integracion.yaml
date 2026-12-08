@@ -35,4 +35,4 @@ fuentes:
     - cli/pkg/integration/padres.go
     - cli/pkg/integration/bloque.go
 ultima_revision: "2026-12-08"
-revisado_en_commit: 0449894d7117
+revisado_en_commit: d2022c8b4654

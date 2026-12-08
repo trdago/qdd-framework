@@ -33,4 +33,4 @@ fuentes:
     - cli/cmd/mcp.go
     - cli/cmd/mcp_presupuesto_test.go
 ultima_revision: "2026-12-08"
-revisado_en_commit: 0449894d7117
+revisado_en_commit: d2022c8b4654
