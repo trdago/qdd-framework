@@ -107,3 +107,36 @@ func TestDart_LosPrincipiosDeclaranQueLeenDart(t *testing.T) {
 		}
 	}
 }
+
+// CERT-021 en Dart: una llamada de red sin plazo deja la pantalla esperando para siempre si el servidor no responde.
+func TestDart_LlamadasDeRedSinPlazo(t *testing.T) {
+	dir := t.TempDir()
+	escribirDart(t, dir, "lib/api.dart", `import 'package:http/http.dart' as http;
+Future<void> cargar(Uri uri) async {
+  final a = await http.get(uri);
+  final b = await http
+      .post(uri, body: '{}')
+      .timeout(const Duration(seconds: 10));
+  // http.get(uri) en un comentario no cuenta
+  final c = 'http.get(uri) en un texto tampoco';
+  final d = await http.get(uri, headers: {'a': f(1)}).timeout(plazo);
+}
+`)
+	escribirDart(t, dir, "lib/cliente.dart", `final dio = Dio();
+final conPlazo = Dio(BaseOptions(connectTimeout: const Duration(seconds: 5)));
+final io = HttpClient();
+`)
+	escribirDart(t, dir, "lib/configurado.dart", `final dio = Dio();
+void configurar() { dio.options.connectTimeout = const Duration(seconds: 5); }
+final io = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+`)
+	escribirDart(t, dir, "test/api_test.dart", "final r = http.get(uri);\nfinal dio = Dio();\n")
+	got := reglasEn(RunDartChaosCheck(dir))
+	want := []string{"CERT-021-CHAOS-TOLERANCE lib/api.dart:03", "CERT-021-CHAOS-TOLERANCE lib/cliente.dart:01", "CERT-021-CHAOS-TOLERANCE lib/cliente.dart:03"}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Fatalf("llamadas de red sin plazo:\n got %v\nwant %v", got, want)
+	}
+	if !strings.Contains(strings.Join(detectores["P-BOUNDED-CALLS"].stacks, ","), "dart") {
+		t.Errorf("P-BOUNDED-CALLS lee Dart: %v", detectores["P-BOUNDED-CALLS"].stacks)
+	}
+}

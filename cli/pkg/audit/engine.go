@@ -186,6 +186,7 @@ func (e *EngineCoordinator) runAdvancedChecks(p QDDPolicies, violations *[]Viola
 
 	if p.BeyondLimits {
 		*violations = append(*violations, RunBeyondLimitsCheck(e.cwd)...)
+		*violations = append(*violations, RunDartChaosCheck(e.cwd)...)
 	}
 
 	if p.Enterprise {
