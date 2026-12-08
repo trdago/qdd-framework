@@ -64,14 +64,16 @@ type Accion struct {
 	Bloqueo     string     `json:"bloqueo,omitempty"`   // un pedido que esperaba a uno descartado: por qué no se confirma (FND-213)
 	// Comprension: el relato y la pregunta que toca de un merge con preguntas (RFC 0028), sin la correcta.
 	Comprension *comprension.Vista `json:"comprension,omitempty"`
-	Aviso       string             `json:"aviso,omitempty"` // solo pedidos: «todavía no», lo que dijo la última vez (FND-082)
-	AvisoEn     *time.Time         `json:"aviso_en,omitempty"`
-	Proximo     *time.Time         `json:"proximo,omitempty"`  // solo pedidos armados: cuándo vuelve a intentarlo
-	Intentos    int                `json:"intentos,omitempty"` // solo pedidos armados: cuántas veces corrió
-	Sesion      string             `json:"sesion,omitempty"`   // solo pedidos: la sesión de Claude Code que lo confirmó
-	Avisar      bool               `json:"avisar,omitempty"`   // solo pedidos: terminó y esa sesión todavía no recibió el aviso
-	Mensaje     string             `json:"mensaje,omitempty"`  // solo con avisar: lo que lee la IA de esa sesión (aviso.go)
-	PR          int                `json:"pr,omitempty"`       // solo pedidos opcionales de un PR abierto (prs.go)
+	// Contrato: un cambio a un contrato de datos que espera el sí o el no de la persona (RFC 0032).
+	Contrato *VistaContrato `json:"contrato,omitempty"`
+	Aviso    string         `json:"aviso,omitempty"` // solo pedidos: «todavía no», lo que dijo la última vez (FND-082)
+	AvisoEn  *time.Time     `json:"aviso_en,omitempty"`
+	Proximo  *time.Time     `json:"proximo,omitempty"`  // solo pedidos armados: cuándo vuelve a intentarlo
+	Intentos int            `json:"intentos,omitempty"` // solo pedidos armados: cuántas veces corrió
+	Sesion   string         `json:"sesion,omitempty"`   // solo pedidos: la sesión de Claude Code que lo confirmó
+	Avisar   bool           `json:"avisar,omitempty"`   // solo pedidos: terminó y esa sesión todavía no recibió el aviso
+	Mensaje  string         `json:"mensaje,omitempty"`  // solo con avisar: lo que lee la IA de esa sesión (aviso.go)
+	PR       int            `json:"pr,omitempty"`       // solo pedidos opcionales de un PR abierto (prs.go)
 	// VersionNueva: solo el pedido opcional de actualizar qdd (version_nueva.go).
 	VersionNueva string `json:"version_nueva,omitempty"`
 	// DePersona: solo la persona lo confirma; el modo goal no lo lanza (RFC 0023).
@@ -221,6 +223,7 @@ func Acciones(root string, hayEstado bool) []Accion {
 			Detalle: "qdd modules approve " + m.ID, Confirmar: true, ficha: m.ID,
 		})
 	}
+	acciones = append(acciones, accionesDeContratos(root)...)
 	acciones = append(acciones, descartes(root)...)
 	acciones = append(acciones, atenciones(root)...)
 	if hayEstado {

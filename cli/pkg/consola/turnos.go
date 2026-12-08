@@ -26,7 +26,7 @@ type registroTurnos struct {
 
 // llevaTurno dice si la acción espera una respuesta de la persona. Lo que qdd ofrece por su cuenta no espera a nadie.
 func llevaTurno(a Accion) bool {
-	if a.Tipo == TipoAprobar {
+	if a.Tipo == TipoAprobar || a.Tipo == TipoContrato {
 		return true
 	}
 	if a.Tipo == TipoPregunta {

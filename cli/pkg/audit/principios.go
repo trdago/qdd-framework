@@ -109,6 +109,7 @@ var detectores = map[string]detector{
 	"P-MODULE-RECORDS":        {},
 	"P-BLUEPRINTS-INTACT":     {},
 	"P-DB-QUERY-COST":         {stacks: soloGo, limite: "lee archivos .go y .sql"},
+	"P-DATA-CONTRACTS":        {limite: "mira el cambio sin commitear: archivos, CSV/JSON/YAML, SQL y rutas HTTP por sus marcas comunes"},
 	"P-DATA-UNIQUENESS":       {limite: "lee esquemas .sql y .ddl y modelos Go (*_schema.go, *_models.go)"},
 	"P-TRACEABLE-COMMITS":     {limite: "revisa el último commit", evaluable: esRepositorioGit},
 	"P-NO-PANIC":              {stacks: soloGo},

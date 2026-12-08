@@ -2332,7 +2332,7 @@ function paraTi(Box, Text, Button, $, todas, preguntas, ancho, otros = []) {
   const enEspera = lista.filter((a) => estadoDe(a).estado === 'espera').length
   const corriendo = lista.filter((a) => estadoDe(a).estado === 'ejecutando').length
   const armados = lista.filter((a) => estadoDe(a).estado === 'armado').length
-  const porResponder = preguntas.length + enTerminal.length + locales.length
+  const porResponder = preguntas.length + enTerminal.length + locales.length + turnos.filter((a) => a.tipo === 'contrato').length
   const nada = corriendo || porResponder ? [] : ['nada por hacer']
   const resumen = [...(porHacer ? [porHacer + ' por hacer'] : nada), ...(porResponder ? [porResponder + ' por responder'] : []), ...(corriendo ? [corriendo + ' ejecutando'] : []), ...(armados ? [armados + (armados === 1 ? ' armado' : ' armados')] : []), ...(enEspera ? [enEspera + ' en espera'] : []), ...(hechos.length ? [hechos.length + (hechos.length === 1 ? ' hecho' : ' hechos')] : [])].join(' · ')
   const dibujo = (a) => {
@@ -2349,6 +2349,7 @@ function paraTi(Box, Text, Button, $, todas, preguntas, ancho, otros = []) {
   const fila = (a) => {
     if (a.tipo === 'pedido') return [tarjetaDe(a)]
     if (a.tipo === 'aprobar') return [esConfirmacionDe(a) ? confirmacion(Box, Text, Button, $) : filaDeFicha(Button, $, a, teclasFichas[a.id])]
+    if (a.tipo === 'contrato') return [tarjetaDeContrato(Box, Text, Button, $, a)]
     if (esDeLaTerminal(a)) return []
     const q = preguntaEn.get(a.id)
     if (!q) return []
@@ -2357,7 +2358,7 @@ function paraTi(Box, Text, Button, $, todas, preguntas, ancho, otros = []) {
   // Pedido de la persona (2026-11-08): las acciones (pedidos y fichas) van primero y las preguntas después, bajo «? N».
   // Llegan desplegadas y todas, sin tope (2026-11-26): con 30 plegadas la persona no veía ninguna. «? N» las pliega si
   // ella quiere. Cada una conserva su número de turno.
-  const esAccion = (a) => a.tipo === 'pedido' || a.tipo === 'aprobar'
+  const esAccion = (a) => a.tipo === 'pedido' || a.tipo === 'aprobar' || a.tipo === 'contrato'
   const enTurno = turnos.filter(esAccion).flatMap(fila)
   const arriba = [...enTerminal, ...locales].map((a) => preguntaArriba(Box, Text, Button, $, a))
   const cuerpo = [...arriba, ...enTurno, ...[...abiertos, ...hechos].map(tarjetaDe), ...seVa]
@@ -2458,6 +2459,47 @@ async function responderEnPanel($, a, o) {
     resultado = { titulo: a.etiqueta, ok: false, texto: String(err?.message ?? err), zona: 'pedidos' }
   }
   ocupado = false
+  $.ui.invalidate('ui.render')
+}
+
+// tarjetaDeContrato (RFC 0032, DATA-02): un cambio a un contrato de datos ya entregado, con lo que la prueba esperaba
+// antes y lo que espera ahora. Sin teclas: solo un clic de la persona lo aprueba. Con el no, la IA recibe qué hacer.
+function tarjetaDeContrato(Box, Text, Button, $, a) {
+  const c = a.contrato || { antes: [], ahora: [] }
+  const linea = (key, texto, extra = {}) => Text({ key, wrap: 'wrap', children: [texto], ...extra })
+  const lado = (clave, nombre, lineas) => Box({ key: 'contrato-' + clave + '-caja-' + a.id, flexDirection: 'column', marginTop: 1, children: [
+    linea('contrato-' + clave + '-t-' + a.id, nombre, { dimColor: true, weight: 'semibold' }),
+    ...lineas.map((l, i) => Text({ key: 'contrato-' + clave + '-' + i + '-' + a.id, mono: true, wrap: 'wrap', children: [l.trim()] })),
+  ] })
+  const botones = Box({ key: 'contrato-fila-' + a.id, flexDirection: 'column', marginTop: 1, children: [
+    Button({ key: 'contrato-si-' + a.id, label: '✓ Sí, ahora espera esto', onPress: () => responderContrato($, a, 'si') }),
+    Button({ key: 'contrato-no-' + a.id, label: '✗ No, déjala como estaba', onPress: () => responderContrato($, a, 'no') }),
+  ] })
+  return Box({ key: 'contrato-' + a.id, flexDirection: 'column', children: [
+    linea('contrato-titulo-' + a.id, conNumero(a).etiqueta, { weight: 'semibold', color: COLOR.espera }),
+    linea('contrato-donde-' + a.id, 'ficha ' + c.ficha + ' · ' + c.archivo, { dimColor: true, size: 'caption' }),
+    lado('antes', 'Antes', c.antes || []),
+    lado('ahora', 'Ahora', c.ahora || []),
+    botones,
+  ] })
+}
+
+// responderContrato: qdd registra el sí o el no (la puerta persona se lo rechaza a la IA) y devuelve el mensaje que la
+// IA recibe en el chat.
+async function responderContrato($, a, eleccion) {
+  if (ocupado) return
+  ocupado = true
+  const bin = await binario($)
+  try {
+    const salida = await $.process.run([bin, 'consola', 'contrato', a.id, eleccion], { timeoutMs: TOPE_MS })
+    resultado = salida.exitCode === 0 ? null : { titulo: a.etiqueta, ok: false, texto: ((salida.stdout || '') + (salida.stderr || '')).trim() || 'sin salida', zona: 'pedidos' }
+    const mensaje = salida.exitCode === 0 ? mensajeDeComprension(salida.stdout) : ''
+    if (mensaje) $.prompt.submit({ text: mensaje }).catch((err) => $.ui.log('no se envió a la IA: ' + String(err?.message ?? err)))
+  } catch (err) {
+    resultado = { titulo: a.etiqueta, ok: false, texto: String(err?.message ?? err), zona: 'pedidos' }
+  }
+  ocupado = false
+  await leer($)
   $.ui.invalidate('ui.render')
 }
 
