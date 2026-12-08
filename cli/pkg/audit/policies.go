@@ -28,6 +28,8 @@ type QDDPolicies struct {
 	// Puntero: encendida aunque policies.yaml no la nombre; se apaga con 'contratos_de_datos: false'. La persona,
 	// 2026-12-08: lo que QDD define como calidad puede ser opcional, pero viene activado por defecto.
 	ContratosDeDatos *bool `yaml:"contratos_de_datos,omitempty" json:"contratos_de_datos,omitempty"`
+	// ArquitecturaLimpia (RFC 0033) hace bloquear ARQ-01, ARQ-02 y ARQ-03. Puntero: encendida aunque no se nombre.
+	ArquitecturaLimpia *bool `yaml:"arquitectura_limpia,omitempty" json:"arquitectura_limpia,omitempty"`
 	// ModuleHeart exige ficha vigente para cada zona de código (HEART-02, HEART-03). Todavía opt-in: se enciende en un
 	// segundo paso (ver politicasDeCalidad).
 	ModuleHeart bool `yaml:"module_heart,omitempty" json:"module_heart,omitempty"`
@@ -68,6 +70,11 @@ func (p QDDPolicies) ContratosDeDatosEnabled() bool {
 	return p.ContratosDeDatos == nil || *p.ContratosDeDatos
 }
 
+// ArquitecturaLimpiaEnabled indica si las reglas de capas bloquean (RFC 0033).
+func (p QDDPolicies) ArquitecturaLimpiaEnabled() bool {
+	return p.ArquitecturaLimpia == nil || *p.ArquitecturaLimpia
+}
+
 // DefaultPolicies returns the default strict QDD configuration
 func DefaultPolicies() QDDPolicies {
 	return QDDPolicies{
@@ -104,10 +111,11 @@ func LoadPolicies(cwd string) QDDPolicies {
 }
 
 // politicasDeCalidad son las claves booleanas que se encienden sin nombrarlas. deploy_gate, versioning y
-// contratos_de_datos ya lo estaban (punteros), así que no cambian.
+// contratos_de_datos ya lo estaban (punteros), así que no cambian. arquitectura_limpia también es puntero, pero va en
+// la lista: sus reglas son nuevas y empiezan a bloquear, así que doctor avisa que está encendida y cómo apagarla.
 // module_heart todavía no: encenderla bloquea a los proyectos con fichas desactualizadas (en QDD, 38) y antes hay que
 // arreglar que aprobar antes del commit deja la ficha «cambiada en 1 commit» (la persona eligió dos pasos, 2026-12-08).
-var politicasDeCalidad = []string{"ai_governance", "beyond_limits", "clean_code", "data_uniqueness", "enterprise", "owasp", "traceability", "zero_else"}
+var politicasDeCalidad = []string{"ai_governance", "arquitectura_limpia", "beyond_limits", "clean_code", "data_uniqueness", "enterprise", "owasp", "traceability", "zero_else"}
 
 // CalidadSinNombrar son las políticas de calidad que policies.yaml no nombra, en orden: quedan encendidas, y qdd doctor
 // lo avisa con cómo apagarlas. Sin archivo, o si no se puede leer, nada.

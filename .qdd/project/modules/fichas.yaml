@@ -9,6 +9,7 @@ rutas:
     - cli/pkg/modules/cambios_sin_ficha.go
     - cli/pkg/audit/module_heart.go
     - cli/pkg/modules/contratos_datos.go
+    - cli/pkg/modules/capas.go
     - cli/pkg/modules/cambios_de_contrato.go
     - cli/pkg/audit/contratos_datos.go
     - cli/pkg/contratos
@@ -54,4 +55,4 @@ pruebas:
         - cd cli && go test ./pkg/modules/ ./pkg/blueprints/ -run 'Module|Ficha|Conformar|Conformidad'
         - cd cli && go test -count=1 ./pkg/modules/ -run Agregar && go test -count=1 ./cmd/ -run ModuleSave
 ultima_revision: "2026-12-08"
-revisado_en_commit: 329490cf5aec
+revisado_en_commit: 6cef282db15c

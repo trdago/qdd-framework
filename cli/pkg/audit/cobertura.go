@@ -212,17 +212,18 @@ func politicasActivas(p QDDPolicies, claves []string) bool {
 
 func politicaActiva(p QDDPolicies, clave string) bool {
 	activas := map[string]bool{
-		"owasp":              p.OWASP,
-		"clean_code":         p.CleanCode,
-		"zero_else":          p.ZeroElse,
-		"beyond_limits":      p.BeyondLimits,
-		"traceability":       p.Traceability,
-		"enterprise":         p.Enterprise,
-		"ai_governance":      p.AIGovernance,
-		"data_uniqueness":    p.DataUniqueness,
-		"deploy_gate":        p.DeployGateEnabled(),
-		"versioning":         p.VersioningEnabled(),
-		"contratos_de_datos": p.ContratosDeDatosEnabled(),
+		"owasp":               p.OWASP,
+		"clean_code":          p.CleanCode,
+		"zero_else":           p.ZeroElse,
+		"beyond_limits":       p.BeyondLimits,
+		"traceability":        p.Traceability,
+		"enterprise":          p.Enterprise,
+		"ai_governance":       p.AIGovernance,
+		"data_uniqueness":     p.DataUniqueness,
+		"deploy_gate":         p.DeployGateEnabled(),
+		"versioning":          p.VersioningEnabled(),
+		"contratos_de_datos":  p.ContratosDeDatosEnabled(),
+		"arquitectura_limpia": p.ArquitecturaLimpiaEnabled(),
 	}
 	return activas[clave]
 }

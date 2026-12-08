@@ -39,6 +39,8 @@ type ObjetivoTecnologico struct {
 	Invariantes  []string `yaml:"invariantes,omitempty"`
 	// Contratos de datos (RFC 0032): lo que el módulo escribe o lee fuera del programa, con su forma y su clave.
 	Contratos []ContratoDeDatos `yaml:"contratos,omitempty"`
+	// Capas (RFC 0033): de adentro hacia afuera; una capa depende solo de las de más adentro.
+	Capas []Capa `yaml:"capas,omitempty"`
 }
 
 type Pruebas struct {
@@ -119,6 +121,7 @@ func (m Module) validarCampos() []string {
 		problems = append(problems, "objetivo_tecnologico.arquitectura: obligatorio (cómo está construido y por qué)")
 	}
 	problems = append(problems, problemasDeContratos(m.ObjetivoTecnologico.Contratos)...)
+	problems = append(problems, problemasDeCapas(m.ObjetivoTecnologico.Capas)...)
 	if len(m.Pruebas.Comandos) == 0 && len(m.Pruebas.Goldensets) == 0 {
 		problems = append(problems, "pruebas: declara al menos un comando o un goldenset (cómo se verifica el módulo)")
 	}

@@ -1,0 +1,37 @@
+# Infraestructura por lenguaje (RFC 0033, ARQ-02): lo que el dominio y la aplicación no importan. Una entrada calza con
+# la importación exacta o con lo que cuelga de ella (con el separador del lenguaje); una que termina en «_», «/» o el
+# separador calza como prefijo. Crece con cada hallazgo, como las marcas de datos del RFC 0032.
+go:
+  sep: /
+  entradas: [database/sql, net/http, os, os/exec, io/ioutil, gorm.io, github.com/labstack/echo, github.com/gin-gonic/gin,
+    github.com/gofiber/fiber, github.com/jackc/pgx, github.com/lib/pq, github.com/go-sql-driver/mysql, github.com/jmoiron/sqlx,
+    go.mongodb.org/mongo-driver, github.com/redis/go-redis, github.com/go-redis/redis, github.com/segmentio/kafka-go,
+    github.com/aws/aws-sdk-go, github.com/aws/aws-sdk-go-v2, google.golang.org/grpc, cloud.google.com/go]
+python:
+  sep: .
+  entradas: [os, shutil, socket, subprocess, sqlite3, http, urllib, urllib3, requests, httpx, aiohttp, sqlalchemy,
+    psycopg, psycopg2, asyncpg, pymysql, pymongo, motor, redis, flask, fastapi, starlette, django, boto3, botocore, kafka,
+    aiokafka, pika, celery, google.cloud, firebase_admin, supabase]
+js:
+  sep: /
+  entradas: [fs, path, http, https, net, child_process, os, pg, mysql, mysql2, sqlite3, better-sqlite3, mongodb, mongoose,
+    redis, ioredis, axios, node-fetch, got, undici, express, fastify, koa, hono, "@nestjs/", "@prisma/client", prisma,
+    typeorm, sequelize, knex, drizzle-orm, kafkajs, amqplib, "@aws-sdk/", aws-sdk, firebase, firebase-admin, "@supabase/"]
+java:
+  sep: .
+  entradas: [java.sql, javax.sql, java.net.http, java.io.File, java.nio.file, javax.persistence, jakarta.persistence,
+    org.springframework.web, org.springframework.data, org.springframework.jdbc, org.hibernate, okhttp3, retrofit2,
+    com.mongodb, redis.clients, org.apache.kafka, io.ktor.client, io.ktor.server, com.google.cloud]
+dart:
+  sep: /
+  entradas: ["dart:io", "package:http", "package:dio", "package:sqflite", "package:drift", "package:hive", "package:isar",
+    "package:supabase", "package:supabase_flutter", "package:firebase_", "package:cloud_firestore",
+    "package:shared_preferences", "package:path_provider", "package:web_socket_channel"]
+rust:
+  sep: "::"
+  entradas: [std::fs, std::net, std::env, std::process, sqlx, diesel, sea_orm, rusqlite, tokio_postgres, mongodb, redis,
+    reqwest, hyper, axum, actix_web, warp, rocket, rdkafka, aws_sdk_]
+php:
+  sep: \
+  entradas: [PDO, mysqli, Illuminate\Database, Illuminate\Http, Illuminate\Support\Facades\DB, Illuminate\Support\Facades\Http,
+    Doctrine\DBAL, Doctrine\ORM, GuzzleHttp, Symfony\Component\HttpFoundation, Symfony\Component\HttpClient, Predis]

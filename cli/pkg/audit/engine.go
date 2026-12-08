@@ -140,6 +140,7 @@ func (e *EngineCoordinator) runCoreChecks(p QDDPolicies, violations *[]Violation
 		*violations = append(*violations, RunUsoReleaseCheck(e.cwd, p.UsoMinimoHoras)...)
 	}
 	*violations = append(*violations, exigirContratos(RunModuleHeartCheck(e.cwd, p.ModuleHeart), p.ContratosDeDatosEnabled())...)
+	*violations = append(*violations, RunArquitecturaCheck(e.cwd, p.ArquitecturaLimpiaEnabled())...)
 	*violations = append(*violations, RunBlueprintCheck(e.cwd)...)
 	*violations = append(*violations, RunHerramientasCheck(e.cwd)...)
 	*violations = append(*violations, RunFormatoCheck(e.cwd)...)

@@ -180,6 +180,17 @@
     Sin un registro, la razón de una decisión se pierde con quien la tomó y se
     vuelve a discutir.
 
+- id: P-CLEAN-ARCHITECTURE
+  nombre: Las capas dependen solo hacia adentro
+  categoria: correccion
+  alcance: repositorio
+  reglas: [ARQ-01-DEPENDENCIA-HACIA-AFUERA, ARQ-02-DOMINIO-CON-INFRAESTRUCTURA, ARQ-03-MODULO-SIN-CAPAS]
+  por_que: >-
+    En Clean Architecture y hexagonal, el dominio no conoce la base de datos
+    ni la web: se conectan por puertos. Si una capa interna importa una
+    externa, la lógica de negocio queda amarrada a la infraestructura y no se
+    puede probar ni cambiar una sin la otra (RFC 0033).
+
 - id: P-DOMAIN-ISOLATION
   nombre: El dominio no depende de la infraestructura
   categoria: madurez
