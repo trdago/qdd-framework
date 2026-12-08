@@ -6,6 +6,11 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Fixed
+
+- SOC2-AI-03 ya no revisa los archivos de prueba de ningún lenguaje (`.spec.`, `.test.`, `test_*.py`, `tests/`, `e2e/`), no solo los `_test` de Go: sus tokens son inventados (FND-393).
+- Si junto a una línea marcada hay un `qdd:ignore` de otra regla, el mensaje dice que no la cubre (FND-394).
+
 ## [2.11.0-rc.19] - 2026-12-08
 
 ### Fixed

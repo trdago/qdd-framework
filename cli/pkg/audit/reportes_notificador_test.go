@@ -97,3 +97,42 @@ func TestPruebasPendientes_NombraLasReglasQueBloquean_FND391(t *testing.T) {
 		t.Fatalf("el aviso nombra la regla que bloquea y dónde: %s", aviso)
 	}
 }
+
+// contrato: reglas-ia#631a8eb4
+// FND-393: SOC2-AI-03 marcaba el token falso de una prueba Vitest (*.spec.js); solo saltaba las pruebas de Go (_test).
+func TestSecretos_LasPruebasDeCualquierLenguajeNoSeRevisan_FND393(t *testing.T) {
+	dir := t.TempDir()
+	linea := "const datos = { token: 'doc-2026abcd1234' }\n"
+	for _, ruta := range []string{"src/portal.js", "src/views/Portal.spec.js", "src/portal.test.ts", "tests/test_portal.py", "pkg/portal_test.go"} {
+		os.MkdirAll(filepath.Dir(filepath.Join(dir, ruta)), 0o755)
+		os.WriteFile(filepath.Join(dir, ruta), []byte(linea), 0o644)
+	}
+	var vs []Violation
+	checkSOC2ProcessingIntegrity(dir, &vs)
+	var marcadas []string
+	for _, v := range vs {
+		marcadas = append(marcadas, v.File)
+	}
+	if len(marcadas) != 1 || marcadas[0] != filepath.Join("src", "portal.js") {
+		t.Fatalf("solo el código fuera de las pruebas: %v", marcadas)
+	}
+}
+
+// FND-394: un qdd:ignore de otra regla junto a la línea no la cubre, y el mensaje no lo decía: parecía que el ignore no
+// funcionaba.
+func TestIgnorar_AvisaCuandoElIgnoreCercanoEsDeOtraRegla_FND394(t *testing.T) {
+	dir := t.TempDir()
+	ruta := filepath.Join(dir, "main.go")
+	os.WriteFile(ruta, []byte("package main\n// qdd:ignore OWASP-A02-CRYPTOGRAPHY\nvar token = \"tenderbot-2026\"\n"), 0o644)
+	quedan := FilterIgnoredViolations([]Violation{{RuleID: "SOC2-AI-03-LEAKED-SECRETS-IN-PROMPTS", Description: "Secreto.", File: ruta, Line: 3}})
+	if len(quedan) != 1 {
+		t.Fatalf("el ignore de otra regla no la quita: %+v", quedan)
+	}
+	if !strings.Contains(quedan[0].Description, "qdd:ignore OWASP-A02-CRYPTOGRAPHY") || !strings.Contains(quedan[0].Description, "no cubre") {
+		t.Fatalf("el mensaje debe nombrar el ignore cercano y decir que no cubre esta regla: %q", quedan[0].Description)
+	}
+	sola := FilterIgnoredViolations([]Violation{{RuleID: "X", Description: "Algo.", File: ruta, Line: 1}})
+	if sola[0].Description != "Algo." {
+		t.Fatalf("sin ignore cercano el mensaje no cambia: %q", sola[0].Description)
+	}
+}

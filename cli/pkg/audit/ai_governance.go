@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"strings"
 	"unicode"
+
+	"github.com/qdd-framework/qdd/pkg/modules"
 )
 
 var (
@@ -141,9 +143,11 @@ func checkSOC2ProcessingIntegrity(cwd string, violations *[]Violation) {
 		}
 
 		relPath, _ := filepath.Rel(cwd, path)
+		// un secreto de una prueba es un dato inventado, en cualquier lenguaje, no solo en Go (FND-393)
+		enPrueba := modules.EsArchivoDePruebas(relPath)
 		lines := strings.Split(string(content), "\n")
 		for i, line := range lines {
-			if pareceSecreto(line) && !strings.Contains(path, "_test") {
+			if !enPrueba && pareceSecreto(line) {
 				*violations = append(*violations, Violation{
 					Category:    "SOC 2 (AI Processing Integrity)",
 					RuleID:      "SOC2-AI-03-LEAKED-SECRETS-IN-PROMPTS",
