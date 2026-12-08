@@ -136,3 +136,26 @@ func TestIgnorar_AvisaCuandoElIgnoreCercanoEsDeOtraRegla_FND394(t *testing.T) {
 		t.Fatalf("sin ignore cercano el mensaje no cambia: %q", sola[0].Description)
 	}
 }
+
+// MEJ-140: en un proyecto Flutter casi todo el código es Dart, y la carcasa nativa es Kotlin. Las reglas de IA leen
+// línea por línea, así que sirven igual en esos lenguajes; antes no los leían y el informe decía «sin detector para dart».
+func TestReglasDeIA_LeenDartYKotlin_MEJ140(t *testing.T) {
+	dir := t.TempDir()
+	for ruta, linea := range map[string]string{
+		"lib/api.dart": "const apiKey = 'sk-12345678901234567890abcd';\n",
+		"android/app/src/main/kotlin/MainActivity.kt": "val token = \"ghp_abcdefghijklmnopqrstuvwxyz0123\"\n",
+	} {
+		os.MkdirAll(filepath.Dir(filepath.Join(dir, ruta)), 0o755)
+		os.WriteFile(filepath.Join(dir, ruta), []byte(linea), 0o644)
+	}
+	var vs []Violation
+	checkSOC2ProcessingIntegrity(dir, &vs)
+	if len(vs) != 2 {
+		t.Fatalf("el secreto en Dart y en Kotlin se ve: %+v", vs)
+	}
+	for _, p := range []string{"P-NO-PROMPT-INJECTION", "P-AI-OUTPUT-VALIDATED", "P-NO-SECRETS-IN-PROMPTS"} {
+		if !strings.Contains(strings.Join(detectores[p].stacks, ","), "dart") {
+			t.Errorf("%s declara que lee Dart: %v", p, detectores[p].stacks)
+		}
+	}
+}

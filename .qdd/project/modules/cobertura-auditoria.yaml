@@ -25,6 +25,7 @@ objetivo_tecnologico:
         - 'Clean Architecture y hexagonal (RFC 0033; la persona, 2026-12-08: «lo mismo para clean architecture y estructura hexagonal»). La ficha declara objetivo_tecnologico.capas de adentro hacia afuera. pkg/arquitectura lee las importaciones de Go, Python, JS/TS, Java/Kotlin, Dart, Rust y PHP por expresiones regulares, sin compilar, y las resuelve a rutas del proyecto (relativas, go.mod, pubspec.yaml, crate::, módulos de Python); la infraestructura por lenguaje vive en infraestructura.yaml y crece con cada hallazgo. ARQ-01 frena una importación hacia una capa más externa; ARQ-02, que una capa interna (dominio, aplicación, entidades, casos de uso) importe infraestructura; ARQ-03, una ficha nueva con código sin capas. Miran solo las capas declaradas, nunca nombres de carpeta: en la medición previa, 4 de 6 proyectos no tenían carpetas con nombre de capa y el core de QDD no es un dominio. Bloquean con arquitectura_limpia, un puntero encendido si no se nombra; con false recomiendan. CERT-032 sigue bajo enterprise mientras tanto.'
         - 'module_heart encendida por defecto (segundo paso; la persona eligió dos pasos, 2026-12-08): entró en politicasDeCalidad cuando QDD tuvo sus fichas al día y ficha para cada zona, tras arreglar que aprobar antes del commit dejaba la ficha atrasada (FND-381). Un proyecto la apaga con module_heart: false; con adopcion: gradual y sin nombrarla, HEART-02 y HEART-03 se recomiendan (FND-386).'
         - 'La lista de infraestructura de Go cuenta lo que toca el sistema operativo además del disco y la red: syscall y golang.org/x/sys (FND-395).'
+        - 'Una construcción de Gradle con settings.gradle es una sola unidad: sus módulos (android/app de Flutter) no suman unidades JVM aparte (FND-396). Las reglas de IA leen línea por línea y valen en Dart y Kotlin; los principios con detector de Go (árbol de sintaxis) siguen sin evaluar en Dart y lo dicen (MEJ-140).'
     invariantes:
         - Con arquitectura_limpia encendida (lo está si policies.yaml no la nombra), una importación de una capa interna hacia una más externa (ARQ-01), infraestructura en el dominio o la aplicación (ARQ-02) y una ficha nueva con código sin capas (ARQ-03) bloquean qdd audit; una ficha que ya existía sin capas no se bloquea de golpe.
         - Una política de calidad que policies.yaml no nombra queda encendida; solo un false escrito la apaga, y qdd doctor (POL-01) dice cuáles se encienden sin estar escritas y cómo apagarlas.
@@ -43,4 +44,4 @@ fuentes:
     - rfcs/0005-reglas-como-principios.md
     - cli/pkg/audit/cobertura.go
 ultima_revision: "2026-12-08"
-revisado_en_commit: 4b645ee9cac4
+revisado_en_commit: bd64ebd6d4cd

@@ -109,3 +109,24 @@ func TestUnidadDe(t *testing.T) {
 		}
 	}
 }
+
+// FND-396: en un proyecto Flutter, android/settings.gradle.kts incluye :app; android/app/build.gradle.kts es un módulo
+// de esa misma construcción, no otra unidad. Contarlo aparte pedía pruebas y detectores dos veces (MEJ-140).
+func TestLeer_UnModuloDeGradleEsDeLaConstruccionQueLoIncluye_FND396(t *testing.T) {
+	root := t.TempDir()
+	escribir(t, root, "pubspec.yaml", "name: app\n")
+	escribir(t, root, "android/settings.gradle.kts", "include(\":app\")\n")
+	escribir(t, root, "android/build.gradle.kts", "\n")
+	escribir(t, root, "android/app/build.gradle.kts", "\n")
+	escribir(t, root, "servicio/build.gradle", "\n")
+
+	got := Leer(root).Unidades
+	want := []Unidad{
+		{Ruta: ".", Stacks: []string{Dart}},
+		{Ruta: "android", Stacks: []string{JVM}},
+		{Ruta: "servicio", Stacks: []string{JVM}},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("Unidades =\n%+v\nwant\n%+v", got, want)
+	}
+}
