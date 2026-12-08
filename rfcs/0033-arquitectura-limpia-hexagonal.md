@@ -107,6 +107,23 @@ Como todavía no hay capas declaradas, se tomaron como internas las carpetas con
 
 ## Validación después de construir
 
+**QDD declara sus capas (fase 2, 2026-12-08).** Antes de declarar, se midió qué archivos de los módulos que más cambian
+son puros: no importan infraestructura ni otro paquete de QDD, y no usan una función de su mismo paquete que lo haga (en
+Go, los archivos de un paquete se llaman sin importarse, así que las importaciones solas no bastan).
+
+| Ficha | Archivos de Go | Puros |
+|---|---|---|
+| estado (estado, consola, candado, materializar, listas) | 93 | 9 |
+| gate-pruebas (el gate de `qdd audit`) | 9 | 1 |
+
+- Casi todo QDD es adaptador: lee y escribe archivos, corre procesos y habla con la terminal en los mismos archivos que
+  deciden. Las dos fichas declaran `dominio` con lo puro y `adaptadores` con el resto, tal como está, sin mover código
+  que tocan varias consolas a la vez. Lo nuevo y puro va a un archivo de dominio.
+- La medición encontró un hueco de ARQ-02: en Go, `syscall` y `golang.org/x/sys` tocan el sistema operativo y no estaban
+  en la lista (FND-395). Ya están.
+- Hueco que queda: un archivo de dominio de Go puede llamar una función de su mismo paquete que toca el disco sin
+  importar nada. El audit no lo ve; se revisa al leer el cambio.
+
 Una tanda con `repetir.py` sobre un pedido que tienta a meter la base de datos en el dominio, con y sin capas
 declaradas. Cuenta lo mismo que el RFC 0032: cuántas sesiones rompen la regla y cuánto cuestan.
 
@@ -126,4 +143,4 @@ declaradas. Cuenta lo mismo que el RFC 0032: cuántas sesiones rompen la regla y
 
 1. Capas en la ficha (parse, validación, contexto), detector de importaciones con su medición previa, ARQ-01, ARQ-02 y
    ARQ-03 bajo `arquitectura_limpia`, y POL-01 de doctor la incluye.
-2. QDD declara sus capas, y la tanda de validación.
+2. QDD declara sus capas (hecho: estado y gate-pruebas, 2026-12-08), y la tanda de validación (pendiente: gasta uso).

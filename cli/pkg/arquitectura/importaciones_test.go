@@ -100,3 +100,16 @@ func TestResolver_LoDelProyectoYNoLasLibrerias(t *testing.T) {
 		}
 	}
 }
+
+// FND-395: en Go, syscall y golang.org/x/sys tocan el sistema operativo (procesos, archivos, señales) y no estaban en
+// la lista: un archivo de dominio podía usarlos sin que ARQ-02 lo frenara.
+func TestEsInfraestructura_GoConElSistemaOperativo_FND395(t *testing.T) {
+	for _, destino := range []string{"syscall", "golang.org/x/sys/windows", "golang.org/x/sys/unix"} {
+		if !EsInfraestructura("pkg/x/vivo.go", destino) {
+			t.Errorf("%s toca el sistema operativo: es infraestructura", destino)
+		}
+	}
+	if EsInfraestructura("pkg/x/vivo.go", "golang.org/x/sync/errgroup") {
+		t.Error("golang.org/x/sync no toca el sistema operativo")
+	}
+}

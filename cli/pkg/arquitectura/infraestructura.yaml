@@ -3,7 +3,7 @@
 # separador calza como prefijo. Crece con cada hallazgo, como las marcas de datos del RFC 0032.
 go:
   sep: /
-  entradas: [database/sql, net/http, os, os/exec, io/ioutil, gorm.io, github.com/labstack/echo, github.com/gin-gonic/gin,
+  entradas: [database/sql, net/http, os, os/exec, io/ioutil, syscall, golang.org/x/sys, gorm.io, github.com/labstack/echo, github.com/gin-gonic/gin,
     github.com/gofiber/fiber, github.com/jackc/pgx, github.com/lib/pq, github.com/go-sql-driver/mysql, github.com/jmoiron/sqlx,
     go.mongodb.org/mongo-driver, github.com/redis/go-redis, github.com/go-redis/redis, github.com/segmentio/kafka-go,
     github.com/aws/aws-sdk-go, github.com/aws/aws-sdk-go-v2, google.golang.org/grpc, cloud.google.com/go]
