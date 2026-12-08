@@ -17,7 +17,9 @@ Cuando el código escribe o lee datos fuera del programa, la ficha del módulo d
 Cada parte se demuestra con una prueba que la cita (`contrato: ficha#id`). Las pruebas son lo primero y el resto
 complementa (la persona, 2026-12-08). El contrato funciona con tres reglas:
 - **DATA-01:** si el cambio toca datos y ninguna prueba lo ejercita, el audit lo frena.
-- **DATA-03:** si tiene prueba pero el contrato no está en la ficha, el audit lo recomienda, sin frenar.
+- **DATA-03:** si tiene prueba pero el contrato no está en la ficha, el audit también lo frena. La política
+  `contratos_de_datos` viene encendida por defecto, como la regla del `else`; con `contratos_de_datos: false` solo se
+  recomienda (la persona, 2026-12-08: lo que QDD define como calidad puede ser opcional, pero viene activado).
 - **DATA-02:** si un cambio toca un contrato ya entregado (su texto en la ficha o una prueba que lo cita), lo aprueba
   la persona en el panel, viendo el antes y el ahora.
 
@@ -61,7 +63,7 @@ contratos:
   cada una con `contrato: <ficha>#<id>`.
 - `qdd modules context` las muestra con su id y con la prueba que las cita, igual que las invariantes.
 
-### DATA-01: el cambio toca datos sin prueba (bloquea); DATA-03: sin contrato anotado (recomienda)
+### DATA-01: el cambio toca datos sin prueba; DATA-03: sin contrato anotado
 
 El cambio sin commitear «toca datos» si una línea agregada en código que no es de pruebas abre un borde de datos. Las
 marcas son por principio, no por lenguaje:
@@ -79,7 +81,8 @@ marcas son por principio, no por lenguaje:
 - **DATA-01 (bloquea):** ninguna prueba ejercita la superficie. La ejercita una prueba que la nombra, o, si la
   superficie es un archivo, una prueba que lleva su nombre (`registro_test.go`, `test_registro.py`). Una prueba que
   cita su contrato también cuenta. El audit dice qué escribir: una prueba que verifique la forma y la clave.
-- **DATA-03 (recomienda):** con prueba, falta el contrato en la ficha o la cita de su forma o su clave. Sin el
+- **DATA-03 (bloquea con `contratos_de_datos`, encendida por defecto):** con prueba, falta el contrato en la ficha o la
+  cita de su forma o su clave. Sin el
   contrato anotado, DATA-02 no puede proteger esa superficie más adelante.
 - Solo mira el cambio, no todo el proyecto: un proyecto existente no se llena de bloqueos de golpe.
 - `qdd doctor` lista las superficies sin contrato de todo el proyecto, para cumplir el principio de que todo se pueda

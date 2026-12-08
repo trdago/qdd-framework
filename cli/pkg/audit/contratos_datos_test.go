@@ -55,7 +55,7 @@ func reglasDeDatos(v []Violation) map[string]Violation {
 	return out
 }
 
-// contrato: fichas#05a6b74e
+// contrato: fichas#e49b250f
 func TestDatos_LoQueEscribeDatosSinPruebaBloqueaYSinContratoSeRecomienda(t *testing.T) {
 	root, escribir := repoConCobros(t, fichaCobros)
 	escribir("cobros/tienda.py", "import csv\n\ndef crear_cliente(nombre):\n    return nombre\n\ndef exportar_csv(ruta):\n    csv.writer(open(ruta, 'w'))\n")

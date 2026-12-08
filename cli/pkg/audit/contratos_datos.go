@@ -12,7 +12,8 @@ import (
 )
 
 // Rule: Prohibido usar 'else'
-// Contratos de datos (RFC 0032; la persona, 2026-12-07). DATA-01 y DATA-02 bloquean; las tres miran solo el cambio sin commitear:
+// Contratos de datos (RFC 0032; la persona, 2026-12-07). DATA-01 y DATA-02 bloquean siempre; DATA-03, con la política contratos_de_datos (encendida por defecto). Las tres
+// miran solo el cambio sin commitear:
 //   - DATA-01-SIN-PRUEBA: una superficie que el cambio hace escribir o leer datos necesita una prueba que la ejercite.
 //     Con prueba, lo que falta de su contrato en la ficha es DATA-03-CONTRATO-SIN-ANOTAR, una recomendación.
 //   - DATA-02-CONTRATO-CAMBIADO: un cambio a un contrato ya entregado (su forma o su clave, o una prueba que lo cita)
@@ -64,4 +65,16 @@ func violacionDeBorde(ficha string, b modules.BordeSinContrato) Violation {
 	return Violation{Category: "DATOS", RuleID: "DATA-03-CONTRATO-SIN-ANOTAR", Recomendacion: true, File: b.Archivo, Description: fmt.Sprintf(
 		"«%s» (%s) toca datos (%s) y tiene prueba, pero le falta %s. Anótalo en la ficha %s con qdd_module_save (superficie, forma y clave) y cítalo desde la prueba: así un cambio futuro a su forma o su clave lo aprueba la persona.",
 		b.Superficie, ficha, b.Borde, b.Falta, ficha)}
+}
+
+// exigirContratos: con la política contratos_de_datos encendida (lo es por defecto), DATA-03 bloquea como cualquier
+// regla de calidad. Devuelve una copia; la lista original no cambia.
+func exigirContratos(vs []Violation, exigir bool) []Violation {
+	out := append([]Violation(nil), vs...)
+	for i := range out {
+		if exigir && out[i].RuleID == "DATA-03-CONTRATO-SIN-ANOTAR" {
+			out[i].Recomendacion = false
+		}
+	}
+	return out
 }
