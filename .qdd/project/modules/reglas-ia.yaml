@@ -27,4 +27,4 @@ fuentes:
     - cli/pkg/audit/ai_governance.go
     - docs/command-reference.md
 ultima_revision: "2026-12-08"
-revisado_en_commit: 4b645ee9cac4
+revisado_en_commit: bd64ebd6d4cd
