@@ -1,0 +1,9 @@
+id: "FND-380"
+title: "La prueba de FND-277 borraba el repositorio mientras la huella abandonada todavía corría git write-tree"
+description: "Observado 2026-12-07 en el pre-push de la rama del RFC 0032: TestPuertas_UnaPuertaQueNoDecideATiempoDejaPasarYLoAnota_FND277 falló con «TempDir RemoveAll cleanup: unlinkat …/.git: directory not empty». Sola pasó 3 de 3. La huella de las puertas corre git add -A y después git write-tree. El git falso dejaba la marca de «terminó» al acabar el add, así que la limpieza borraba el repositorio mientras write-tree seguía escribiendo objetos en .git. Es el tercer ajuste de esta prueba (FND-295, FND-298): la espera tiene que ser por el último git, no por uno intermedio."
+impact: "Una prueba que podía fallar sin defecto en el producto y frenar un push."
+action_taken: "El git falso deja la marca al terminar git write-tree, el último git de la huella; la limpieza espera esas dos marcas antes de que t.TempDir borre el repositorio."
+test_result: "go test -count=5 -run FND277 ./cmd pasa 5 de 5; go test ./cmd completo pasa."
+status: resolved
+detectado_por: ia
+date: "2026-12-07"
