@@ -12,8 +12,12 @@ import (
 // MEJ-115: la carpeta de un aporte vive fuera de todo proyecto. «qdd blueprint certify <carpeta>» no necesita uno, así
 // que corre ahí; con un id sí lo necesita, y el gatekeeper dice cómo seguir.
 
-// sinProyectoQueExigir: el comando corre sin proyecto QDD. Hoy, solo certify con la carpeta de un aporte.
+// sinProyectoQueExigir: el comando corre sin proyecto QDD. Hoy, certify con la carpeta de un aporte y qdd mutantes
+// con --comando (no lee fichas; RFC 0031).
 func sinProyectoQueExigir(cmd *cobra.Command, args []string) bool {
+	if cmd == mutantesCmd {
+		return mutantesOpc.comando != ""
+	}
 	if cmd != blueprintCertifyCmd || len(args) == 0 {
 		return false
 	}
@@ -23,6 +27,9 @@ func sinProyectoQueExigir(cmd *cobra.Command, args []string) bool {
 
 // pistaDelGatekeeper es lo que se agrega al bloqueo cuando el comando tiene otra forma de correr.
 func pistaDelGatekeeper(cmd *cobra.Command) string {
+	if cmd == mutantesCmd {
+		return "[i] Sin QDD no hay fichas de donde sacar las pruebas: pásale el comando y mide igual, qdd mutantes --comando \"<pruebas>\"."
+	}
 	if cmd != blueprintCertifyCmd {
 		return ""
 	}

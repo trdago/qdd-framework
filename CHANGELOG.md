@@ -7,6 +7,9 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ## [Unreleased]
 
 ### Added
+- **`qdd mutantes`: ¿las pruebas atrapan errores de verdad? (RFC 0031, fase 1).** Mete un error pequeño en cada línea de código que cambió (un operador o un número), corre las pruebas de su ficha y deja el archivo como estaba. Dice qué líneas no protegen las pruebas, con archivo, línea, mutación y comando. No usa IA y funciona en cualquier lenguaje.
+
+### Added
 - **Cambiar una decisión de la ficha sin reescribirla (plan 1 de tiempo).** `qdd_module_save` con `agregar` acepta `cambia <id>: texto nuevo`, y el contexto muestra el id corto de cada decisión. La IA ya no reescribe la ficha entera para corregir una regla: el texto que escribe explica el 94 % del tiempo de una sesión.
 
 ### Fixed
