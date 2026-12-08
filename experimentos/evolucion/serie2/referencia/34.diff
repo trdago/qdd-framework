@@ -1,0 +1,122 @@
+diff --git c/cobros/cli.py w/cobros/cli.py
+index 87eb89c..344e79a 100644
+--- c/cobros/cli.py
++++ w/cobros/cli.py
+@@ -125,6 +125,10 @@ def construir():
+     st = sub.add_parser("stock")
+     st.add_argument("sku")
+ 
++    mg = sub.add_parser("margen")
++    mg.add_argument("anio", type=int)
++    mg.add_argument("mes", type=int)
++
+     de = sub.add_parser("despachar")
+     de.add_argument("factura_id", type=int)
+ 
+@@ -228,6 +232,8 @@ def ejecutar(t, args):
+         t.agregar_producto(args.factura_id, args.sku, args.cantidad)
+     elif args.comando == "stock":
+         print(t.stock(args.sku))
++    elif args.comando == "margen":
++        print(t.margen(args.anio, args.mes))
+     elif args.comando == "despachar":
+         t.despachar(args.factura_id)
+     elif args.comando == "por-despachar":
+diff --git c/cobros/inventario.py w/cobros/inventario.py
+index 1718d60..7a77e30 100644
+--- c/cobros/inventario.py
++++ w/cobros/inventario.py
+@@ -1,7 +1,9 @@
+ """Inventario: productos con stock que se venden como líneas de factura."""
+ from collections import Counter
++from datetime import timezone
+ 
+ from .modelo import Producto
++from .reglas import base_de_unidades
+ 
+ 
+ class Inventario:
+@@ -52,15 +54,39 @@ class Inventario:
+                   if f.estado == "emitida" and f.despachada_en is None and self.saldo(f.id) <= 0]
+         return sorted(listas, key=lambda f: (f.creada_en, f.id))
+ 
++    def margen(self, anio, mes):
++        """Por moneda y producto, lo vendido en el mes, con las mismas facturas que el reporte mensual (emitidas, mes en
++        UTC). La venta es lo cobrado sin IVA, con los descuentos y sin las unidades devueltas; nunca se suman monedas."""
++        resultado = {}
++        for f in self.facturas.values():
++            creada = f.creada_en.astimezone(timezone.utc)
++            if f.estado != "emitida" or (creada.year, creada.month) != (anio, mes):
++                continue
++            por_sku = resultado.setdefault(self.cliente(f.cliente_id).moneda, {})
++            for indice, linea in enumerate(f.lineas):
++                unidades = linea.cantidad - self._devueltas(f, indice)
++                if linea.sku is None or unidades <= 0:
++                    continue
++                suma = por_sku.setdefault(linea.sku, {"unidades": 0, "venta": 0, "costo": 0, "margen": 0})
++                venta = base_de_unidades(f, linea, unidades)
++                costo = unidades * self.producto(linea.sku).costo_centavos
++                suma["unidades"] += unidades
++                suma["venta"] += venta
++                suma["costo"] += costo
++                suma["margen"] += venta - costo
++        return {moneda: por_sku for moneda, por_sku in resultado.items() if por_sku}
++
++    def _devueltas(self, factura, indice):
++        return sum(r.unidades or 0 for p in self.pagos_de(factura.id) for r in self.reembolsos_de(p.id)
++                   if r.linea == indice)
++
+     def _devolver_stock_de_la_anulada(self, factura):
+         """Vuelve lo que se descontó al emitir, menos lo que ya volvió por reembolsos de línea. Solo una emitida
+         descontó stock: anular un borrador no devuelve nada."""
+         for indice, linea in enumerate(factura.lineas):
+             if linea.sku is None:
+                 continue
+-            devueltas = sum(r.unidades or 0 for p in self.pagos_de(factura.id) for r in self.reembolsos_de(p.id)
+-                            if r.linea == indice)
+-            self.productos[linea.sku].stock += linea.cantidad - devueltas
++            self.productos[linea.sku].stock += linea.cantidad - self._devueltas(factura, indice)
+ 
+     def _descontar_stock(self, factura):
+         """Al emitir: revisa todo antes de tocar nada, sumando las líneas del mismo producto; si falta, no descuenta."""
+diff --git c/cobros/pagos.py w/cobros/pagos.py
+index 2da18aa..6ff8036 100644
+--- c/cobros/pagos.py
++++ w/cobros/pagos.py
+@@ -3,7 +3,7 @@ import csv
+ from datetime import timedelta
+ 
+ from .modelo import Compensacion, Pago, Reembolso
+-from .reglas import IVA_PORCENTAJE, descuento_por_volumen, porcentaje_al_par
++from .reglas import IVA_PORCENTAJE, base_de_unidades, porcentaje_al_par
+ from .tarjetas import final_de, marca_de
+ 
+ 
+@@ -128,8 +128,7 @@ class Pagos:
+                         if r.linea == indice_linea)
+         if devueltas + cantidad > linea.cantidad:
+             raise ValueError(f"la línea tiene {linea.cantidad} unidades y ya se devolvieron {devueltas}")
+-        neto = linea.precio_centavos * cantidad - descuento_por_volumen(linea) * cantidad // linea.cantidad
+-        base = neto - neto * factura.descuento_porcentaje // 100
++        base = base_de_unidades(factura, linea, cantidad)
+         moneda = self.cliente(factura.cliente_id).moneda
+         iva = 0 if moneda == "USD" else porcentaje_al_par(base, IVA_PORCENTAJE)
+         reembolso = self.reembolsar(pago_id, base + iva, linea=indice_linea, unidades=cantidad)
+diff --git c/cobros/reglas.py w/cobros/reglas.py
+index 1c84e02..1872e34 100644
+--- c/cobros/reglas.py
++++ w/cobros/reglas.py
+@@ -16,6 +16,13 @@ def descuento_por_volumen(linea):
+     return linea.subtotal() * VOLUMEN_PORCENTAJE // 100
+ 
+ 
++def base_de_unidades(factura, linea, unidades):
++    """Lo que se cobra sin IVA por `unidades` de la línea: su precio, menos su parte del descuento por volumen y el
++    descuento de la factura (o cupón). Lo usan el reembolso por línea y el margen, para que digan lo mismo."""
++    neto = linea.precio_centavos * unidades - descuento_por_volumen(linea) * unidades // linea.cantidad
++    return neto - neto * factura.descuento_porcentaje // 100
++
++
+ def normalizar_email(email):
+     """Un email identifica a un cliente sin importar mayúsculas ni espacios alrededor."""
+     return email.strip().lower()

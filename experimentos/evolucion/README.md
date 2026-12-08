@@ -50,3 +50,8 @@ Para revisar una repetición ya corrida: `python3 auditar.py <raíz>/rep<N>`.
 
 Los proyectos de cada brazo quedan en `~/.cache/qdd-evolucion/rep<N>/`, fuera de este repositorio. Los resultados, en
 `resultados/rep<N>.json`, con la huella de todo lo congelado: si algo congelado cambia, una repetición no se puede retomar.
+
+### Serie 2: trampas progresivas
+
+Continúa los proyectos de una repetición terminada con los pedidos 19 a 34, en cinco niveles de dificultad. Todo está en
+[`serie2/`](serie2/README.md): pedidos, batería, referencia, mutantes, el arnés `evolucion2.py` y el juez del nivel 4.

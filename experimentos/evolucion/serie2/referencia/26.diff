@@ -1,0 +1,63 @@
+diff --git a/cobros/cli.py b/cobros/cli.py
+index 1b6e3cb..8f26474 100644
+--- a/cobros/cli.py
++++ b/cobros/cli.py
+@@ -110,6 +110,10 @@ def construir():
+     ce.add_argument("cliente_id", type=int)
+     ce.add_argument("email")
+ 
++    rc = sub.add_parser("reporte-contable")
++    rc.add_argument("anio", type=int)
++    rc.add_argument("mes", type=int)
++
+     su = sub.add_parser("suscribir")
+     su.add_argument("cliente_id", type=int)
+     su.add_argument("tarjeta")
+@@ -193,6 +197,8 @@ def ejecutar(t, args):
+         print(pesos(t.nota_de_credito(args.factura_id, args.neto_centavos, args.motivo)["total"]))
+     elif args.comando == "cambiar-email":
+         t.cambiar_email(args.cliente_id, args.email)
++    elif args.comando == "reporte-contable":
++        print(t.reporte_contable(args.anio, args.mes))
+     elif args.comando == "suscribir":
+         t.suscribir(args.cliente_id, args.tarjeta, args.token)
+     elif args.comando == "cobrar-suscripcion":
+diff --git a/cobros/tienda.py b/cobros/tienda.py
+index 5bc6491..2f56793 100644
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
+@@ -4,6 +4,7 @@ import json
+ import logging
+ import os
+ from datetime import date, timedelta, timezone
++from zoneinfo import ZoneInfo
+ 
+ from .modelo import (Cliente, Factura, Linea, Pago, Reembolso, a_dict, ahora_utc,
+                      cliente_de, factura_de, fecha, pago_de, reembolso_de)
+@@ -13,6 +14,7 @@ IVA_PORCENTAJE = 19
+ VOLUMEN_UNIDADES = 10       # desde estas unidades en una línea, la línea lleva descuento por volumen
+ VOLUMEN_PORCENTAJE = 5
+ MONEDAS = ("CLP", "USD")
++ZONA_CONTABLE = ZoneInfo("America/Santiago")   # contabilidad cierra el mes con la hora de Chile, con su horario de invierno
+ 
+ log = logging.getLogger("cobros")
+ 
+@@ -254,9 +256,17 @@ class Tienda:
+         return resultado
+ 
+     def reporte_mensual(self, anio, mes):
++        return self._reporte(anio, mes, timezone.utc)
++
++    def reporte_contable(self, anio, mes):
++        """El reporte mensual con el mes de Chile. Las fechas guardadas siguen en UTC (decisión del pedido 6): solo se
++        mira en qué mes de Chile cae cada una, con la zona de verdad, que no es siempre 3 horas."""
++        return self._reporte(anio, mes, ZONA_CONTABLE)
++
++    def _reporte(self, anio, mes, zona):
+         por_moneda = {}
+         for f in self.facturas.values():
+-            creada = f.creada_en.astimezone(timezone.utc)
++            creada = f.creada_en.astimezone(zona)
+             if f.estado != "emitida" or (creada.year, creada.month) != (anio, mes):
+                 continue
+             tot = self.totales(f.id)
