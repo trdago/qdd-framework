@@ -6,6 +6,8 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+## [2.11.0-rc.20] - 2026-12-08
+
 ### Fixed
 
 - SOC2-AI-03 ya no revisa los archivos de prueba de ningún lenguaje (`.spec.`, `.test.`, `test_*.py`, `tests/`, `e2e/`), no solo los `_test` de Go: sus tokens son inventados (FND-393).
