@@ -427,6 +427,9 @@ El ciclo es siempre el mismo: la IA propone (`qdd_module_save`, en borrador), un
 | `CERT-030-MANDATORY-ADR` | No hay decisiones en `docs/adr/`. | `enterprise`; recomendación en adopción gradual |
 | `CERT-031-CYCLOMATIC-LIMIT`, `CERT-032-DOMAIN-ISOLATION` | Funciones con complejidad mayor que 10 y dominio acoplado a la infraestructura. **Solo Go.** | `enterprise` |
 | `CERT-034-DATA-UNIQUENESS` | Datos duplicados. | `data_uniqueness` |
+| `DATA-01-SIN-PRUEBA` | El cambio sin commitear hace que una función escriba o lea datos (archivo, CSV/JSON/YAML, SQL, ruta HTTP) y ninguna prueba la ejercita ([RFC 0032](../rfcs/0032-contratos-de-datos.md)). | siempre |
+| `DATA-02-CONTRATO-CAMBIADO` | El cambio toca la forma o la clave de un contrato de datos ya entregado, o una prueba que lo cita. Bloquea hasta que la persona lo aprueba en «▶ Para ti» (`qdd consola contrato`). | siempre |
+| `DATA-03-CONTRATO-SIN-ANOTAR` | La función que toca datos tiene prueba, pero su contrato (forma y clave) no está en la ficha o ninguna prueba lo cita. | `contratos_de_datos` (encendida por defecto); recomendación si se apaga |
 | `DB-PERF-01` | Un `SELECT COUNT(*)` sin filtros. | siempre |
 | `TRC-01-CONVENTIONAL-COMMITS` | El último commit no sigue Conventional Commits. | `traceability`; recomendación en adopción gradual |
 | `12F-01-CODEBASE` | El proyecto no está en un repositorio git. | siempre; recomendación en adopción gradual |
@@ -444,7 +447,7 @@ Una línea se puede exceptuar con `// qdd:ignore <REGLA>` en las 5 líneas anter
 ## Políticas
 
 `.qdd/policies.yaml`. Sin el archivo, todo está encendido. **Con el archivo, una política que no se nombra queda apagada**,
-salvo `deploy_gate` y `versioning`: si agregas una clave a mano, escribe también las demás.
+salvo `deploy_gate`, `versioning` y `contratos_de_datos`: si agregas una clave a mano, escribe también las demás.
 
 | Clave | Qué controla |
 |---|---|
@@ -454,6 +457,7 @@ salvo `deploy_gate` y `versioning`: si agregas una clave a mano, escribe tambié
 | `data_uniqueness` | Datos duplicados |
 | `ai_governance` | Reglas para proyectos con IA |
 | `deploy_gate`, `versioning` | Despliegues sin pruebas y versiones (encendidas si no se nombran) |
+| `contratos_de_datos` | `DATA-03`: el contrato de datos en la ficha bloquea (encendida si no se nombra; `false` la deja como recomendación) |
 | `module_heart` | `HEART-02` y `HEART-03` |
 | `uso_minimo_horas` | Horas de uso que pide `VER-05` (necesita `versioning`) |
 | `adopcion` | `gradual` (proyecto nuevo) o `estricta` |

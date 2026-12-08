@@ -23,6 +23,10 @@ type QDDPolicies struct {
 	// Versioning (SemVer de releases) también es puntero: activa por defecto,
 	// se desactiva con 'versioning: false'.
 	Versioning *bool `yaml:"versioning,omitempty" json:"versioning,omitempty"`
+	// ContratosDeDatos (RFC 0032) hace bloquear DATA-03: lo que escribe o lee datos tiene su contrato en la ficha.
+	// Puntero: encendida aunque policies.yaml no la nombre; se apaga con 'contratos_de_datos: false'. La persona,
+	// 2026-12-08: lo que QDD define como calidad puede ser opcional, pero viene activado por defecto.
+	ContratosDeDatos *bool `yaml:"contratos_de_datos,omitempty" json:"contratos_de_datos,omitempty"`
 	// ModuleHeart exige ficha vigente para cada zona de código (opt-in).
 	ModuleHeart bool `yaml:"module_heart,omitempty" json:"module_heart,omitempty"`
 	// UsoMinimoHoras (VER-05): horas de uso real medido que necesita una minor o una major antes de salir como
@@ -55,6 +59,11 @@ func (p QDDPolicies) DeployGateEnabled() bool {
 // VersioningEnabled indica si se audita el versionamiento semántico.
 func (p QDDPolicies) VersioningEnabled() bool {
 	return p.Versioning == nil || *p.Versioning
+}
+
+// ContratosDeDatosEnabled indica si un contrato de datos sin anotar bloquea (DATA-03).
+func (p QDDPolicies) ContratosDeDatosEnabled() bool {
+	return p.ContratosDeDatos == nil || *p.ContratosDeDatos
 }
 
 // DefaultPolicies returns the default strict QDD configuration

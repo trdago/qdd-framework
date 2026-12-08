@@ -44,7 +44,7 @@ func TestContratos_LaFichaLosLeeYLosValida(t *testing.T) {
 	}
 }
 
-// contrato: fichas#05a6b74e
+// contrato: fichas#e49b250f
 func TestBordesSinContrato_UnaFuncionQueEscribeDatosSinContrato(t *testing.T) {
 	root, m := proyectoConFichaCobros(t)
 	put(t, root, "cobros/tienda.py", tiendaConCSV)
@@ -57,7 +57,7 @@ func TestBordesSinContrato_UnaFuncionQueEscribeDatosSinContrato(t *testing.T) {
 
 // La persona, 2026-12-08: «las pruebas son prioridad, el resto complementario». Con una prueba que ejercita la
 // superficie, lo que falta del contrato en la ficha ya no bloquea.
-// contrato: fichas#05a6b74e
+// contrato: fichas#e49b250f
 func TestBordesSinContrato_ConUnaPruebaQueLaEjercitaSoloFaltaElContrato(t *testing.T) {
 	root, m := proyectoConFichaCobros(t)
 	put(t, root, "cobros/tienda.py", tiendaConCSV)
