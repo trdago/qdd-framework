@@ -34,6 +34,16 @@ Cada repetición gasta uso de Claude: solo con la aprobación de la persona y el
 
 ```bash
 .venv/bin/python evolucion.py --rep 1
+
+### Repetir un pedido (¿suerte o sistemático?)
+
+`repetir.py` corre el mismo pedido muchas veces desde el estado guardado de una medición (su commit «pedido NN-1»), sin
+que la sesión vea en git los pedidos siguientes, y resume cuántas veces hubo regresión con su intervalo del 95 %.
+Gasta uso de Claude: solo con un pedido aprobado por la persona. Las corridas van en /var/tmp (el HOME tiene ~/.qdd).
+
+```sh
+.venv/bin/python repetir.py --desde <proyecto medido> --pedido 10 --veces 10 --nombre <condición> --qdd <binario>
+```
 ```
 
 Para revisar una repetición ya corrida: `python3 auditar.py <raíz>/rep<N>`.

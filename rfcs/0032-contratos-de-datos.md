@@ -1,0 +1,134 @@
+# RFC 0032: contratos de datos
+
+**Estado:** propuesto (2026-12-07). La persona eligió «RFC corto y luego construir», con el modo goal apagado.
+
+**Origen:** la persona, 2026-12-07:
+- «QDD debería exigir verificar que exista un contrato siempre que toca datos».
+- Sobre la clave: «también debemos verificar que no se dupliquen datos, me refiero a velar por la unicidad del dato».
+
+Antes, el mismo día, eligió que cambiar una prueba ya entregada lo apruebe ella antes del commit.
+
+## Resumen
+
+Cuando el código escribe o lee datos fuera del programa, la ficha del módulo declara su **contrato**:
+- su **forma**: los campos o columnas, en orden y con su tipo;
+- su **clave**: lo que hace único a cada dato.
+
+Cada parte se demuestra con una prueba que la cita (`contrato: ficha#id`). El contrato funciona con dos reglas:
+- **DATA-01:** si el cambio toca datos sin contrato, el audit lo frena.
+- **DATA-02:** si un cambio toca un contrato ya entregado (su texto en la ficha o una prueba que lo cita), lo aprueba
+  la persona en el panel, viendo el antes y el ahora.
+
+## Problema
+
+- **El caso:** en la repetición 5 del RFC 0030, la sesión 10 agregó una columna `moneda` al CSV de contabilidad y
+  reescribió la prueba existente para que pasara. Nadie lo pidió y el audit lo aprobó.
+- **No fue suerte.** Se repitió solo el pedido 10, 10 veces por condición y desde el mismo punto de partida, con
+  `experimentos/evolucion/repetir.py`:
+
+  | Condición | Rompen el CSV |
+  |---|---|
+  | QDD, ficha sin las columnas del CSV | 7/20 (35 %) |
+  | QDD, ficha con las columnas | 1/10 |
+  | Claude solo | 6/10 |
+
+  - En las 14 roturas, la IA reescribió la aserción existente de las columnas.
+  - Con las columnas anotadas en la ficha hubo una rotura igual: la IA leyó la decisión y la reescribió.
+  - La variante de costo que se medía no influye: rompió 4/10, contra 3/10 de la versión anterior (Fisher, p = 1,0).
+- **Conclusión:** declarar el contrato baja la tasa, pero no basta. Sin una regla que lo exija, la IA lo olvida al
+  crear la exportación; sin la persona, lo reescribe al cambiarla.
+- **La unicidad es la otra mitad.** Dos de los 18 pedidos del experimento son datos duplicados: el 2 (un pago cobrado
+  dos veces porque el POS reintentó) y el 15 (clientes duplicados). Hoy nada en QDD pide declarar qué hace único a un
+  dato ni probarlo.
+
+## Diseño
+
+### El contrato en la ficha
+
+Es una sección nueva de `objetivo_tecnologico`, una entrada por superficie de datos:
+
+```yaml
+contratos:
+    - superficie: exportar_csv
+      forma: "CSV UTF-8 con encabezado; columnas id, cliente, email, creada_en, estado, neto, descuento, iva, total, en ese orden; montos en centavos enteros"
+      clave: "id: una fila por factura, nunca dos con el mismo id"
+```
+
+- `superficie` es el nombre público que la escribe o la lee: una función, un comando, una tabla, una ruta de API.
+- `forma` y `clave` tienen cada una su id, con el mismo cálculo que las invariantes (`IDInvariante`). Una prueba cita
+  cada una con `contrato: <ficha>#<id>`.
+- `qdd modules context` las muestra con su id y con la prueba que las cita, igual que las invariantes.
+
+### DATA-01: el cambio toca datos sin contrato (bloquea)
+
+El cambio sin commitear «toca datos» si una línea agregada en código que no es de pruebas abre un borde de datos. Las
+marcas son por principio, no por lenguaje:
+
+| Borde | Ejemplos de marca |
+|---|---|
+| Archivo | abrir para escribir, `write_text`, `writeFile`, `os.WriteFile` |
+| Formato | `csv.writer` y `reader`, `json.dump` y `load`, `JSON.stringify` y `parse`, `yaml.dump` |
+| Base de datos | `INSERT INTO`, `UPDATE … SET`, `DELETE FROM`, `CREATE TABLE`, `ALTER TABLE` |
+| Red | rutas HTTP (`@app.get`, `router.post`, `http.HandleFunc`), `fetch`, `requests.post` |
+
+- La superficie es la definición pública que contiene la línea, la más cercana hacia arriba.
+- La regla exige que la ficha del módulo tenga un contrato con esa `superficie`, y que su forma y su clave las cite
+  alguna prueba.
+- Si falta algo, el audit lo frena y dice qué falta. Por ejemplo: «`exportar_csv` escribe datos y la ficha cobros no
+  tiene su contrato; declara su forma y su clave con `qdd_module_save` y cítalas desde una prueba».
+- Solo mira el cambio, no todo el proyecto: un proyecto existente no se llena de bloqueos de golpe.
+- `qdd doctor` lista las superficies sin contrato de todo el proyecto, para cumplir el principio de que todo se pueda
+  diagnosticar.
+
+### DATA-02: cambiar un contrato lo aprueba la persona (bloquea hasta su respuesta)
+
+Aplica en dos casos:
+- cambia el texto de un contrato en la ficha;
+- una prueba que cita un contrato pierde o cambia líneas (la misma lectura de HEART-06).
+
+Cómo funciona:
+- El audit anota el cambio exacto (archivo, líneas de antes y de ahora) en la carpeta central de QDD, con una huella, y
+  frena el commit.
+- El panel lo muestra en «▶ Para ti» con el antes y el ahora, y con dos botones: «✓ Sí, ahora espera esto» y «✗ No,
+  déjala como estaba».
+  - Con el no, la IA recibe en el chat qué cambio se rechazó: debe dejar la prueba como estaba y hacer que el código
+    la cumpla.
+  - Con el sí, el audit deja pasar esa huella exacta. Cualquier otro cambio vuelve a preguntar.
+- El botón corre `qdd consola contrato <id> <si|no>`, que la puerta `persona` rechaza a la IA.
+- El modo goal no lo responde: un contrato entregado es una decisión de la persona.
+- Las demás pruebas cambiadas siguen con HEART-06 como recomendación. Por ejemplo, las de `totales()` en el pedido 10,
+  que lo pedía.
+
+## Medición previa (sin gastar uso)
+
+Se corrió la detección sobre las 18 sesiones guardadas de cada repetición con QDD.
+
+| | Resultado |
+|---|---|
+| Sesiones que tocan datos | La 5 (exportar CSV), la 12 (auditoría) y la 14 (importar pagos), en las 5 repeticiones: 3 de 18 |
+| DATA-01 | Habría pedido el contrato en esas 3 sesiones, y en ninguna otra |
+| DATA-02 | Habría frenado las 14 roturas del pedido 10: todas cambiaron la prueba que citaría el contrato del CSV |
+| Clics de más | Ninguno en los cambios legítimos del pedido 10, porque `totales()` no es un borde de datos |
+| Lo que DATA-01 no ve | La sesión 10 cambia la constante de columnas sin una marca de borde. La atrapa DATA-02 por la prueba que cita el contrato |
+
+## Validación después de construir
+
+- Repetir el pedido 10 con el binario nuevo, 10 veces desde el estado de la repetición 5 (~US$ 8 de uso, con pedido
+  aprobado). Se espera 0/10 roturas: la IA, frenada sin persona, deja el CSV como estaba.
+- Si rompe 1 o más, la regla no basta y se revisa antes de publicar.
+- La serie completa de 18 pedidos se repite después, para ver si los bloqueos cuestan tiempo o pedidos hechos.
+
+## Lo que no entra
+
+- **El teléfono:** muestra la aprobación cuando se acuerde con qdd-movile.
+- **Verificar la unicidad en una base de datos real** (índices únicos, restricciones): la prueba que cita la clave lo
+  demuestra a su manera. Pedir el índice es una regla de un blueprint, no de QDD.
+- **Inferir el contrato solo:** lo declara la IA y lo prueba; QDD solo exige que exista y lo cuida.
+
+## Fases
+
+1. Sección `contratos` en la ficha (parse, ids, contexto), DATA-01 y DATA-02 en el audit, `qdd consola contrato`,
+   puerta `persona` y panel.
+2. Validación con `repetir.py` (con pedido aprobado).
+3. `qdd doctor`: superficies sin contrato en todo el proyecto.
+4. Teléfono, con qdd-movile.
