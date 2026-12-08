@@ -8,6 +8,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ### Added
 
+- `qdd audit` mide en Dart la complejidad de cada función (CERT-031, como en Go): con la política `enterprise`, una función o un método con más de 10 decisiones (`if`, `for`, `while`, `case`, `&&`, `||`, clausuras incluidas) no pasa el gate.
 - `qdd audit` frena en Dart las llamadas de red sin plazo (CERT-021, como en Go): `http.get`, `http.post` y las demás de package:http sin `.timeout(...)`, `Dio` sin `connectTimeout` ni `receiveTimeout` y `HttpClient` sin `connectionTimeout`. Sin plazo, una pantalla espera para siempre si el servidor no responde. Va con la política `beyond_limits`.
 
 ### Changed

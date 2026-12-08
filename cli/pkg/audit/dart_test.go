@@ -140,3 +140,36 @@ final io = HttpClient()..connectionTimeout = const Duration(seconds: 5);
 		t.Errorf("P-BOUNDED-CALLS lee Dart: %v", detectores["P-BOUNDED-CALLS"].stacks)
 	}
 }
+
+// CERT-031 en Dart: el mismo límite de McCabe que Go (10), contando if, for, while, case, && y || de cada función o método.
+func TestDart_ComplejidadPorFuncion(t *testing.T) {
+	dir := t.TempDir()
+	once := strings.Repeat("  if (a) return 1;\n", 10)
+	escribirDart(t, dir, "lib/reglas.dart", "int compleja(bool a) {\n"+once+"  return 0;\n}\n"+
+		`class Widget {
+  Future<int> metodo(bool a, bool b) async {
+    if (a && b) return 1;
+    for (final x in [1]) { if (x > 0 || a) return x; }
+    // if if if if if if if if if if (comentario)
+    final s = 'if if if if if if if if if if';
+    return 0;
+  }
+  int conClausuras(List<int> xs) {
+    xs.forEach((x) { if (x > 1) print(x); });
+    return switch (xs.length) { 0 => 0, _ => 1 };
+  }
+}
+`)
+	escribirDart(t, dir, "test/reglas_test.dart", "void prueba(bool a) {\n"+once+"}\n")
+	got := reglasEn(RunDartComplexityCheck(dir))
+	want := []string{"CERT-031-CYCLOMATIC-LIMIT lib/reglas.dart:01"}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Fatalf("complejidad por función:\n got %v\nwant %v", got, want)
+	}
+	if v := RunDartComplexityCheck(dir); len(v) != 1 || !strings.Contains(v[0].Description, "compleja") || !strings.Contains(v[0].Description, "11 > 10") {
+		t.Fatalf("dice la función y su complejidad: %+v", v)
+	}
+	if !strings.Contains(strings.Join(detectores["P-SMALL-FUNCTIONS"].stacks, ","), "dart") {
+		t.Errorf("P-SMALL-FUNCTIONS lee Dart: %v", detectores["P-SMALL-FUNCTIONS"].stacks)
+	}
+}

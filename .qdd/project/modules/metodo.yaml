@@ -25,6 +25,7 @@ objetivo_tecnologico:
         - 'Sesiones sin persona y menos vueltas (MEJ-133, 134 y 136; la persona eligió hacer primero las mejoras de costo, 2026-12-07): el RFC 0030 midió que con QDD cada sesión daba 19 llamadas contra 7, unas 5 de puro trámite. Sin persona (CLAUDE_CODE_ENTRYPOINT=sdk-…, es decir claude -p) la forma de trabajo cambia la regla de la tarea en curso por decidir lo seguro y dejarlo en la respuesta final, y no trae la autorización por modo; el contexto dice que vale para toda la sesión y el gate se corre una vez, al terminar.'
         - 'Dart (sigue de MEJ-140): dart.go lee los .dart sin el SDK, con un lector propio que deja en blanco comentarios (anidados) y textos (simples, triples, crudos; ${…} es código), y aplica CLEAN-01, CLEAN-02, OWASP-A02 y OWASP-A03 con los mismos RuleID y políticas que Go. Bloquean igual que en Go (modo goal, opción recomendada, 2026-12-08). No revisa lo generado (.g, .freezed, .mocks, .gr) y cuenta como prueba lo de test/, integration_test/ y test_driver/.'
         - 'Dart, CERT-021 (P-BOUNDED-CALLS): con beyond_limits, package:http sin .timeout( en la misma sentencia, Dio sin plazo en su sentencia ni en dio.options y HttpClient sin connectionTimeout en el archivo. Un http.Client que se usa después no se revisa (límite conocido). Medido en 4 Flutter locales: 6 llamadas reales sin plazo, 0 falsas.'
+        - 'Dart, CERT-031 (P-SMALL-FUNCTIONS): con enterprise, cada función o método con nombre («nombre(…) {», con async en medio) suma 1 más if, for, while, case, && y || de su cuerpo, clausuras incluidas, con el límite de Go (10). Medido en 4 Flutter locales: 19, 2, 19 y 8 funciones; contada a mano una (12, igual que en Go).'
     invariantes:
         - Toda superficie donde una IA lee el cero 'else' dice también su razón (pruebas TestMetodoDeTrabajo_CeroElseDiceElPorQue, TestProtocol_CeroElseConSuRazon, TestCleanCode_ElseDiceComoYPorQue y TestCore_CeroElseConSuRazon).
         - La razón se escribe una vez en Go (modules.PorQueCeroElse); el núcleo la repite con las mismas palabras.
@@ -38,4 +39,4 @@ fuentes:
     - cli/pkg/integration/types.go
     - cli/pkg/audit/clean_code.go
 ultima_revision: "2026-12-08"
-revisado_en_commit: 0449894d7117
+revisado_en_commit: b8c20c1756ca

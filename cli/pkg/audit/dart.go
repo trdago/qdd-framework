@@ -1,6 +1,7 @@
 package audit
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -292,4 +293,123 @@ func sentenciaDesde(codigo string, inicio int) string {
 		}
 	}
 	return codigo[inicio:]
+}
+
+// Complejidad de las funciones de Dart (CERT-031, P-SMALL-FUNCTIONS): el mismo límite y la misma cuenta que Go.
+var (
+	decisionDart       = regexp.MustCompile(`\b(if|for|while|case)\b|&&|\|\|`)
+	noSonFuncionesDart = map[string]bool{"if": true, "for": true, "while": true, "switch": true, "catch": true, "on": true}
+)
+
+// RunDartComplexityCheck revisa con enterprise cada función o método de los .dart de producción: 1 más cada if, for,
+// while, case, && y ||, clausuras incluidas, con el límite de Go (limiteComplejidad).
+func RunDartComplexityCheck(cwd string) []Violation {
+	var out []Violation
+	walkProject(cwd, func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !esDartPropio(d.Name()) {
+			return nil
+		}
+		rel, _ := filepath.Rel(cwd, path)
+		rel = filepath.ToSlash(rel)
+		if esPruebaDeDart(rel) {
+			return nil
+		}
+		datos, err := os.ReadFile(path)
+		if err != nil {
+			return nil
+		}
+		out = append(out, funcionesComplejas(rel, soloCodigoDart(string(datos)))...)
+		return nil
+	})
+	return out
+}
+
+func funcionesComplejas(rel, codigo string) []Violation {
+	var out []Violation
+	for i := 0; i < len(codigo); i++ {
+		if codigo[i] != '{' {
+			continue
+		}
+		nombre, inicio := funcionQueAbre(codigo, i)
+		if nombre == "" {
+			continue
+		}
+		fin := cierreDe(codigo, i)
+		complejidad := 1 + len(decisionDart.FindAllStringIndex(codigo[i:fin], -1))
+		if complejidad <= limiteComplejidad {
+			continue
+		}
+		out = append(out, Violation{Category: "CLEAN-CODE", RuleID: "CERT-031-CYCLOMATIC-LIMIT", File: rel,
+			Line:        strings.Count(codigo[:inicio], "\n") + 1,
+			Description: fmt.Sprintf("Complejidad ciclomática %d > %d en %s: divide la lógica en funciones más chicas.", complejidad, limiteComplejidad, nombre)})
+		i = fin
+	}
+	return out
+}
+
+// funcionQueAbre: si la llave en pos abre el cuerpo de una función con nombre («nombre(…) {», con async, async* o sync*
+// en medio), devuelve el nombre y dónde empieza; si es de un if, un for, una clase o una clausura, devuelve "".
+func funcionQueAbre(codigo string, pos int) (string, int) {
+	antes := strings.TrimRight(codigo[:pos], " \t\r\n")
+	for _, modificador := range []string{"async*", "sync*", "async"} {
+		antes = strings.TrimRight(strings.TrimSuffix(antes, modificador), " \t\r\n")
+	}
+	if !strings.HasSuffix(antes, ")") {
+		return "", 0
+	}
+	abre := aperturaDe(antes, len(antes)-1)
+	if abre < 0 {
+		return "", 0
+	}
+	cabecera := strings.TrimRight(antes[:abre], " \t\r\n")
+	if strings.HasSuffix(cabecera, ">") {
+		cabecera = strings.TrimRight(cabecera[:strings.LastIndex(cabecera, "<")], " \t\r\n")
+	}
+	inicio := len(cabecera)
+	for inicio > 0 && esLetraDeNombre(cabecera[inicio-1]) {
+		inicio--
+	}
+	nombre := cabecera[inicio:]
+	if nombre == "" || noSonFuncionesDart[nombre] || (nombre[0] >= '0' && nombre[0] <= '9') {
+		return "", 0
+	}
+	return nombre, inicio
+}
+
+func esLetraDeNombre(c byte) bool {
+	return c == '_' || c == '$' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
+}
+
+// aperturaDe busca hacia atrás el paréntesis que abre el que cierra en pos; -1 si no está.
+func aperturaDe(codigo string, pos int) int {
+	profundidad := 0
+	for i := pos; i >= 0; i-- {
+		switch codigo[i] {
+		case ')':
+			profundidad++
+		case '(':
+			profundidad--
+		}
+		if profundidad == 0 {
+			return i
+		}
+	}
+	return -1
+}
+
+// cierreDe devuelve dónde se cierra la llave que abre en pos (o el final del código).
+func cierreDe(codigo string, pos int) int {
+	profundidad := 0
+	for i := pos; i < len(codigo); i++ {
+		switch codigo[i] {
+		case '{':
+			profundidad++
+		case '}':
+			profundidad--
+		}
+		if profundidad == 0 {
+			return i
+		}
+	}
+	return len(codigo)
 }

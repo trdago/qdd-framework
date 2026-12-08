@@ -191,6 +191,7 @@ func (e *EngineCoordinator) runAdvancedChecks(p QDDPolicies, violations *[]Viola
 
 	if p.Enterprise {
 		*violations = append(*violations, RunEnterpriseCheck(e.cwd)...)
+		*violations = append(*violations, RunDartComplexityCheck(e.cwd)...)
 	}
 
 	if p.AIGovernance {
