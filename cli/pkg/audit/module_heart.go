@@ -41,7 +41,7 @@ func RunModuleHeartCheck(cwd string, enforce bool) []Violation {
 		}
 		if drift := modules.Drift(cwd, m); m.Estado == modules.EstadoAprobado && drift > 0 {
 			violations = append(violations, heartViolation("HEART-02-STALE-RECORD", rel,
-				fmt.Sprintf("El código del módulo '%s' cambió en %d commit(s) desde su última revisión. Revisa la ficha y apruébala de nuevo (qdd modules approve %s).", m.ID, drift, m.ID)))
+				fmt.Sprintf("El código del módulo '%s' cambió en %d commit(s) desde su última revisión, contando lo que falta commitear. Revisa la ficha y apruébala de nuevo (qdd modules approve %s).", m.ID, drift, m.ID)))
 		}
 	}
 	violations = append(violations, invariantesSinPrueba(mods, citas())...)

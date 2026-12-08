@@ -21,7 +21,7 @@ func FilterIgnoredViolations(violations []Violation) []Violation {
 }
 
 func shouldKeepViolation(v Violation) bool {
-	if v.File == "" || v.Line <= 1 {
+	if v.File == "" || v.Line < 1 {
 		return true
 	}
 
@@ -38,13 +38,12 @@ func hasIgnoreComment(file *os.File, v Violation) bool {
 	scanner := bufio.NewScanner(file)
 	currentLine := 1
 	for scanner.Scan() {
-		if currentLine >= v.Line {
+		if currentLine > v.Line {
 			break
 		}
-		if currentLine >= v.Line-5 {
-			if strings.Contains(scanner.Text(), "// qdd:ignore "+v.RuleID) {
-				return true
-			}
+		// en la misma línea o en las 5 anteriores, con el comentario de cualquier lenguaje (//, #, --) (FND-389)
+		if currentLine >= v.Line-5 && strings.Contains(scanner.Text(), "qdd:ignore "+v.RuleID) {
+			return true
 		}
 		currentLine++
 	}

@@ -440,9 +440,9 @@ El ciclo es siempre el mismo: la IA propone (`qdd_module_save`, en borrador), un
 | `VER-04-CHANGELOG-MISSING` | El CHANGELOG documenta versiones y le falta la entrada de la nueva. | `versioning` |
 | `VER-05-UNPROVEN-RELEASE` | Una versión estable que sube minor o major no tiene la evidencia de sus horas de uso real medidas (`qdd uso evidencia`). Una preview (`-rc.N`) y un fix no esperan. | `uso_minimo_horas: N` (qdd usa 5) |
 
-Las políticas se configuran en `.qdd/policies.yaml`. Con `adopcion: gradual` (lo que deja `qdd init` en un proyecto nuevo), las prácticas de madurez se muestran como recomendaciones: restan 2 puntos y no bloquean. Cada problema que bloquea resta 10. Para exigirlo todo: `adopcion: estricta`.
+Las políticas se configuran en `.qdd/policies.yaml`. Con `adopcion: gradual` (lo que deja `qdd init` en un proyecto nuevo), las prácticas de madurez se muestran como recomendaciones: restan 2 puntos cada una, 20 como mucho entre todas, y no bloquean. Cada problema que bloquea resta 10, así que con el gate aprobado el puntaje no baja de 80. Para exigirlo todo: `adopcion: estricta`.
 
-Una línea se puede exceptuar con `// qdd:ignore <REGLA>` en las 5 líneas anteriores.
+Una línea se puede exceptuar con `qdd:ignore <REGLA>` en un comentario de cualquier lenguaje (`//`, `#`, `--`), al final de la misma línea o en las 5 anteriores.
 
 ## Políticas
 

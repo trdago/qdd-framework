@@ -300,3 +300,36 @@ func TestMetodoDeTrabajo_DockerSoloParaLaBaseDeDatos(t *testing.T) {
 		}
 	}
 }
+
+// FND-392 (2026-12-08): el audit local corre antes del commit y Drift contaba solo commits: un cambio al código de un
+// módulo sin volver a aprobar su ficha pasaba el gate local y lo frenaba el CI ya commiteado (PR #462). Lo que falta
+// commitear cuenta como un cambio, salvo que la ficha se haya aprobado sobre el HEAD actual.
+// contrato: fichas#92fee422
+func TestDrift_LoQueFaltaCommitearCuentaSiLaFichaNoSeAproboEnEsteHEAD_FND392(t *testing.T) {
+	root := gitRepo(t)
+	put(t, root, "internal/validador/v.go", "package validador\n")
+	git(t, root, "add", ".")
+	git(t, root, "commit", "-qm", "init")
+	if _, problems := Save(root, validador()); len(problems) > 0 {
+		t.Fatal(problems)
+	}
+	m, _ := Approve(root, "validador")
+	git(t, root, "add", ".")
+	git(t, root, "commit", "-qm", "ficha aprobada")
+	if d := Drift(root, m); d != 0 {
+		t.Fatalf("recién aprobada: drift=%d", d)
+	}
+	put(t, root, "internal/validador/v.go", "package validador\n// cambio sin commitear\n")
+	if d := Drift(root, m); d != 1 {
+		t.Fatalf("lo que falta commitear cuenta: drift=%d", d)
+	}
+	m, _ = Approve(root, "validador")
+	if d := Drift(root, m); d != 0 {
+		t.Fatalf("aprobada sobre este HEAD, lo que falta commitear ya está revisado: drift=%d", d)
+	}
+	git(t, root, "add", ".")
+	git(t, root, "commit", "-qm", "cambio con su ficha")
+	if d := Drift(root, m); d != 0 {
+		t.Fatalf("y al commitearlo sigue revisado (FND-381): drift=%d", d)
+	}
+}

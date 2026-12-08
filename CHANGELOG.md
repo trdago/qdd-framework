@@ -8,6 +8,11 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ### Fixed
 - **La regla de contratos de datos ya no lee los parches guardados como código (FND-387).** Un `.diff` o `.patch` en el repositorio (una referencia, un fixture) traía líneas como `+ open(...)` y DATA-01/DATA-03 pedían un contrato por cada parche. Ahora se saltan, como las pruebas; el mismo código en un archivo fuente sigue pidiendo su contrato.
+- **Una etiqueta con PASSWORD en el nombre ya no se toma por un secreto (FND-388).** SOC2-AI-03 marcaba `UPDATE_PASSWORD: 'Contraseña actualizada'`. Ahora un valor asignado a un nombre de secreto tiene que parecer uno: 8 o más caracteres, sin espacios, con letras y dígitos, y que no sea el nombre de una variable. Los prefijos conocidos (`sk-`, `ghp_`, `AIza`, `AKIA`…) se reconocen solos.
+- **`qdd:ignore <REGLA>` vale al final de la misma línea y con `#` (FND-389).** Antes solo servía con `//` en las 5 líneas anteriores, así que en Python, YAML o shell no servía nunca.
+- **Con el gate aprobado, el puntaje ya no cae a 0/100 (FND-390).** Las recomendaciones restan 2 cada una y 20 como mucho entre todas. Con la rc.18, `module_heart` encendida en adopción gradual sumaba decenas de recomendaciones y hundía el puntaje de proyectos sanos.
+- **«PRUEBAS PENDIENTES» dice qué regla bloquea y dónde (FND-391).** Antes había que correr `qdd audit --completo` para saberlo.
+- **El gate local ve una ficha desactualizada antes del commit (FND-392).** HEART-02 solo contaba commits: un cambio sin volver a aprobar su ficha pasaba en local y lo frenaba el CI. Ahora cuenta lo que falta commitear, salvo que la ficha se haya aprobado sobre el HEAD actual.
 
 ## [2.11.0-rc.18] - 2026-12-08
 

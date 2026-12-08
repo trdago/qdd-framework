@@ -5,6 +5,7 @@ rutas:
     - .github/workflows/quality.yml
     - cli/pkg/audit/coverage.go
     - cli/pkg/audit/adopcion.go
+    - cli/pkg/audit/filter.go
     - cli/pkg/audit/suites_recordadas.go
     - cli/pkg/audit/verificar_rutas.go
     - cli/pkg/audit/engine.go
@@ -34,6 +35,7 @@ objetivo_tecnologico:
         - 'El rendimiento en macOS sale del CI de los PR y mide en main, al publicar (tag) y cada lunes (2026-12-07, opción recomendada que eligió el modo goal): GitHub no le dio máquina en 15 minutos a cuatro PR en un día, sin que el código fallara, y pasarse de un presupuesto de rendimiento solo avisa.'
         - 'qdd audit --panel (pedido de la persona por otra consola, 2026-12-08): «Auditar» del panel se leía como que la auditoría no funcionaba, porque el panel muestra las últimas 4 líneas y eran la cola de lo no revisado. --panel imprime todo igual y cierra con 4 líneas cortas: el veredicto con el puntaje, qué bloquea (ids cortos como ARQ-01, hasta 3 y «y N más»), las recomendaciones con sus ids y lo no evaluado en una línea.'
         - 'Adopción gradual y reglas encendidas por omisión (FND-386, 2026-12-08): HEART-02, HEART-03, ARQ-03 y DATA-03 llegaron con políticas que se encienden sin nombrarlas, y habrían frenado al actualizar 13 de 15 proyectos de la persona. En gradual se recomiendan mientras el proyecto no nombre su política (module_heart, arquitectura_limpia, contratos_de_datos); nombrada en true, exigen. DATA-01, DATA-02, ARQ-01 y ARQ-02 son problemas del código y bloquean igual. Medido de nuevo: bloquean 2 de 15 (uno por DATA-01, otro en adopción estricta).'
+        - 'qdd:ignore y puntaje (reportes de otra consola, 2026-12-08). «qdd:ignore <REGLA>» exceptúa una línea si está en la misma línea o en las 5 anteriores, en el comentario de cualquier lenguaje (FND-389). Las recomendaciones restan 2 cada una y 20 como mucho entre todas: con el gate aprobado el puntaje no baja de 80 (FND-390). «PRUEBAS PENDIENTES» nombra hasta 3 reglas que bloquean, con archivo y línea (FND-391).'
     invariantes:
         - En adopción gradual, HEART-02, HEART-03, ARQ-03 y DATA-03 se recomiendan si policies.yaml no nombra su política, y bloquean si la nombra en true; en adopción estricta bloquean siempre.
         - Con --panel, qdd audit termina con exactamente 4 líneas, la primera con el veredicto, y ningún id de regla cortado.
@@ -46,9 +48,10 @@ objetivo_tecnologico:
         - Una suite que no se pudo correr nunca se informa como aprobada.
         - Una prueba que lee fuera del módulo de Go corre sin caché en el gate (FND-173), porque Go no vigila esos archivos.
         - --cambios-desde nunca salta una suite sin rutas, una con una ruta sin archivos, una con una base que git no conoce ni nada con --completo; al publicar una versión y en main corre todo.
+        - Con el gate aprobado el puntaje nunca baja de 80 por recomendaciones, y qdd:ignore exceptúa solo la regla que nombra, en la misma línea o en las 5 anteriores.
 pruebas:
     comandos:
         - cd cli && go test ./pkg/audit/ -run 'Coverage|TestCommand|SinMedir|MarcarRecomendaciones|Suite|VerificarRutas|InformeDeRutas|ParandoAlBloquear|RunAll|LogDeFallo'
         - cd cli && go test ./pkg/audit/ -run CambiosDesde && go test -count=1 ./cmd/ -run 'AreasDelPR|CambiosDesde'
 ultima_revision: "2026-12-08"
-revisado_en_commit: e699f0490320
+revisado_en_commit: d6a10e75f33e
