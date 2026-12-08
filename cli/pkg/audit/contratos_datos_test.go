@@ -112,3 +112,21 @@ func TestDatos_CambiarUnContratoEsperaALaPersonaYConSuSiPasa(t *testing.T) {
 		t.Fatal("con el sí de la persona, ese cambio exacto pasa")
 	}
 }
+
+// FND-382: en la validación del RFC 0032 (pedido 05, sin MCP), la IA no sabía cómo se escribe un contrato en la
+// ficha y corrió strings sobre el binario de qdd para deducirlo. El mensaje dice dónde va, con qué campos y cómo ver
+// los ids para citarlo, con o sin MCP.
+func TestDatos_ElMensajeDiceComoSeEscribeElContrato_FND382(t *testing.T) {
+	root, escribir := repoConCobros(t, fichaCobros)
+	escribir("cobros/tienda.py", "import csv\n\ndef exportar_csv(ruta):\n    csv.writer(open(ruta, 'w'))\n")
+	sinPrueba := reglasDeDatos(RunModuleHeartCheck(root, false))["DATA-01-SIN-PRUEBA"].Description
+	escribir("tests/test_csv.py", "def test_csv():\n    exportar_csv('x.csv')\n")
+	sinContrato := reglasDeDatos(RunModuleHeartCheck(root, false))["DATA-03-CONTRATO-SIN-ANOTAR"].Description
+	for _, d := range []string{sinPrueba, sinContrato} {
+		for _, want := range []string{"objetivo_tecnologico.contratos", "{superficie: exportar_csv, forma: ", "clave: ", "qdd modules context cobros/tienda.py", "contrato: cobros#"} {
+			if !strings.Contains(d, want) {
+				t.Errorf("falta %q en:\n%s", want, d)
+			}
+		}
+	}
+}

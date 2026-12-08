@@ -59,12 +59,19 @@ func descripcionDeCambio(r contratos.Registro) string {
 func violacionDeBorde(ficha string, b modules.BordeSinContrato) Violation {
 	if b.SinPrueba {
 		return Violation{Category: "DATOS", RuleID: "DATA-01-SIN-PRUEBA", File: b.Archivo, Description: fmt.Sprintf(
-			"«%s» (%s) toca datos (%s) y ninguna prueba la ejercita. Escribe una que verifique su forma (los campos o columnas, en orden y con su tipo) y su clave (lo que hace único a cada dato: que no se duplique). Después anota el contrato en la ficha %s y cita la forma y la clave desde esa prueba, para que un cambio futuro lo apruebe la persona.",
-			b.Superficie, ficha, b.Borde, ficha)}
+			"«%s» (%s) toca datos (%s) y ninguna prueba la ejercita. Escribe una que verifique su forma (los campos o columnas, en orden y con su tipo) y su clave (lo que hace único a cada dato: que no se duplique). Después %s",
+			b.Superficie, ficha, b.Borde, comoAnotarContrato(ficha, b))}
 	}
 	return Violation{Category: "DATOS", RuleID: "DATA-03-CONTRATO-SIN-ANOTAR", Recomendacion: true, File: b.Archivo, Description: fmt.Sprintf(
-		"«%s» (%s) toca datos (%s) y tiene prueba, pero le falta %s. Anótalo en la ficha %s con qdd_module_save (superficie, forma y clave) y cítalo desde la prueba: así un cambio futuro a su forma o su clave lo aprueba la persona.",
-		b.Superficie, ficha, b.Borde, b.Falta, ficha)}
+		"«%s» (%s) toca datos (%s) y tiene prueba, pero le falta %s. %s",
+		b.Superficie, ficha, b.Borde, b.Falta, comoAnotarContrato(ficha, b))}
+}
+
+// comoAnotarContrato dice dónde va el contrato, con qué campos y cómo citarlo, con o sin MCP (FND-382: sin esto, la
+// IA leyó el binario de qdd para deducir el formato).
+func comoAnotarContrato(ficha string, b modules.BordeSinContrato) string {
+	return fmt.Sprintf("Anota el contrato en la ficha %s, bajo objetivo_tecnologico.contratos (con qdd_module_save o editando su archivo en %s): «- {superficie: %s, forma: <campos o columnas en orden, con su tipo>, clave: <lo que hace único a cada dato>}». Luego «qdd modules context %s» muestra sus ids, y la prueba los cita en un comentario «contrato: %s#<id>», uno para la forma y otro para la clave. Así un cambio futuro a su forma o su clave lo aprueba la persona.",
+		ficha, modules.Dir, b.Superficie, b.Archivo, ficha)
 }
 
 // exigirContratos: con la política contratos_de_datos encendida (lo es por defecto), DATA-03 bloquea como cualquier

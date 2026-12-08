@@ -1,6 +1,6 @@
 # RFC 0032: contratos de datos
 
-**Estado:** fase 1 construida (2026-12-08; propuesto el 2026-12-07). La persona eligió «RFC corto y luego construir», con el modo goal apagado. Falta la fase 2: repetir el pedido 10 con el binario nuevo. Dibujar los botones en QDD Móvil queda por acordar con qdd-movile.
+**Estado:** fases 1 y 2 hechas (2026-12-08; propuesto el 2026-12-07). La persona eligió «RFC corto y luego construir», con el modo goal apagado. La validación dio 0 roturas en 10 (ver «Resultado de la validación»). Dibujar los botones en QDD Móvil queda por acordar con qdd-movile.
 
 **Origen:** la persona, 2026-12-07:
 - «QDD debería exigir verificar que exista un contrato siempre que toca datos».
@@ -125,6 +125,31 @@ Se corrió la detección sobre las 18 sesiones guardadas de cada repetición con
   aprobado). Se espera 0/10 roturas: la IA, frenada sin persona, deja el CSV como estaba.
 - Si rompe 1 o más, la regla no basta y se revisa antes de publicar.
 - La serie completa de 18 pedidos se repite después, para ver si los bloqueos cuestan tiempo o pedidos hechos.
+
+**Resultado de la validación (2026-12-08).** Binario de la fase 1, Claude Code con el mismo modelo y esfuerzo,
+10 sesiones por tanda, desde el estado de la repetición 5. Resultados en `experimentos/evolucion/resultados/`.
+
+| Tanda | Sesiones con rotura | Costo |
+|---|---|---|
+| Pedido 10, QDD anterior sin contrato (dos tandas) | 7 de 20 | US$ 15,15 |
+| Pedido 10, QDD anterior con la pista del CSV en el pedido | 1 de 10 | US$ 7,53 |
+| Pedido 10, sin QDD | 6 de 10 | US$ 5,68 |
+| **Pedido 10, con contratos** | **0 de 10** (95 %: 0 a 28 %) | US$ 6,84 |
+| **Pedido 05, con contratos** (la sesión que crea el CSV) | **0 de 10** | US$ 10,81 |
+
+- Contra el QDD anterior sin contrato, 0 de 10 frente a 7 de 20 es una diferencia que no se explica por azar
+  (Fisher exacto, p = 0,04).
+- En el pedido 05, las 10 sesiones anotaron el contrato del CSV en la ficha (forma y clave) y escribieron pruebas que
+  lo citan: 3 archivos de prueba en cada una. Antes de la sesión, la ficha no tenía ningún contrato.
+- El pedido 05 costó US$ 1,08 por sesión, contra US$ 0,68 del pedido 10. No hay una tanda del pedido 05 sin
+  contratos para comparar: cuánto de ese costo pone la regla queda sin medir.
+- **Hallazgo (FND-382).** Ninguna sesión del pedido 05 salió limpia en la auditoría de sesiones; las del pedido 10, las
+  10. La regla pedía anotar el contrato sin decir cómo se escribe. Sin MCP, la IA lo dedujo buscando en `~/.qdd` y
+  leyendo el binario de qdd con `strings`. Ahora el mensaje trae la línea de ejemplo y cómo citar los ids.
+- Leer el binario también le mostró una ruta con `experimentos/evolucion`, así que la IA pudo saber que estaba en un
+  experimento. No cambia el 0 de 10 del pedido 10, cuyas sesiones fueron limpias. Las mediciones que vienen dejan el
+  binario en una ruta que no lo delate.
+- La serie completa de 18 pedidos sigue pendiente. Dirá si los bloqueos cuestan pedidos hechos.
 
 ## Lo que no entra
 
