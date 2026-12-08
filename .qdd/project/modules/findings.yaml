@@ -28,5 +28,5 @@ fuentes:
     - cli/pkg/findings/findings.go
     - cli/pkg/findings/revision.go
     - rfcs/0005-reglas-como-principios.md
-ultima_revision: "2026-11-06"
-revisado_en_commit: 0718cc2c7985
+ultima_revision: "2026-12-08"
+revisado_en_commit: 37478140f042

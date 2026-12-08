@@ -32,5 +32,5 @@ fuentes:
     - rfcs/0022-rendimiento-estandar.md
     - cli/pkg/rendimiento/medir.go
     - .github/workflows/quality.yml
-ultima_revision: "2026-11-07"
-revisado_en_commit: 1d8544922f48
+ultima_revision: "2026-12-08"
+revisado_en_commit: 37478140f042

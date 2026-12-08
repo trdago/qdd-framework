@@ -24,7 +24,7 @@ import (
 var reCita = regexp.MustCompile(`contrato: ([a-z0-9][a-z0-9_-]{0,63})#([0-9a-f]{8})\b`)
 
 // carpetasFuera no tienen pruebas del proyecto.
-var carpetasFuera = map[string]bool{".git": true, "node_modules": true, "vendor": true, "tmp": true, ".claude": true, "dist": true, "build": true, "__pycache__": true}
+var carpetasFuera = map[string]bool{".git": true, "node_modules": true, "vendor": true, "tmp": true, ".claude": true, "dist": true, "build": true, "__pycache__": true, ".venv": true, "venv": true}
 
 // IDInvariante son 8 hexadecimales del texto del invariante, con los espacios normalizados.
 func IDInvariante(texto string) string {
@@ -70,6 +70,9 @@ func esArchivoDePruebas(p string) bool {
 		if strings.Contains(nombre, marca) {
 			return true
 		}
+	}
+	if strings.HasPrefix(nombre, "test_") && strings.HasSuffix(nombre, ".py") {
+		return true // pytest, esté donde esté (FND-385)
 	}
 	dir := "/" + filepath.ToSlash(filepath.Dir(p)) + "/"
 	return strings.Contains(dir, "/tests/") || strings.Contains(dir, "/e2e/")

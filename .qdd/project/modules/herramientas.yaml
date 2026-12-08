@@ -32,5 +32,5 @@ pruebas:
         - cd cli/pkg/consola/mod/qdd-tareas && claude plugin test
 fuentes:
     - rfcs/0011-herramientas-en-el-panel.md
-ultima_revision: "2026-11-01"
-revisado_en_commit: c45381cffa8b
+ultima_revision: "2026-12-08"
+revisado_en_commit: 37478140f042

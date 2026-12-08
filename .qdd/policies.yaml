@@ -7,6 +7,7 @@ enterprise: false
 ai_governance: true
 arquitectura_limpia: true
 data_uniqueness: true
+module_heart: true
 allow_execution: true
 uso_minimo_horas: 5
 puertas: {}

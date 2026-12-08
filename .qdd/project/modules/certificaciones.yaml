@@ -26,5 +26,5 @@ pruebas:
 fuentes:
     - cli/pkg/certificaciones/certificaciones.go
     - .qdd/project/findings/FND-060-CERTIFICACIONES-PASS-POR-DEFECTO.yaml
-ultima_revision: "2026-10-29"
-revisado_en_commit: 63b3e5f52458
+ultima_revision: "2026-12-08"
+revisado_en_commit: 37478140f042

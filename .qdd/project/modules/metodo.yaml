@@ -34,5 +34,5 @@ fuentes:
     - cli/pkg/modules/context.go
     - cli/pkg/integration/types.go
     - cli/pkg/audit/clean_code.go
-ultima_revision: "2026-12-07"
-revisado_en_commit: 5e612a8d713d
+ultima_revision: "2026-12-08"
+revisado_en_commit: 37478140f042

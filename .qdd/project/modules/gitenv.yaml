@@ -26,5 +26,5 @@ pruebas:
 fuentes:
     - cli/pkg/gitenv/gitenv.go
     - .qdd/project/findings/FND-117-LAS-PRUEBAS-CORRIDAS-POR-UN-HOOK-ESCRIBIAN-EN-EL-REPO-REAL.yaml
-ultima_revision: "2026-11-21"
-revisado_en_commit: eac6895cadcf
+ultima_revision: "2026-12-08"
+revisado_en_commit: 37478140f042
