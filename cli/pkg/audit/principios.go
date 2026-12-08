@@ -92,18 +92,20 @@ type detector struct {
 
 var (
 	soloGo         = []string{contexto.Go}
+	goYDart        = []string{contexto.Go, contexto.Dart}
 	lenguajesDeIA  = []string{contexto.Go, contexto.Node, contexto.Python, contexto.JVM, contexto.Dart}
 	limiteDeIA     = "lee archivos .go, .js, .ts, .py, .java, .kt y .dart"
 	limiteDeExiste = "solo revisa que exista, no su contenido"
+	limiteDeDart   = "en Dart lee línea por línea sin comentarios ni textos, sin el SDK de Dart"
 )
 
 var detectores = map[string]detector{
-	"P-NO-INJECTION":          {stacks: soloGo},
-	"P-NO-PLAIN-SECRETS":      {stacks: soloGo},
+	"P-NO-INJECTION":          {stacks: goYDart, limite: limiteDeDart},
+	"P-NO-PLAIN-SECRETS":      {stacks: goYDart, limite: limiteDeDart},
 	"P-TESTS-PER-UNIT":        {},
 	"P-E2E-EVIDENCE":          {limite: "solo revisa que exista e2e/, tests/e2e/, cypress/ o playwright/ en la raíz, no su contenido"},
-	"P-READABLE-FLOW":         {stacks: soloGo},
-	"P-NO-TEST-CODE-IN-PROD":  {stacks: soloGo},
+	"P-READABLE-FLOW":         {stacks: goYDart, limite: limiteDeDart},
+	"P-NO-TEST-CODE-IN-PROD":  {stacks: goYDart, limite: limiteDeDart},
 	"P-VERSION-CONTROL":       {},
 	"P-DEPLOY-GATED":          {limite: "revisa GitHub Actions, Azure Pipelines, GitLab CI y Bitbucket Pipelines", evaluable: pipelinesReconocidos},
 	"P-MODULE-RECORDS":        {},

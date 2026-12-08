@@ -6,6 +6,10 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Added
+
+- `qdd audit` revisa Dart: cero `else`, pruebas o Mocks en producción, secretos escritos en el código y SQL armado con texto, con las mismas reglas y políticas que Go. Un proyecto Flutter con `else` en Dart deja de pasar el gate.
+
 ### Fixed
 
 - ARQ-02 cuenta `syscall` y `golang.org/x/sys` de Go como infraestructura: tocan el sistema operativo (FND-395).
