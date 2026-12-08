@@ -219,3 +219,77 @@ func (l *lectorDart) texto(crudo bool) {
 	}
 	l.borrar(desde, l.i)
 }
+
+// Llamadas de red de Dart que esperan sin plazo si el servidor no responde (CERT-021, P-BOUNDED-CALLS).
+var (
+	llamadaHTTP = regexp.MustCompile(`\bhttp\s*\.\s*(get|post|put|patch|delete|head|read|readBytes)\s*\(`)
+	clienteDio  = regexp.MustCompile(`\bDio\s*\(`)
+	clienteIO   = regexp.MustCompile(`\bHttpClient\s*\(\s*\)`)
+)
+
+// RunDartChaosCheck revisa con beyond_limits las llamadas de red de los .dart de producción: package:http sin
+// .timeout( en la misma sentencia, Dio sin connectTimeout ni receiveTimeout y HttpClient sin connectionTimeout.
+func RunDartChaosCheck(cwd string) []Violation {
+	var out []Violation
+	walkProject(cwd, func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !esDartPropio(d.Name()) {
+			return nil
+		}
+		rel, _ := filepath.Rel(cwd, path)
+		rel = filepath.ToSlash(rel)
+		if esPruebaDeDart(rel) {
+			return nil
+		}
+		datos, err := os.ReadFile(path)
+		if err != nil {
+			return nil
+		}
+		out = append(out, llamadasSinPlazo(rel, soloCodigoDart(string(datos)))...)
+		return nil
+	})
+	return out
+}
+
+func llamadasSinPlazo(rel, codigo string) []Violation {
+	var out []Violation
+	agregar := func(inicio int, descripcion string) {
+		linea := strings.Count(codigo[:inicio], "\n") + 1
+		out = append(out, Violation{Category: "SECURITY", RuleID: "CERT-021-CHAOS-TOLERANCE", File: rel, Line: linea, Description: descripcion})
+	}
+	for _, m := range llamadaHTTP.FindAllStringIndex(codigo, -1) {
+		if !strings.Contains(sentenciaDesde(codigo, m[0]), ".timeout(") {
+			agregar(m[0], "Llamada de red sin plazo: si el servidor no responde, espera para siempre. Agrega .timeout(Duration) a la llamada.")
+		}
+	}
+	// Un Dio lleva su plazo en su BaseOptions, o el archivo se lo pone después en dio.options.
+	dioConfigurado := strings.Contains(codigo, ".options.connectTimeout") || strings.Contains(codigo, ".options.receiveTimeout")
+	for _, m := range clienteDio.FindAllStringIndex(codigo, -1) {
+		if !dioConfigurado && !strings.Contains(sentenciaDesde(codigo, m[0]), "Timeout") {
+			agregar(m[0], "Dio sin plazo: por omisión espera para siempre. Dale connectTimeout y receiveTimeout en BaseOptions.")
+		}
+	}
+	for _, m := range clienteIO.FindAllStringIndex(codigo, -1) {
+		if !strings.Contains(codigo, "connectionTimeout") {
+			agregar(m[0], "HttpClient sin plazo: por omisión espera para siempre. Dale connectionTimeout.")
+		}
+	}
+	return out
+}
+
+// sentenciaDesde devuelve el código desde inicio hasta el ; que cierra la sentencia (fuera de paréntesis, corchetes y
+// llaves), o hasta que se cierra lo que la contenía.
+func sentenciaDesde(codigo string, inicio int) string {
+	profundidad := 0
+	for i := inicio; i < len(codigo); i++ {
+		switch codigo[i] {
+		case '(', '[', '{':
+			profundidad++
+		case ')', ']', '}':
+			profundidad--
+		}
+		if profundidad < 0 || (profundidad == 0 && codigo[i] == ';') {
+			return codigo[inicio:i]
+		}
+	}
+	return codigo[inicio:]
+}
