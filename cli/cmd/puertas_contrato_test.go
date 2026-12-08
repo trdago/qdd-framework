@@ -66,8 +66,9 @@ func TestPuertas_UnaPuertaQueNoDecideATiempoDejaPasarYLoAnota_FND277(t *testing.
 		t.Fatal(err)
 	}
 	lento := t.TempDir()
-	// Cada «add -A» abandonado deja una marca al terminar: la limpieza la espera en vez de adivinar cuánto tarda.
-	script := "#!/bin/sh\ncase \" $* \" in *\" add -A \"*) sleep 3; " + gitReal + " \"$@\"; r=$?; touch " + lento + "/listo.$$; exit $r ;; esac\nexec " + gitReal + " \"$@\"\n"
+	// La huella corre «add -A» (lento) y después «write-tree»: cada una abandonada deja la marca al terminar su último
+	// git, para que la limpieza no borre el repositorio mientras write-tree todavía escribe en .git (FND-380).
+	script := "#!/bin/sh\ncase \" $* \" in *\" add -A \"*) sleep 3; exec " + gitReal + " \"$@\" ;; *\" write-tree \"*) " + gitReal + " \"$@\"; r=$?; touch " + lento + "/listo.$$; exit $r ;; esac\nexec " + gitReal + " \"$@\"\n"
 	if err := os.WriteFile(filepath.Join(lento, "git"), []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -75,8 +76,8 @@ func TestPuertas_UnaPuertaQueNoDecideATiempoDejaPasarYLoAnota_FND277(t *testing.
 	viejo := topePuertas
 	topePuertas = 200 * time.Millisecond
 	t.Cleanup(func() { topePuertas = viejo })
-	// Las dos huellas abandonadas (panel y hook) siguen en segundo plano: se esperan antes de borrar el repositorio
-	// (con tope, por si una no llegó a git).
+	// Las dos huellas abandonadas (panel y hook) siguen en segundo plano: se esperan hasta su write-tree antes de borrar
+	// el repositorio (con tope, por si una no llegó a git).
 	t.Cleanup(func() {
 		for limite := time.Now().Add(15 * time.Second); time.Now().Before(limite); time.Sleep(20 * time.Millisecond) {
 			if listos, _ := filepath.Glob(filepath.Join(lento, "listo.*")); len(listos) >= 2 {
