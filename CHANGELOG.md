@@ -10,6 +10,10 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 - `qdd audit` frena en Dart las llamadas de red sin plazo (CERT-021, como en Go): `http.get`, `http.post` y las demás de package:http sin `.timeout(...)`, `Dio` sin `connectTimeout` ni `receiveTimeout` y `HttpClient` sin `connectionTimeout`. Sin plazo, una pantalla espera para siempre si el servidor no responde. Va con la política `beyond_limits`.
 
+### Changed
+
+- Lo que QDD escribe mientras trabaja ya no ensucia `git status` (MEJ-063): `.qdd/working/` se ignora sola con su propio `.gitignore`, como `./tmp`, y el registro de las herramientas del MCP pasa de `.qdd/project/metrics/mcp_eventos.json` a `.qdd/working/` (el de antes se mueve sin perder eventos). Los archivos de reglas de cada IA solo se reescriben cuando su contenido cambia.
+
 ## [2.11.0-rc.21] - 2026-12-08
 
 ### Added

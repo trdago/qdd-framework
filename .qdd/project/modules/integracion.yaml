@@ -11,6 +11,7 @@ objetivo_operativo:
 objetivo_tecnologico:
     arquitectura: types.go tiene el bloque (QDDCommandProtocol) con su revisión; base.go lo inyecta entre los marcadores BEGIN/END conservando lo demás del archivo y sin pisar uno de revisión mayor. Cada adaptador (cursor, claude, antigravity, opencode) lo escribe en sus archivos; manager.go los corre todos y conecta el servidor MCP del proyecto (mcp_proyecto.go). bloque.go nombra los archivos con un bloque viejo o sobrante (BloquesViejos, que leen doctor, el panel y qdd remoto). padres.go encuentra y quita las copias en las carpetas padre (BloquesEnPadres, QuitarBloquesDePadres) y dice si una carpeta contiene proyectos (Contenedor).
     decisiones:
+        - 'Sincronizar no escribe un archivo cuyo contenido no cambia (MEJ-063): los archivos de reglas de cada IA solo cambian cuando cambia el bloque.'
         - Cambiar el texto del bloque obliga a subir su revisión (una prueba fija su huella), para que doctor --fix lo renueve en cada proyecto (FND-126).
         - 'El bloque se acorta sin perder reglas (MEJ-062, revisión 5): el catálogo de comandos /qdd va en una línea que remite a qdd --help, y cada regla queda en lo que cambia la conducta. protocol_corto_test.go fija el tope (4148 bytes) y una frase de cada regla de la revisión 4.'
         - 'Una carpeta de proyectos (un proyecto QDD con otro proyecto QDD directamente adentro, sin contar carpetas ocultas) no lleva el bloque en AGENTS.md: las IAs lo heredarían en cada proyecto de adentro. Su sync lo saca (con respaldo) y BloquesViejos lo nombra mientras esté. Los demás archivos (.cursorrules, .clauderc…) no se heredan y siguen con el bloque.'
@@ -33,5 +34,5 @@ fuentes:
     - cli/pkg/integration/types.go
     - cli/pkg/integration/padres.go
     - cli/pkg/integration/bloque.go
-ultima_revision: "2026-12-07"
-revisado_en_commit: 5e612a8d713d
+ultima_revision: "2026-12-08"
+revisado_en_commit: 0449894d7117
