@@ -111,6 +111,24 @@ func LoadPolicies(cwd string) QDDPolicies {
 	return p
 }
 
+// ClavesNombradas son las claves que escribe policies.yaml; sin archivo, o si no se puede leer, ninguna. En adopción
+// gradual, lo que trae una política encendida sin nombrarla se recomienda (FND-386).
+func ClavesNombradas(cwd string) map[string]bool {
+	data, err := os.ReadFile(filepath.Join(cwd, ".qdd", "policies.yaml"))
+	if err != nil {
+		return nil
+	}
+	var claves map[string]any
+	if yaml.Unmarshal(data, &claves) != nil {
+		return nil
+	}
+	out := map[string]bool{}
+	for k := range claves {
+		out[k] = true
+	}
+	return out
+}
+
 // politicasDeCalidad son las claves booleanas que se encienden sin nombrarlas. deploy_gate, versioning y
 // contratos_de_datos ya lo estaban (punteros), así que no cambian. arquitectura_limpia también es puntero, pero va en
 // la lista: sus reglas son nuevas y empiezan a bloquear, así que doctor avisa que está encendida y cómo apagarla.
@@ -121,17 +139,13 @@ var politicasDeCalidad = []string{"ai_governance", "arquitectura_limpia", "beyon
 // CalidadSinNombrar son las políticas de calidad que policies.yaml no nombra, en orden: quedan encendidas, y qdd doctor
 // lo avisa con cómo apagarlas. Sin archivo, o si no se puede leer, nada.
 func CalidadSinNombrar(cwd string) []string {
-	data, err := os.ReadFile(filepath.Join(cwd, ".qdd", "policies.yaml"))
-	if err != nil {
-		return nil
-	}
-	var claves map[string]any
-	if yaml.Unmarshal(data, &claves) != nil {
+	claves := ClavesNombradas(cwd)
+	if claves == nil {
 		return nil
 	}
 	var out []string
 	for _, k := range politicasDeCalidad {
-		if _, nombrada := claves[k]; !nombrada {
+		if !claves[k] {
 			out = append(out, k)
 		}
 	}

@@ -16,12 +16,24 @@ var reglasDeMadurez = map[string]bool{
 	"12F-01-CODEBASE":             true,
 }
 
-func marcarRecomendaciones(p QDDPolicies, violations []Violation) {
+// porOmision son las reglas de proceso que trae una política encendida sin nombrarla (2026-12-08). En adopción gradual
+// se recomiendan mientras el proyecto no la nombre; nombrada en true, exigen (FND-386). Lo que es un problema del
+// código (DATA-01, DATA-02, ARQ-01, ARQ-02) no está aquí: bloquea igual.
+var porOmision = map[string]string{
+	"HEART-02-STALE-RECORD":        "module_heart",
+	"HEART-03-ZONE-WITHOUT-RECORD": "module_heart",
+	"ARQ-03-MODULO-SIN-CAPAS":      "arquitectura_limpia",
+	"DATA-03-CONTRATO-SIN-ANOTAR":  "contratos_de_datos",
+}
+
+func marcarRecomendaciones(p QDDPolicies, nombradas map[string]bool, violations []Violation) {
 	if p.Adopcion != AdopcionGradual {
 		return
 	}
 	for i := range violations {
-		violations[i].Recomendacion = violations[i].Recomendacion || reglasDeMadurez[violations[i].RuleID]
+		politica, traida := porOmision[violations[i].RuleID]
+		sinPedir := traida && !nombradas[politica]
+		violations[i].Recomendacion = violations[i].Recomendacion || reglasDeMadurez[violations[i].RuleID] || sinPedir
 	}
 }
 

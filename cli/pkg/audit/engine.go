@@ -76,7 +76,7 @@ func (e *EngineCoordinator) RunAll() []Violation {
 
 	// Filtro de supresión Enterprise (Grandfathering)
 	allViolations = FilterIgnoredViolations(allViolations)
-	marcarRecomendaciones(p, allViolations)
+	marcarRecomendaciones(p, ClavesNombradas(e.cwd), allViolations)
 	conPrincipio(allViolations)
 
 	return allViolations
@@ -84,7 +84,7 @@ func (e *EngineCoordinator) RunAll() []Violation {
 
 // pruebasOPendientes corre las pruebas, que van al final porque son lo caro, salvo que ya se sepa que el gate no aprueba.
 func (e *EngineCoordinator) pruebasOPendientes(p QDDPolicies, reglas []Violation) []Violation {
-	bloquean := bloqueantesDeReglas(p, reglas)
+	bloquean := bloqueantesDeReglas(p, ClavesNombradas(e.cwd), reglas)
 	if !e.pararAlBloquear || bloquean == 0 || os.Getenv("CI") != "" || os.Getenv(envPruebasCompletas) != "" {
 		return RunCoverageCheck(e.cwd)
 	}
@@ -98,9 +98,9 @@ func (e *EngineCoordinator) pruebasOPendientes(p QDDPolicies, reglas []Violation
 }
 
 // bloqueantesDeReglas cuenta sobre una copia: lo mismo que hará RunAll al final, sin tocar la lista.
-func bloqueantesDeReglas(p QDDPolicies, reglas []Violation) int {
+func bloqueantesDeReglas(p QDDPolicies, nombradas map[string]bool, reglas []Violation) int {
 	copia := FilterIgnoredViolations(append([]Violation{}, reglas...))
-	marcarRecomendaciones(p, copia)
+	marcarRecomendaciones(p, nombradas, copia)
 	return len(Bloqueantes(copia))
 }
 
