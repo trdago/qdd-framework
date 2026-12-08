@@ -1,6 +1,7 @@
 package audit
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 
@@ -27,7 +28,8 @@ type QDDPolicies struct {
 	// Puntero: encendida aunque policies.yaml no la nombre; se apaga con 'contratos_de_datos: false'. La persona,
 	// 2026-12-08: lo que QDD define como calidad puede ser opcional, pero viene activado por defecto.
 	ContratosDeDatos *bool `yaml:"contratos_de_datos,omitempty" json:"contratos_de_datos,omitempty"`
-	// ModuleHeart exige ficha vigente para cada zona de código (opt-in).
+	// ModuleHeart exige ficha vigente para cada zona de código (HEART-02, HEART-03). Todavía opt-in: se enciende en un
+	// segundo paso (ver politicasDeCalidad).
 	ModuleHeart bool `yaml:"module_heart,omitempty" json:"module_heart,omitempty"`
 	// UsoMinimoHoras (VER-05): horas de uso real medido que necesita una minor o una major antes de salir como
 	// latest. 0 (o sin la clave) no lo exige.
@@ -89,12 +91,42 @@ func LoadPolicies(cwd string) QDDPolicies {
 		return DefaultPolicies()
 	}
 
-	var p QDDPolicies
+	// Lo que el archivo no nombra queda como en DefaultPolicies: la calidad, encendida (la persona, 2026-12-08: «lo que
+	// QDD define como calidad puede ser opcional, pero por defecto tiene que venir activado»). Permitir ejecutar
+	// comandos es un permiso, no calidad: sin nombrarlo queda apagado.
+	p := DefaultPolicies()
+	p.AllowExecution = false
 	err = yaml.Unmarshal(data, &p)
 	if err != nil {
 		return DefaultPolicies()
 	}
 	return p
+}
+
+// politicasDeCalidad son las claves booleanas que se encienden sin nombrarlas. deploy_gate, versioning y
+// contratos_de_datos ya lo estaban (punteros), así que no cambian.
+// module_heart todavía no: encenderla bloquea a los proyectos con fichas desactualizadas (en QDD, 38) y antes hay que
+// arreglar que aprobar antes del commit deja la ficha «cambiada en 1 commit» (la persona eligió dos pasos, 2026-12-08).
+var politicasDeCalidad = []string{"ai_governance", "beyond_limits", "clean_code", "data_uniqueness", "enterprise", "owasp", "traceability", "zero_else"}
+
+// CalidadSinNombrar son las políticas de calidad que policies.yaml no nombra, en orden: quedan encendidas, y qdd doctor
+// lo avisa con cómo apagarlas. Sin archivo, o si no se puede leer, nada.
+func CalidadSinNombrar(cwd string) []string {
+	data, err := os.ReadFile(filepath.Join(cwd, ".qdd", "policies.yaml"))
+	if err != nil {
+		return nil
+	}
+	var claves map[string]any
+	if yaml.Unmarshal(data, &claves) != nil {
+		return nil
+	}
+	var out []string
+	for _, k := range politicasDeCalidad {
+		if _, nombrada := claves[k]; !nombrada {
+			out = append(out, k)
+		}
+	}
+	return out
 }
 
 // SavePolicies saves the given policies to .qdd/policies.yaml
@@ -111,4 +143,36 @@ func SavePolicies(cwd string, p QDDPolicies) error {
 	}
 
 	return os.WriteFile(policiesPath, data, 0644)
+}
+
+// EscribirCalidadSinNombrar agrega a policies.yaml, en true, las políticas de calidad que no nombra. Edita el árbol
+// YAML: las demás claves, incluso las que este qdd no conoce, y sus comentarios quedan como estaban (FND-099).
+func EscribirCalidadSinNombrar(cwd string) error {
+	sin := CalidadSinNombrar(cwd)
+	if len(sin) == 0 {
+		return nil
+	}
+	ruta := filepath.Join(cwd, ".qdd", "policies.yaml")
+	data, err := os.ReadFile(ruta)
+	if err != nil {
+		return err
+	}
+	var doc yaml.Node
+	if err := yaml.Unmarshal(data, &doc); err != nil {
+		return err
+	}
+	if len(doc.Content) == 0 || doc.Content[0].Kind != yaml.MappingNode {
+		return fmt.Errorf("%s no es un mapa de claves", ruta)
+	}
+	mapa := doc.Content[0]
+	for _, k := range sin {
+		mapa.Content = append(mapa.Content,
+			&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: k},
+			&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!bool", Value: "true"})
+	}
+	salida, err := yaml.Marshal(&doc)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(ruta, salida, 0o644)
 }
