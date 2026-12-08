@@ -101,8 +101,9 @@ tope de 2 s y una caché de un día.
   que declara sus `rutas` no se repite si ya pasó con esos archivos ([RFC 0020](../rfcs/0020-probar-solo-lo-necesario.md)).
 - **Principios con detector.** Cada regla pertenece a un principio (`cli/pkg/audit/principios.yaml`). Si en una parte del
   proyecto ningún detector puede verificarlo, sale como no evaluado ([RFC 0005](../rfcs/0005-reglas-como-principios.md)).
-  Hoy los detectores de código leen solo Go.
-- **Un solo puntaje.** Parte en 100, resta 10 por cada problema que bloquea y 2 por cada recomendación.
+  Los detectores de código leen Go por su árbol de sintaxis; en Dart, cero `else`, pruebas en producción, secretos e
+  inyección SQL se leen línea por línea, y las reglas de IA leen además JS/TS, Python, Java, Kotlin y Dart.
+- **Un solo puntaje.** Parte en 100, resta 10 por cada problema que bloquea y 2 por cada recomendación, 20 como mucho entre todas.
 - **Políticas.** `.qdd/policies.yaml` decide qué se revisa y con qué severidad
   ([lista](command-reference.md#políticas)).
 

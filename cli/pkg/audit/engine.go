@@ -155,6 +155,8 @@ func (e *EngineCoordinator) runCoreChecks(p QDDPolicies, violations *[]Violation
 		*violations = append(*violations, e.processCleanCodeViolations(p)...)
 	}
 
+	*violations = append(*violations, sinElseSiNoSePide(p, RunDartCheck(e.cwd, p.CleanCode, p.OWASP))...)
+
 	*violations = append(*violations, RunTwelveFactorCheck(e.cwd)...)
 	if p.DeployGateEnabled() {
 		*violations = append(*violations, RunDeployGateCheck(e.cwd)...)
@@ -196,8 +198,12 @@ func (e *EngineCoordinator) runAdvancedChecks(p QDDPolicies, violations *[]Viola
 }
 
 func (e *EngineCoordinator) processCleanCodeViolations(p QDDPolicies) []Violation {
+	return sinElseSiNoSePide(p, RunCleanCodeCheck(e.cwd))
+}
+
+// sinElseSiNoSePide quita CLEAN-01 cuando la política zero_else está apagada, en Go y en Dart.
+func sinElseSiNoSePide(p QDDPolicies, ccViolations []Violation) []Violation {
 	var results []Violation
-	ccViolations := RunCleanCodeCheck(e.cwd)
 	for _, v := range ccViolations {
 		if !p.ZeroElse && v.RuleID == "CLEAN-01-NO-ELSE" {
 			continue
