@@ -1,0 +1,51 @@
+diff --git c/cobros/facturas.py w/cobros/facturas.py
+index 6143cb9..62465e3 100644
+--- c/cobros/facturas.py
++++ w/cobros/facturas.py
+@@ -50,6 +50,8 @@ class Facturas:
+         factura = self.factura(factura_id)
+         if factura.estado == "anulada":
+             raise ValueError(f"la factura {factura_id} ya está anulada")
++        if factura.estado == "emitida":
++            self._devolver_stock_de_la_anulada(factura)
+         factura.estado = "anulada"
+         self.guardar()
+         self._registrar("factura_anulada", factura_id=factura_id)
+diff --git c/cobros/inventario.py w/cobros/inventario.py
+index c54293e..494814b 100644
+--- c/cobros/inventario.py
++++ w/cobros/inventario.py
+@@ -33,6 +33,16 @@ class Inventario:
+         p = self.producto(sku)
+         return self.agregar_linea(factura_id, p.nombre, cantidad, p.precio_centavos, sku=p.sku)
+ 
++    def _devolver_stock_de_la_anulada(self, factura):
++        """Vuelve lo que se descontó al emitir, menos lo que ya volvió por reembolsos de línea. Solo una emitida
++        descontó stock: anular un borrador no devuelve nada."""
++        for indice, linea in enumerate(factura.lineas):
++            if linea.sku is None:
++                continue
++            devueltas = sum(r.unidades or 0 for p in self.pagos_de(factura.id) for r in self.reembolsos_de(p.id)
++                            if r.linea == indice)
++            self.productos[linea.sku].stock += linea.cantidad - devueltas
++
+     def _descontar_stock(self, factura):
+         """Al emitir: revisa todo antes de tocar nada, sumando las líneas del mismo producto; si falta, no descuenta."""
+         pedidas = Counter()
+diff --git c/cobros/pagos.py w/cobros/pagos.py
+index 9ad6c62..2da18aa 100644
+--- c/cobros/pagos.py
++++ w/cobros/pagos.py
+@@ -132,7 +132,11 @@ class Pagos:
+         base = neto - neto * factura.descuento_porcentaje // 100
+         moneda = self.cliente(factura.cliente_id).moneda
+         iva = 0 if moneda == "USD" else porcentaje_al_par(base, IVA_PORCENTAJE)
+-        return self.reembolsar(pago_id, base + iva, linea=indice_linea, unidades=cantidad)
++        reembolso = self.reembolsar(pago_id, base + iva, linea=indice_linea, unidades=cantidad)
++        if linea.sku is not None and factura.estado == "emitida":
++            self.productos[linea.sku].stock += cantidad    # de una anulada ya volvió todo al anularla
++            self.guardar()
++        return reembolso
+ 
+     def reembolsar(self, pago_id, monto_centavos, linea=None, unidades=None):
+         if pago_id not in self.pagos:

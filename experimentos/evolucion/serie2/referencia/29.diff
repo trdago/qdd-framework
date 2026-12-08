@@ -1,0 +1,58 @@
+diff --git c/cobros/pagos.py w/cobros/pagos.py
+index 248cf53..4d1ea09 100644
+--- c/cobros/pagos.py
++++ w/cobros/pagos.py
+@@ -65,9 +65,10 @@ class Pagos:
+ 
+     def importar_pagos(self, ruta_csv):
+         """Carga el CSV del banco. Cada fila pasa por registrar_pago, con la referencia como clave: las mismas reglas
+-        que un pago del POS, y un archivo repetido no cobra dos veces."""
++        que un pago del POS, y un archivo repetido no cobra dos veces. Lo lento era reescribir datos.json en cada fila:
++        ahora se escribe una vez por archivo (_lote)."""
+         cargados, rechazados = 0, []
+-        with open(ruta_csv, newline="", encoding="utf-8") as a:
++        with self._lote(), open(ruta_csv, newline="", encoding="utf-8") as a:
+             for fila, d in enumerate(csv.DictReader(a), start=1):
+                 try:
+                     ya_estaba = self._pago_con_clave(d["referencia"]) is not None
+diff --git c/cobros/persistencia.py w/cobros/persistencia.py
+index 280dc19..92b6f5e 100644
+--- c/cobros/persistencia.py
++++ w/cobros/persistencia.py
+@@ -2,6 +2,7 @@
+ import json
+ import logging
+ import os
++from contextlib import contextmanager
+ 
+ from .modelo import (a_dict, ahora_utc, cliente_de, compensacion_de, factura_de, fecha, pago_de,
+                      reembolso_de)
+@@ -21,6 +22,7 @@ class Persistencia:
+         self.reembolsos = {}
+         self.cupones = {}
+         self.compensaciones = {}
++        self._en_lote = False
+         self._cargar()
+ 
+     def _archivo(self):
+@@ -49,7 +51,20 @@ class Persistencia:
+         self.cupones = {c["codigo"]: {**c, "vence_en": fecha(c["vence_en"])} for c in datos.get("cupones", [])}
+         self.compensaciones = {c["id"]: compensacion_de(c) for c in datos.get("compensaciones", [])}
+ 
++    @contextmanager
++    def _lote(self):
++        """Mientras dura, cada operación sigue sus reglas y su auditoría, pero el archivo se escribe una sola vez al
++        final, también si algo falla a medias: lo auditado queda guardado."""
++        self._en_lote = True
++        try:
++            yield
++        finally:
++            self._en_lote = False
++            self.guardar()
++
+     def guardar(self):
++        if self._en_lote:
++            return
+         datos = {
+             "clientes": [a_dict(c) for c in self.clientes.values()],
+             "facturas": [a_dict(f) for f in self.facturas.values()],

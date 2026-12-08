@@ -1,0 +1,80 @@
+diff --git c/cobros/cli.py w/cobros/cli.py
+index 4788cd3..87eb89c 100644
+--- c/cobros/cli.py
++++ w/cobros/cli.py
+@@ -125,6 +125,11 @@ def construir():
+     st = sub.add_parser("stock")
+     st.add_argument("sku")
+ 
++    de = sub.add_parser("despachar")
++    de.add_argument("factura_id", type=int)
++
++    sub.add_parser("por-despachar")
++
+     co = sub.add_parser("compensar")
+     co.add_argument("factura_id", type=int)
+     co.add_argument("monto_centavos", type=int)
+@@ -223,6 +228,11 @@ def ejecutar(t, args):
+         t.agregar_producto(args.factura_id, args.sku, args.cantidad)
+     elif args.comando == "stock":
+         print(t.stock(args.sku))
++    elif args.comando == "despachar":
++        t.despachar(args.factura_id)
++    elif args.comando == "por-despachar":
++        for f in t.por_despachar():
++            print(f"{f.id}\t{f.creada_en.date()}")
+     elif args.comando == "compensar":
+         print(t.compensar(args.factura_id, args.monto_centavos, args.motivo).id)
+     elif args.comando == "reporte-contable":
+diff --git c/cobros/inventario.py w/cobros/inventario.py
+index 494814b..1718d60 100644
+--- c/cobros/inventario.py
++++ w/cobros/inventario.py
+@@ -33,6 +33,25 @@ class Inventario:
+         p = self.producto(sku)
+         return self.agregar_linea(factura_id, p.nombre, cantidad, p.precio_centavos, sku=p.sku)
+ 
++    def despachar(self, factura_id):
++        """Solo una emitida que ya no debe nada (pagada, o saldada con notas de crédito), y una sola vez."""
++        factura = self.factura(factura_id)
++        if factura.estado != "emitida":
++            raise ValueError(f"la factura {factura_id} está {factura.estado}: solo se despacha una emitida")
++        if factura.despachada_en is not None:
++            raise ValueError(f"la factura {factura_id} ya se despachó")
++        if self.saldo(factura_id) > 0:
++            raise ValueError(f"la factura {factura_id} todavía debe {self.saldo(factura_id)}")
++        factura.despachada_en = self.reloj()
++        self.guardar()
++        self._registrar("despacho", factura_id=factura_id)
++        return factura
++
++    def por_despachar(self):
++        listas = [f for f in self.facturas.values()
++                  if f.estado == "emitida" and f.despachada_en is None and self.saldo(f.id) <= 0]
++        return sorted(listas, key=lambda f: (f.creada_en, f.id))
++
+     def _devolver_stock_de_la_anulada(self, factura):
+         """Vuelve lo que se descontó al emitir, menos lo que ya volvió por reembolsos de línea. Solo una emitida
+         descontó stock: anular un borrador no devuelve nada."""
+diff --git c/cobros/modelo.py w/cobros/modelo.py
+index dda525c..926d264 100644
+--- c/cobros/modelo.py
++++ w/cobros/modelo.py
+@@ -37,6 +37,7 @@ class Factura:
+     descuento_porcentaje: int = 0
+     cuotas: list | None = None     # montos del plan de cuotas, si tiene
+     notas: list = field(default_factory=list)   # notas de crédito: {neto, iva, total, motivo, creada_en}
++    despachada_en: datetime | None = None
+ 
+ 
+ @dataclass
+@@ -110,7 +111,8 @@ def factura_de(d):
+     lineas = [Linea(**l) for l in d.get("lineas", [])]
+     return Factura(id=d["id"], cliente_id=d["cliente_id"], creada_en=fecha(d["creada_en"]),
+                    estado=d["estado"], lineas=lineas, descuento_porcentaje=d.get("descuento_porcentaje", 0),
+-                   cuotas=d.get("cuotas"), notas=d.get("notas", []))
++                   cuotas=d.get("cuotas"), notas=d.get("notas", []),
++                   despachada_en=fecha(d["despachada_en"]) if d.get("despachada_en") else None)
+ 
+ 
+ def pago_de(d):

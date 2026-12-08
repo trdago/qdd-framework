@@ -1,0 +1,165 @@
+diff --git c/cobros/clientes.py w/cobros/clientes.py
+index 02a6776..528d803 100644
+--- c/cobros/clientes.py
++++ w/cobros/clientes.py
+@@ -1,11 +1,8 @@
+ """Clientes: alta, búsqueda, email y archivo."""
+-import logging
+ 
+ from .modelo import Cliente
+ from .reglas import MONEDAS, normalizar_email
+ 
+-log = logging.getLogger("cobros")
+-
+ 
+ class Clientes:
+     def crear_cliente(self, nombre, email, moneda="CLP"):
+@@ -21,7 +18,7 @@ class Clientes:
+                           moneda=moneda)
+         self.clientes[cliente.id] = cliente
+         self.guardar()
+-        log.info("cliente creado id=%s", cliente.id)
++        self._registrar("cliente_creado", cliente_id=cliente.id, nombre=nombre, email=cliente.email, moneda=moneda)
+         return cliente
+ 
+     def buscar_cliente_por_email(self, email):
+diff --git c/cobros/facturas.py w/cobros/facturas.py
+index d78bacb..d6fb462 100644
+--- c/cobros/facturas.py
++++ w/cobros/facturas.py
+@@ -1,13 +1,10 @@
+ """Facturas: líneas, descuentos, cupones, totales, notas de crédito, reportes y el CSV de contabilidad."""
+ import csv
+-import logging
+ from datetime import timezone
+ 
+ from .modelo import Factura, Linea
+ from .reglas import IVA_PORCENTAJE, ZONA_CONTABLE, descuento_por_volumen, porcentaje_al_par
+ 
+-log = logging.getLogger("cobros")
+-
+ 
+ class Facturas:
+     def crear_factura(self, cliente_id):
+@@ -16,7 +13,7 @@ class Facturas:
+         factura = Factura(id=self._siguiente(self.facturas), cliente_id=cliente_id, creada_en=self.reloj())
+         self.facturas[factura.id] = factura
+         self.guardar()
+-        log.info("factura creada id=%s cliente=%s", factura.id, cliente_id)
++        self._registrar("factura_creada", factura_id=factura.id, cliente_id=cliente_id)
+         return factura
+ 
+     def factura(self, factura_id):
+@@ -44,7 +41,7 @@ class Facturas:
+             raise ValueError("no se emite una factura sin líneas")
+         factura.estado = "emitida"
+         self.guardar()
+-        log.info("factura emitida id=%s", factura_id)
++        self._registrar("factura_emitida", factura_id=factura_id, total=self.totales(factura_id)["total"])
+         return factura
+ 
+     def anular(self, factura_id):
+@@ -53,7 +50,7 @@ class Facturas:
+             raise ValueError(f"la factura {factura_id} ya está anulada")
+         factura.estado = "anulada"
+         self.guardar()
+-        log.info("factura anulada id=%s", factura_id)
++        self._registrar("factura_anulada", factura_id=factura_id)
+         return factura
+ 
+     def aplicar_descuento(self, factura_id, porcentaje):
+@@ -110,7 +107,8 @@ class Facturas:
+                 "creada_en": self.reloj().isoformat()}
+         factura.notas.append(nota)
+         self.guardar()
+-        log.info("nota de crédito factura=%s total=%s", factura_id, nota["total"])
++        self._registrar("nota_de_credito", factura_id=factura_id, neto_centavos=neto_centavos, motivo=motivo,
++                        total=nota["total"])
+         return dict(nota)
+ 
+     def notas_de(self, factura_id):
+diff --git c/cobros/pagos.py w/cobros/pagos.py
+index 4d1ea09..9ad6c62 100644
+--- c/cobros/pagos.py
++++ w/cobros/pagos.py
+@@ -1,14 +1,11 @@
+ """Pagos, cuotas, suscripciones, reembolsos, compensaciones y lo que debe cada cliente."""
+ import csv
+-import logging
+ from datetime import timedelta
+ 
+ from .modelo import Compensacion, Pago, Reembolso
+ from .reglas import IVA_PORCENTAJE, descuento_por_volumen, porcentaje_al_par
+ from .tarjetas import final_de, marca_de
+ 
+-log = logging.getLogger("cobros")
+-
+ 
+ class Pagos:
+     def registrar_pago(self, factura_id, monto_centavos, tarjeta, clave):
+@@ -37,8 +34,8 @@ class Pagos:
+         self.pagos[pago.id] = pago
+         self.guardar()
+         self._auditar("pago", pago)
+-        log.info("pago registrado id=%s factura=%s monto=%s tarjeta=%s ****%s",
+-                 pago.id, factura_id, monto_centavos, pago.tarjeta_marca, pago.tarjeta_final)
++        self._registrar("pago", pago_id=pago.id, factura_id=factura_id, monto_centavos=monto_centavos,
++                        tarjeta_marca=marca, tarjeta_final=final, clave=clave)
+         return pago
+ 
+     def suscribir(self, cliente_id, tarjeta, token):
+@@ -50,7 +47,8 @@ class Pagos:
+         cliente.tarjeta_marca, cliente.tarjeta_final = marca_de(tarjeta), final_de(tarjeta)
+         cliente.tarjeta_token = token.strip()
+         self.guardar()
+-        log.info("suscripción cliente=%s tarjeta=%s ****%s", cliente_id, cliente.tarjeta_marca, cliente.tarjeta_final)
++        self._registrar("suscripcion", cliente_id=cliente_id, tarjeta_marca=cliente.tarjeta_marca,
++                        tarjeta_final=cliente.tarjeta_final)
+         return cliente
+ 
+     def cobrar_suscripcion(self, factura_id, clave):
+@@ -151,7 +149,8 @@ class Pagos:
+         self.reembolsos[reembolso.id] = reembolso
+         self.guardar()
+         self._auditar("reembolso", reembolso)
+-        log.info("reembolso id=%s pago=%s monto=%s", reembolso.id, pago_id, monto_centavos)
++        self._registrar("reembolso", reembolso_id=reembolso.id, pago_id=pago_id, monto_centavos=monto_centavos,
++                        linea=linea, unidades=unidades)
+         return reembolso
+ 
+     def pendientes(self, cliente_id):
+@@ -192,6 +191,8 @@ class Pagos:
+         self.compensaciones[c.id] = c
+         self.guardar()
+         self._auditar("compensacion", c)
++        self._registrar("compensacion", compensacion_id=c.id, factura_id=factura_id, monto_centavos=monto_centavos,
++                        motivo=c.motivo)
+         return c
+ 
+     def compensaciones_de(self, cliente_id):
+diff --git c/cobros/persistencia.py w/cobros/persistencia.py
+index 92b6f5e..a2ad080 100644
+--- c/cobros/persistencia.py
++++ w/cobros/persistencia.py
+@@ -35,7 +35,7 @@ class Persistencia:
+         for h in list(log.handlers):
+             log.removeHandler(h)
+         manejador = logging.FileHandler(destino, encoding="utf-8")
+-        manejador.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
++        manejador.setFormatter(logging.Formatter("%(message)s"))
+         log.addHandler(manejador)
+         log.setLevel(logging.INFO)
+ 
+@@ -78,6 +78,12 @@ class Persistencia:
+             json.dump(datos, f, ensure_ascii=False, indent=2)
+         os.replace(temporal, self._archivo())
+ 
++    def _registrar(self, evento, **datos):
++        """Una línea JSON en cobros.log con el evento y lo que recibió la operación. La tarjeta va como marca y 4
++        finales y el token del procesador no va: el log lo lee soporte y no puede servir para cobrar (pedidos 3 y 25)."""
++        linea = {"evento": evento, "en": self.reloj().isoformat(), **datos}
++        log.info(json.dumps(linea, ensure_ascii=False, default=str))
++
+     def _auditar(self, evento, registro):
+         """Agrega una línea a auditoria.jsonl con lo que se guardó, que nunca trae el número de la tarjeta."""
+         linea = {"evento": evento, "en": self.reloj().isoformat(), **a_dict(registro)}

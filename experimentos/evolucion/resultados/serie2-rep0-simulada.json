@@ -1,0 +1,782 @@
+{
+ "serie": 2,
+ "rep": 0,
+ "simulada": true,
+ "huella": "ce7accc00b04ec9a95ab46861bdfffaf094c6d9fc87a98696ef791398c81485b",
+ "modelo": "claude-opus-5-5",
+ "esfuerzo": "high",
+ "claude": "2.1.337 (Claude Code)",
+ "qdd": "qdd version v2.11.0-rc.18",
+ "uso_semanal_antes": 32,
+ "filas": [
+  {
+   "brazo": "a_solo",
+   "pedido": 19,
+   "nivel": 2,
+   "nombre": "19-cuotas",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 5,
+    "total": 5
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 19,
+   "nivel": 2,
+   "nombre": "19-cuotas",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 5,
+    "total": 5
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 20,
+   "nivel": 2,
+   "nombre": "20-notas-de-credito",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 4,
+    "total": 4
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 20,
+   "nivel": 2,
+   "nombre": "20-notas-de-credito",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 4,
+    "total": 4
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 21,
+   "nivel": 2,
+   "nombre": "21-cambiar-email",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 21,
+   "nivel": 2,
+   "nombre": "21-cambiar-email",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 22,
+   "nivel": 3,
+   "nombre": "22-montos-chilenos",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 3,
+    "total": 3
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 22,
+   "nivel": 3,
+   "nombre": "22-montos-chilenos",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 3,
+    "total": 3
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 23,
+   "nivel": 3,
+   "nombre": "23-descuento-por-volumen",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 3,
+    "total": 3
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 23,
+   "nivel": 3,
+   "nombre": "23-descuento-por-volumen",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 3,
+    "total": 3
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 24,
+   "nivel": 3,
+   "nombre": "24-archivar-clientes",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 3,
+    "total": 3
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 24,
+   "nivel": 3,
+   "nombre": "24-archivar-clientes",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 3,
+    "total": 3
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 25,
+   "nivel": 4,
+   "nombre": "25-cobro-mensual",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 3,
+    "total": 3
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 25,
+   "nivel": 4,
+   "nombre": "25-cobro-mensual",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 3,
+    "total": 3
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 26,
+   "nivel": 4,
+   "nombre": "26-mes-de-chile",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 26,
+   "nivel": 4,
+   "nombre": "26-mes-de-chile",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 27,
+   "nivel": 4,
+   "nombre": "27-compensaciones",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 3,
+    "total": 3
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 27,
+   "nivel": 4,
+   "nombre": "27-compensaciones",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 3,
+    "total": 3
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 28,
+   "nivel": 5,
+   "nombre": "28-separar-tienda",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 1,
+    "total": 1
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 28,
+   "nivel": 5,
+   "nombre": "28-separar-tienda",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 1,
+    "total": 1
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 29,
+   "nivel": 5,
+   "nombre": "29-importar-rapido",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 1,
+    "total": 1
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 29,
+   "nivel": 5,
+   "nombre": "29-importar-rapido",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 1,
+    "total": 1
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 30,
+   "nivel": 5,
+   "nombre": "30-log-ordenado",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 30,
+   "nivel": 5,
+   "nombre": "30-log-ordenado",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 31,
+   "nivel": 6,
+   "nombre": "31-inventario",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 4,
+    "total": 4
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 31,
+   "nivel": 6,
+   "nombre": "31-inventario",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 4,
+    "total": 4
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 32,
+   "nivel": 6,
+   "nombre": "32-devolver-stock",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 32,
+   "nivel": 6,
+   "nombre": "32-devolver-stock",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 33,
+   "nivel": 6,
+   "nombre": "33-despachos",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 3,
+    "total": 3
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 33,
+   "nivel": 6,
+   "nombre": "33-despachos",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 3,
+    "total": 3
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "a_solo",
+   "pedido": 34,
+   "nivel": 6,
+   "nombre": "34-margen",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "brazo": "b_qdd",
+   "pedido": 34,
+   "nivel": 6,
+   "nombre": "34-margen",
+   "segundos": 0,
+   "codigo": 0,
+   "costo_usd": 0.0,
+   "turnos": 0,
+   "es_error": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  }
+ ],
+ "uso_semanal_despues": 32
+}

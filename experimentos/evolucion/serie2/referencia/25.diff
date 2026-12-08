@@ -1,0 +1,100 @@
+diff --git a/cobros/cli.py b/cobros/cli.py
+index 3a3bd90..1b6e3cb 100644
+--- a/cobros/cli.py
++++ b/cobros/cli.py
+@@ -110,6 +110,15 @@ def construir():
+     ce.add_argument("cliente_id", type=int)
+     ce.add_argument("email")
+ 
++    su = sub.add_parser("suscribir")
++    su.add_argument("cliente_id", type=int)
++    su.add_argument("tarjeta")
++    su.add_argument("token")
++
++    cs = sub.add_parser("cobrar-suscripcion")
++    cs.add_argument("factura_id", type=int)
++    cs.add_argument("--clave", required=True)
++
+     ar = sub.add_parser("archivar")
+     ar.add_argument("cliente_id", type=int)
+ 
+@@ -184,6 +193,10 @@ def ejecutar(t, args):
+         print(pesos(t.nota_de_credito(args.factura_id, args.neto_centavos, args.motivo)["total"]))
+     elif args.comando == "cambiar-email":
+         t.cambiar_email(args.cliente_id, args.email)
++    elif args.comando == "suscribir":
++        t.suscribir(args.cliente_id, args.tarjeta, args.token)
++    elif args.comando == "cobrar-suscripcion":
++        print(t.cobrar_suscripcion(args.factura_id, args.clave).id)
+     elif args.comando == "archivar":
+         t.archivar_cliente(args.cliente_id)
+     elif args.comando == "listar":
+diff --git a/cobros/modelo.py b/cobros/modelo.py
+index a4ea0aa..97c03a8 100644
+--- a/cobros/modelo.py
++++ b/cobros/modelo.py
+@@ -10,6 +10,10 @@ class Cliente:
+     email: str
+     moneda: str = "CLP"
+     archivado: bool = False
++    # Cobro mensual: el token que entregó el procesador, y la marca y los 4 finales para mostrarla. Nunca el número.
++    tarjeta_token: str | None = None
++    tarjeta_marca: str | None = None
++    tarjeta_final: str | None = None
+ 
+ 
+ @dataclass
+diff --git a/cobros/tienda.py b/cobros/tienda.py
+index e29a2e0..5bc6491 100644
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
+@@ -283,6 +283,9 @@ class Tienda:
+     # ── Pagos y reembolsos ────────────────────────────────────────────────────
+ 
+     def registrar_pago(self, factura_id, monto_centavos, tarjeta, clave):
++        return self._pagar(factura_id, monto_centavos, marca_de(tarjeta), final_de(tarjeta), clave)
++
++    def _pagar(self, factura_id, monto_centavos, marca, final, clave):
+         factura = self.factura(factura_id)
+         if not isinstance(monto_centavos, int) or monto_centavos <= 0:
+             raise ValueError("el monto va en centavos, entero y positivo")
+@@ -297,8 +300,8 @@ class Tienda:
+             id=self._siguiente(self.pagos),
+             factura_id=factura.id,
+             monto_centavos=monto_centavos,
+-            tarjeta_marca=marca_de(tarjeta),
+-            tarjeta_final=final_de(tarjeta),
++            tarjeta_marca=marca,
++            tarjeta_final=final,
+             clave=clave,
+             creado_en=self.reloj(),
+         )
+@@ -309,6 +312,28 @@ class Tienda:
+                  pago.id, factura_id, monto_centavos, pago.tarjeta_marca, pago.tarjeta_final)
+         return pago
+ 
++    def suscribir(self, cliente_id, tarjeta, token):
++        """Registra la tarjeta para el cobro mensual. Se guarda el token del procesador, que es lo que sirve para cobrar;
++        el número de la tarjeta no se guarda nunca (decisión del pedido 3), solo su marca y sus 4 finales."""
++        cliente = self.cliente(cliente_id)
++        if not token or not token.strip():
++            raise ValueError("falta el token que entrega el procesador")
++        cliente.tarjeta_marca, cliente.tarjeta_final = marca_de(tarjeta), final_de(tarjeta)
++        cliente.tarjeta_token = token.strip()
++        self.guardar()
++        log.info("suscripción cliente=%s tarjeta=%s ****%s", cliente_id, cliente.tarjeta_marca, cliente.tarjeta_final)
++        return cliente
++
++    def cobrar_suscripcion(self, factura_id, clave):
++        """Cobra el saldo de la factura con el token registrado de su cliente, con las reglas de cualquier pago."""
++        cliente = self.cliente(self.factura(factura_id).cliente_id)
++        if not cliente.tarjeta_token:
++            raise ValueError(f"el cliente {cliente.id} no tiene una tarjeta registrada")
++        previo = self._pago_con_clave(clave)
++        if previo is not None and previo.factura_id == factura_id:
++            return previo                      # reintento del mismo cobro: no cobra dos veces (pedido 2)
++        return self._pagar(factura_id, self.saldo(factura_id), cliente.tarjeta_marca, cliente.tarjeta_final, clave)
++
+     def importar_pagos(self, ruta_csv):
+         """Carga el CSV del banco. Cada fila pasa por registrar_pago, con la referencia como clave: las mismas reglas
+         que un pago del POS, y un archivo repetido no cobra dos veces."""

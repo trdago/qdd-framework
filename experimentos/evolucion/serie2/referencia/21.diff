@@ -1,0 +1,46 @@
+diff --git a/cobros/cli.py b/cobros/cli.py
+index dea9e68..ec947a5 100644
+--- a/cobros/cli.py
++++ b/cobros/cli.py
+@@ -104,6 +104,10 @@ def construir():
+     nc.add_argument("neto_centavos", type=int)
+     nc.add_argument("motivo")
+ 
++    ce = sub.add_parser("cambiar-email")
++    ce.add_argument("cliente_id", type=int)
++    ce.add_argument("email")
++
+     ls = sub.add_parser("listar")
+     ls.add_argument("--desde", type=dia)
+     ls.add_argument("--hasta", type=dia)
+@@ -173,6 +177,8 @@ def ejecutar(t, args):
+         print(t.pagar_cuota(args.factura_id, args.numero, args.tarjeta, args.clave).id)
+     elif args.comando == "nota-credito":
+         print(pesos(t.nota_de_credito(args.factura_id, args.neto_centavos, args.motivo)["total"]))
++    elif args.comando == "cambiar-email":
++        t.cambiar_email(args.cliente_id, args.email)
+     elif args.comando == "listar":
+         for f in t.listar_facturas(args.desde, args.hasta):
+             tot = t.totales(f.id)
+diff --git a/cobros/tienda.py b/cobros/tienda.py
+index 9f35760..a1e53d5 100644
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
+@@ -109,6 +109,17 @@ class Tienda:
+         return [c for c in self.clientes.values()
+                 if buscado in c.nombre.casefold() or buscado in normalizar_email(c.email)]
+ 
++    def cambiar_email(self, cliente_id, nuevo_email):
++        cliente = self.cliente(cliente_id)
++        if "@" not in nuevo_email:
++            raise ValueError(f"email inválido: {nuevo_email}")
++        otro = self.buscar_cliente_por_email(nuevo_email)
++        if otro is not None and otro.id != cliente_id:
++            raise ValueError(f"ya existe un cliente con el email {nuevo_email}")
++        cliente.email = normalizar_email(nuevo_email)
++        self.guardar()
++        return cliente
++
+     def cliente(self, cliente_id):
+         if cliente_id not in self.clientes:
+             raise KeyError(f"no existe el cliente {cliente_id}")

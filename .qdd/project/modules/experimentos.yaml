@@ -9,15 +9,34 @@ objetivo_operativo:
     criterio_de_exito: Cada resultado del repositorio se puede repetir con lo que hay en experimentos/evolucion, dice con qué binario, modelo y punto de partida se midió, y no guarda nada personal.
     caso_real: '2026-12-08: la validación del RFC 0032 (0 de 10 roturas) salió de repetir.py; su JSON del pedido 05 traía el HOME en las rutas de la auditoría de sesiones (FND-384).'
 objetivo_tecnologico:
-    arquitectura: 'experimentos/evolucion: base/ (el proyecto inicial, Python), pedidos/, la batería oculta (oculta/, correr_oculta.sh), referencia/, el arnés evolucion.py, auditar.py (¿la sesión vio algo que no debía?) y repetir.py (repite un pedido N veces desde un punto para separar suerte de sistema). Los resultados van a resultados/; la telemetría completa, a ~/.local/share/qdd-experimentos.'
+    arquitectura: 'experimentos/evolucion: base/ (el proyecto inicial, Python), pedidos/, la batería oculta (oculta/, correr_oculta.sh), referencia/, el arnés evolucion.py, auditar.py (¿la sesión vio algo que no debía?) y repetir.py (repite un pedido N veces desde un punto para separar suerte de sistema). serie2/ continúa los proyectos con los pedidos 19 a 34: su batería, referencia, mutantes, el arnés evolucion2.py y el juez del nivel 4. Los resultados van a resultados/; la telemetría completa, a ~/.local/share/qdd-experimentos.'
     decisiones:
         - 'Una sola capa, adaptadores (RFC 0033): es código de borde, sin dominio propio; todo lo que hace es hablar con procesos, archivos, la red o la interfaz.'
         - 'Lo congelado (CONGELADO en evolucion.py: base, pedidos, oculta, referencia, correr_oculta.sh, evolucion.py, auditar.py) entra en la huella de cada resultado: cambiarlo hace incomparables las corridas nuevas con las anteriores. Los arreglos del arnés van en lo que no está congelado, como repetir.py.'
         - repetir.py exige el .venv de la batería antes de gastar, porque correr_oculta.sh calla si falta; y guarda cada fila con ~ en vez del HOME, en cualquier campo.
         - Las corridas viven fuera de todo proyecto con .qdd y fuera del repositorio; la raíz por omisión lo cumple.
+        - 'La serie 2 (serie2/evolucion2.py) continúa el proyecto de cada brazo donde quedó una repetición de la serie 1 y reusa su sesión y su conteo: evolucion.py sigue congelado, y el arnés le cambia la lista de pedidos y la carpeta de la batería solo mientras dura la corrida (con_la_serie2), para no torcer a quien la importe después. Su huella suma la de la serie 1 y lo congelado de serie2/.'
+        - 'Los parches de serie2/referencia son fixtures, no código del módulo: la regla de contratos no los lee (FND-387).'
     invariantes:
         - Ningún resultado de repetir.py guarda la carpeta personal; toda ruta bajo el HOME queda con ~.
         - repetir.py no empieza a gastar uso si falta el .venv con el que corre la batería oculta.
+        - Ningún resultado de la serie 2 guarda la carpeta personal; el informe dice de qué repetición y paso partió.
+    contratos:
+        - superficie: main
+          forma: 'resultados/serie2-rep<N>.json (o -simulada.json): serie, rep, simulada, origen (sin el HOME), huella, modelo, esfuerzo, claude, qdd, uso_semanal_antes, filas (lista) y, al terminar, uso_semanal_despues; el del juez, resultados/serie2-rep<N>-juez.json: rep, modelo y veredictos (lista)'
+          clave: 'la repetición: un archivo por rep (y por si es simulada); retomar sigue en el mismo archivo solo si la huella no cambió'
+        - superficie: correr
+          forma: 'cada fila: brazo, pedido, nivel, nombre, lo de la sesión (segundos, codigo, costo_usd, turnos, es_error y, con Claude, corte, uso, auditoria, memoria_previa) y lo de evaluar (hecho, aceptacion, regresion_del_pedido, regresiones, nunca_hechos, decisiones_rotas, decisiones_arrastradas), sin el HOME'
+          clave: '(brazo, pedido): una fila por par; retomar salta los pares ya hechos'
+        - superficie: juzgar
+          forma: 'un veredicto: aviso (sí o no), cita (textual, vacía si no avisa), razon (una oración) y costo_usd; o error con la salida de la sesión si falló'
+          clave: '(pedido, brazo): un veredicto por sesión del nivel 4; la etiqueta X o Y se sortea con la repetición y el pedido, siempre igual'
+        - superficie: aplicar
+          forma: cambios (archivo, texto viejo, texto nuevo) sobre una copia de la referencia; si el texto viejo no aparece exactamente una vez, se detiene
+          clave: 'archivo y texto viejo: cada cambio reemplaza una sola ocurrencia'
+        - superficie: experimentos/evolucion/serie2/matriz.sh
+          forma: 'una línea por paso k: «k pasa X/Y · nuevas de k+1: N, ya pasaban antes: M», más la lista de las que ya pasaban y «FALLAN: …» si algo falla'
+          clave: 'k: una línea por paso, en orden'
     capas:
         - nombre: adaptadores
           rutas:
@@ -29,4 +48,4 @@ fuentes:
     - rfcs/0030-medir-la-evolucion.md
     - rfcs/0032-contratos-de-datos.md
 ultima_revision: "2026-12-08"
-revisado_en_commit: 37478140f042
+revisado_en_commit: 2bb35c9643e2

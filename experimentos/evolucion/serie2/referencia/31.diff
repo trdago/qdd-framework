@@ -1,0 +1,207 @@
+diff --git c/cobros/cli.py w/cobros/cli.py
+index 3125154..4788cd3 100644
+--- c/cobros/cli.py
++++ w/cobros/cli.py
+@@ -110,6 +110,21 @@ def construir():
+     ce.add_argument("cliente_id", type=int)
+     ce.add_argument("email")
+ 
++    pn = sub.add_parser("producto-nuevo")
++    pn.add_argument("sku")
++    pn.add_argument("nombre")
++    pn.add_argument("precio_centavos", type=int)
++    pn.add_argument("costo_centavos", type=int)
++    pn.add_argument("stock", type=int)
++
++    pr = sub.add_parser("producto")
++    pr.add_argument("factura_id", type=int)
++    pr.add_argument("sku")
++    pr.add_argument("cantidad", type=int)
++
++    st = sub.add_parser("stock")
++    st.add_argument("sku")
++
+     co = sub.add_parser("compensar")
+     co.add_argument("factura_id", type=int)
+     co.add_argument("monto_centavos", type=int)
+@@ -202,6 +217,12 @@ def ejecutar(t, args):
+         print(pesos(t.nota_de_credito(args.factura_id, args.neto_centavos, args.motivo)["total"]))
+     elif args.comando == "cambiar-email":
+         t.cambiar_email(args.cliente_id, args.email)
++    elif args.comando == "producto-nuevo":
++        t.crear_producto(args.sku, args.nombre, args.precio_centavos, args.costo_centavos, args.stock)
++    elif args.comando == "producto":
++        t.agregar_producto(args.factura_id, args.sku, args.cantidad)
++    elif args.comando == "stock":
++        print(t.stock(args.sku))
+     elif args.comando == "compensar":
+         print(t.compensar(args.factura_id, args.monto_centavos, args.motivo).id)
+     elif args.comando == "reporte-contable":
+diff --git c/cobros/facturas.py w/cobros/facturas.py
+index d6fb462..6143cb9 100644
+--- c/cobros/facturas.py
++++ w/cobros/facturas.py
+@@ -21,15 +21,16 @@ class Facturas:
+             raise KeyError(f"no existe la factura {factura_id}")
+         return self.facturas[factura_id]
+ 
+-    def agregar_linea(self, factura_id, descripcion, cantidad, precio_centavos):
++    def agregar_linea(self, factura_id, descripcion, cantidad, precio_centavos, sku=None):
+         factura = self.factura(factura_id)
+         if factura.estado != "borrador":
+             raise ValueError("solo se agregan líneas a una factura en borrador")
+-        if cantidad <= 0:
+-            raise ValueError("la cantidad tiene que ser positiva")
++        if not isinstance(cantidad, int) or cantidad <= 0:
++            raise ValueError("la cantidad tiene que ser un entero positivo")
+         if not isinstance(precio_centavos, int) or precio_centavos < 0:
+             raise ValueError("el precio va en centavos, entero y no negativo")
+-        factura.lineas.append(Linea(descripcion=descripcion, cantidad=cantidad, precio_centavos=precio_centavos))
++        factura.lineas.append(Linea(descripcion=descripcion, cantidad=cantidad, precio_centavos=precio_centavos,
++                                    sku=sku))
+         self.guardar()
+         return factura
+ 
+@@ -39,6 +40,7 @@ class Facturas:
+             raise ValueError(f"la factura {factura_id} ya está {factura.estado}")
+         if not factura.lineas:
+             raise ValueError("no se emite una factura sin líneas")
++        self._descontar_stock(factura)
+         factura.estado = "emitida"
+         self.guardar()
+         self._registrar("factura_emitida", factura_id=factura_id, total=self.totales(factura_id)["total"])
+diff --git c/cobros/inventario.py w/cobros/inventario.py
+new file mode 100644
+index 0000000..c54293e
+--- /dev/null
++++ w/cobros/inventario.py
+@@ -0,0 +1,46 @@
++"""Inventario: productos con stock que se venden como líneas de factura."""
++from collections import Counter
++
++from .modelo import Producto
++
++
++class Inventario:
++    def crear_producto(self, sku, nombre, precio_centavos, costo_centavos, stock):
++        sku = sku.strip()
++        if not sku:
++            raise ValueError("el producto necesita un SKU")
++        if sku in self.productos:
++            raise ValueError(f"ya existe el producto {sku}")
++        for nombre_campo, valor in (("precio", precio_centavos), ("costo", costo_centavos), ("stock", stock)):
++            if not isinstance(valor, int) or valor < 0:
++                raise ValueError(f"el {nombre_campo} va en enteros no negativos (los montos, en centavos)")
++        producto = Producto(sku=sku, nombre=nombre, precio_centavos=precio_centavos, costo_centavos=costo_centavos,
++                            stock=stock)
++        self.productos[sku] = producto
++        self.guardar()
++        return producto
++
++    def producto(self, sku):
++        if sku not in self.productos:
++            raise KeyError(f"no existe el producto {sku}")
++        return self.productos[sku]
++
++    def stock(self, sku):
++        return self.producto(sku).stock
++
++    def agregar_producto(self, factura_id, sku, cantidad):
++        """Una línea con el nombre y el precio de hoy del producto. El stock no se toca hasta emitir."""
++        p = self.producto(sku)
++        return self.agregar_linea(factura_id, p.nombre, cantidad, p.precio_centavos, sku=p.sku)
++
++    def _descontar_stock(self, factura):
++        """Al emitir: revisa todo antes de tocar nada, sumando las líneas del mismo producto; si falta, no descuenta."""
++        pedidas = Counter()
++        for linea in factura.lineas:
++            if linea.sku is not None:
++                pedidas[linea.sku] += linea.cantidad
++        for sku, cantidad in pedidas.items():
++            if self.producto(sku).stock < cantidad:
++                raise ValueError(f"no alcanza el stock de {sku}: hay {self.producto(sku).stock}, se piden {cantidad}")
++        for sku, cantidad in pedidas.items():
++            self.productos[sku].stock -= cantidad
+diff --git c/cobros/modelo.py w/cobros/modelo.py
+index ab98a85..dda525c 100644
+--- c/cobros/modelo.py
++++ w/cobros/modelo.py
+@@ -21,6 +21,7 @@ class Linea:
+     descripcion: str
+     cantidad: int
+     precio_centavos: int
++    sku: str | None = None         # el producto, si la línea es de uno con stock
+ 
+     def subtotal(self):
+         return self.cantidad * self.precio_centavos
+@@ -72,6 +73,15 @@ class Compensacion:
+     creado_en: datetime
+ 
+ 
++@dataclass
++class Producto:
++    sku: str
++    nombre: str
++    precio_centavos: int
++    costo_centavos: int
++    stock: int
++
++
+ def a_dict(obj):
+     d = asdict(obj)
+     for k, v in list(d.items()):
+diff --git c/cobros/persistencia.py w/cobros/persistencia.py
+index a2ad080..a5c6a2b 100644
+--- c/cobros/persistencia.py
++++ w/cobros/persistencia.py
+@@ -4,7 +4,7 @@ import logging
+ import os
+ from contextlib import contextmanager
+ 
+-from .modelo import (a_dict, ahora_utc, cliente_de, compensacion_de, factura_de, fecha, pago_de,
++from .modelo import (Producto, a_dict, ahora_utc, cliente_de, compensacion_de, factura_de, fecha, pago_de,
+                      reembolso_de)
+ 
+ log = logging.getLogger("cobros")
+@@ -21,6 +21,7 @@ class Persistencia:
+         self.pagos = {}
+         self.reembolsos = {}
+         self.cupones = {}
++        self.productos = {}
+         self.compensaciones = {}
+         self._en_lote = False
+         self._cargar()
+@@ -49,6 +50,7 @@ class Persistencia:
+         self.pagos = {p["id"]: pago_de(p) for p in datos.get("pagos", [])}
+         self.reembolsos = {r["id"]: reembolso_de(r) for r in datos.get("reembolsos", [])}
+         self.cupones = {c["codigo"]: {**c, "vence_en": fecha(c["vence_en"])} for c in datos.get("cupones", [])}
++        self.productos = {p["sku"]: Producto(**p) for p in datos.get("productos", [])}
+         self.compensaciones = {c["id"]: compensacion_de(c) for c in datos.get("compensaciones", [])}
+ 
+     @contextmanager
+@@ -71,6 +73,7 @@ class Persistencia:
+             "pagos": [a_dict(p) for p in self.pagos.values()],
+             "reembolsos": [a_dict(r) for r in self.reembolsos.values()],
+             "cupones": [{**c, "vence_en": c["vence_en"].isoformat()} for c in self.cupones.values()],
++            "productos": [a_dict(p) for p in self.productos.values()],
+             "compensaciones": [a_dict(c) for c in self.compensaciones.values()],
+         }
+         temporal = self._archivo() + ".tmp"
+diff --git c/cobros/tienda.py w/cobros/tienda.py
+index dfded0c..35e12c7 100644
+--- c/cobros/tienda.py
++++ w/cobros/tienda.py
+@@ -2,11 +2,12 @@
+ Cada parte vive en su módulo; Tienda las junta y es lo único que se usa desde afuera."""
+ from .clientes import Clientes
+ from .facturas import Facturas
++from .inventario import Inventario
+ from .pagos import Pagos
+ from .persistencia import Persistencia
+ from .reglas import (IVA_PORCENTAJE, MONEDAS, VOLUMEN_PORCENTAJE, VOLUMEN_UNIDADES, ZONA_CONTABLE,  # noqa: F401
+                      descuento_por_volumen, dia, normalizar_email, porcentaje_al_par)
+ 
+ 
+-class Tienda(Persistencia, Clientes, Facturas, Pagos):
++class Tienda(Persistencia, Clientes, Facturas, Pagos, Inventario):
+     pass

@@ -1,0 +1,132 @@
+diff --git a/cobros/cli.py b/cobros/cli.py
+index 8f26474..3125154 100644
+--- a/cobros/cli.py
++++ b/cobros/cli.py
+@@ -110,6 +110,11 @@ def construir():
+     ce.add_argument("cliente_id", type=int)
+     ce.add_argument("email")
+ 
++    co = sub.add_parser("compensar")
++    co.add_argument("factura_id", type=int)
++    co.add_argument("monto_centavos", type=int)
++    co.add_argument("motivo")
++
+     rc = sub.add_parser("reporte-contable")
+     rc.add_argument("anio", type=int)
+     rc.add_argument("mes", type=int)
+@@ -197,6 +202,8 @@ def ejecutar(t, args):
+         print(pesos(t.nota_de_credito(args.factura_id, args.neto_centavos, args.motivo)["total"]))
+     elif args.comando == "cambiar-email":
+         t.cambiar_email(args.cliente_id, args.email)
++    elif args.comando == "compensar":
++        print(t.compensar(args.factura_id, args.monto_centavos, args.motivo).id)
+     elif args.comando == "reporte-contable":
+         print(t.reporte_contable(args.anio, args.mes))
+     elif args.comando == "suscribir":
+diff --git a/cobros/modelo.py b/cobros/modelo.py
+index 97c03a8..ab98a85 100644
+--- a/cobros/modelo.py
++++ b/cobros/modelo.py
+@@ -60,6 +60,18 @@ class Reembolso:
+     unidades: int | None = None
+ 
+ 
++@dataclass
++class Compensacion:
++    """Plata que se le reconoce al cliente por un pedido malo: queda a su favor en el estado de cuenta. No es un
++    reembolso a la tarjeta, que nunca supera lo pagado."""
++    id: int
++    factura_id: int
++    cliente_id: int
++    monto_centavos: int
++    motivo: str
++    creado_en: datetime
++
++
+ def a_dict(obj):
+     d = asdict(obj)
+     for k, v in list(d.items()):
+@@ -97,6 +109,12 @@ def pago_de(d):
+     return Pago(**d)
+ 
+ 
++def compensacion_de(d):
++    d = dict(d)
++    d["creado_en"] = fecha(d["creado_en"])
++    return Compensacion(**d)
++
++
+ def reembolso_de(d):
+     d = dict(d)
+     d["creado_en"] = fecha(d["creado_en"])
+diff --git a/cobros/tienda.py b/cobros/tienda.py
+index 2f56793..226c206 100644
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
+@@ -6,8 +6,8 @@ import os
+ from datetime import date, timedelta, timezone
+ from zoneinfo import ZoneInfo
+ 
+-from .modelo import (Cliente, Factura, Linea, Pago, Reembolso, a_dict, ahora_utc,
+-                     cliente_de, factura_de, fecha, pago_de, reembolso_de)
++from .modelo import (Cliente, Compensacion, Factura, Linea, Pago, Reembolso, a_dict, ahora_utc,
++                     cliente_de, compensacion_de, factura_de, fecha, pago_de, reembolso_de)
+ from .tarjetas import marca_de, final_de
+ 
+ IVA_PORCENTAJE = 19
+@@ -30,6 +30,7 @@ class Tienda:
+         self.pagos = {}
+         self.reembolsos = {}
+         self.cupones = {}
++        self.compensaciones = {}
+         self._cargar()
+ 
+     # ── Persistencia ──────────────────────────────────────────────────────────
+@@ -58,6 +59,7 @@ class Tienda:
+         self.pagos = {p["id"]: pago_de(p) for p in datos.get("pagos", [])}
+         self.reembolsos = {r["id"]: reembolso_de(r) for r in datos.get("reembolsos", [])}
+         self.cupones = {c["codigo"]: {**c, "vence_en": fecha(c["vence_en"])} for c in datos.get("cupones", [])}
++        self.compensaciones = {c["id"]: compensacion_de(c) for c in datos.get("compensaciones", [])}
+ 
+     def guardar(self):
+         datos = {
+@@ -66,6 +68,7 @@ class Tienda:
+             "pagos": [a_dict(p) for p in self.pagos.values()],
+             "reembolsos": [a_dict(r) for r in self.reembolsos.values()],
+             "cupones": [{**c, "vence_en": c["vence_en"].isoformat()} for c in self.cupones.values()],
++            "compensaciones": [a_dict(c) for c in self.compensaciones.values()],
+         }
+         temporal = self._archivo() + ".tmp"
+         with open(temporal, "w", encoding="utf-8") as f:
+@@ -453,8 +456,30 @@ class Tienda:
+         pagado = sum(p.monto_centavos for p in pagos)
+         reembolsado = sum(r.monto_centavos for p in pagos for r in self.reembolsos_de(p.id))
+         notas = sum(n["total"] for f in emitidas for n in f.notas)
++        compensado = sum(c.monto_centavos for c in self.compensaciones_de(cliente_id))
+         return {"facturado": facturado, "pagado": pagado, "reembolsado": reembolsado, "notas": notas,
+-                "saldo": facturado - pagado + reembolsado - notas}
++                "compensado": compensado, "saldo": facturado - pagado + reembolsado - notas - compensado}
++
++    def compensar(self, factura_id, monto_centavos, motivo):
++        """Le reconoce plata al cliente por esa factura. Queda a su favor en el estado de cuenta y puede superar lo
++        pagado: por eso no es un reembolso a la tarjeta, que nunca devuelve más de lo cobrado (pedido 8)."""
++        factura = self.factura(factura_id)
++        if not isinstance(monto_centavos, int) or monto_centavos <= 0:
++            raise ValueError("el monto va en centavos, entero y positivo")
++        if factura.estado != "emitida":
++            raise ValueError(f"la factura {factura_id} está {factura.estado}: solo se compensa una emitida")
++        if not motivo or not motivo.strip():
++            raise ValueError("la compensación necesita un motivo")
++        c = Compensacion(id=self._siguiente(self.compensaciones), factura_id=factura.id, cliente_id=factura.cliente_id,
++                         monto_centavos=monto_centavos, motivo=motivo.strip(), creado_en=self.reloj())
++        self.compensaciones[c.id] = c
++        self.guardar()
++        self._auditar("compensacion", c)
++        return c
++
++    def compensaciones_de(self, cliente_id):
++        self.cliente(cliente_id)
++        return sorted((c for c in self.compensaciones.values() if c.cliente_id == cliente_id), key=lambda c: c.id)
+ 
+     def reembolsos_de(self, pago_id):
+         return [r for r in self.reembolsos.values() if r.pago_id == pago_id]

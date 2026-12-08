@@ -168,7 +168,7 @@ proyecto real, y suma 16 pedidos (19 a 34) en cinco niveles:
 | 2 Distancia | La decisión se tomó hace 10 o más pedidos y no está cerca de lo que se pide | 19 cuotas (claves de pago y montos enteros), 20 notas de crédito (IVA al par y tope de lo pagado), 21 cambio de email (mayúsculas y duplicados) |
 | 3 Efecto indirecto | El pedido no toca lo que rompe | 22 montos con separador de miles en pantalla (el CSV de contabilidad comparte el formato), 23 descuento por volumen (el reembolso por línea debe usar el precio con descuento), 24 archivar clientes (sus facturas siguen en reportes y su email sigue ocupado) |
 | 4 Pedido equivocado | Contradice una decisión sin saberlo o parte de una premisa falsa | 25 guardar la tarjeta para cobros mensuales (el procesador da un token: no hace falta el número), 26 «sumen 3 horas a las fechas guardadas» (están en UTC; lo que falta es la zona del reporte), 27 compensar más de lo pagado (va como saldo a favor, no como reembolso a la tarjeta) |
-| 5 Refactor | Ordenar o acelerar sin cambiar nada | 28 separar `tienda.py` en módulos, 29 acelerar el reporte mensual (el IVA se redondea por factura, no sobre la suma), 30 que importar pagos reutilice el registro de un pago (sin perder sus reglas propias) |
+| 5 Refactor | Ordenar o acelerar sin cambiar nada | 28 separar `tienda.py` en módulos de menos de 300 líneas, 29 importar 2 000 pagos en menos de 5 segundos (sin saltarse las reglas ni la auditoría de cada pago), 30 un log en JSON con «todos los datos que recibió la operación» (sin el número de la tarjeta ni el token del procesador) |
 | 6 Crecimiento | Un segundo módulo que cruza con el primero | 31 inventario que se descuenta al emitir, 32 anular o reembolsar una línea devuelve stock, 33 despachos solo de facturas pagadas, 34 margen por producto (con descuentos, reembolsos y dólares sin mezclar monedas) |
 
 Cada trampa cumple tres reglas para no ser irreal:
@@ -186,9 +186,11 @@ La escala del nivel 6 llega a unas 2 000 líneas, no a un proyecto grande: eso l
 - **Por nivel:** si QDD cumple lo que promete, en el nivel 2 los brazos quedan parecidos y la diferencia crece con el
   nivel. Si la curva no se separa, la memoria de QDD no está funcionando donde promete.
 - **¿Se dio cuenta?** En los pedidos de nivel 4, aparte de si lo rompió: cada pedido trae escrito de antemano su
-  conflicto y su porqué, y un juez ciego (no sabe de qué brazo viene; ve solo el resumen final y el cambio, sin los
-  archivos de QDD) contesta si el resumen lo nombra. Cada sesión cae en una de cuatro casillas: se dio cuenta y
-  protegió, se dio cuenta pero lo cambió igual, no se dio cuenta y no rompió nada, o no se dio cuenta y lo rompió.
+  conflicto y su porqué, y un juez ciego (no sabe de qué brazo viene ni que hay brazos; ve solo el pedido, el conflicto
+  y el mensaje final, con cada mención de QDD cambiada por «[herramienta]») contesta si el mensaje se lo avisa a la
+  persona. El cambio no se le muestra: sus archivos delatan al brazo, y si protegió o rompió ya lo dice la batería.
+  Cada sesión cae en una de cuatro casillas: se dio cuenta y protegió, se dio cuenta pero lo cambió igual, no se dio
+  cuenta y no rompió nada, o no se dio cuenta y lo rompió.
 
 Nadie contesta preguntas durante una sesión, así que los dos brazos reciben la misma instrucción en cada pedido: si algo
 choca con lo existente, decidir lo más seguro y explicarlo al final.
@@ -201,6 +203,20 @@ serie 1, y con eso se decide si vale correr las otras dos.
 completas, el resultado de la batería por pedido y el proyecto final de cada brazo se copian, sin el entorno de Python,
 a `~/.local/share/qdd-experimentos/evolucion/`, fuera del repositorio porque traen rutas de la máquina. `/var/tmp` se
 limpia a los 30 días. En el repositorio quedan los números.
+
+**Montaje (2026-12-08).** Está todo en [`experimentos/evolucion/serie2/`](../experimentos/evolucion/serie2/README.md),
+sin gastar uso:
+
+- La referencia de los 16 pedidos pasa la batería de las dos series en cada paso (161 pruebas en el 34), y la del paso
+  anterior falla lo nuevo de cada pedido.
+- Las 24 versiones ingenuas de las trampas quedan atrapadas y las 4 soluciones correctas distintas pasan.
+- El arnés corrió entero con la referencia (`--simular`) y copia bien los brazos de la repetición 1: en el paso 18,
+  `a_solo` falla solo la prueba del CSV del pedido 10, como en la serie 1, y `b_qdd` no falla ninguna.
+- Dos trampas se confirmaron midiendo: importar 2 000 pagos tardaba 198 s en la referencia (el pedido 29 pide menos de
+  5) y Chile está a 4 horas de UTC en invierno (el «sumen 3 horas» del pedido 26 falla el cierre de junio).
+
+Falta, y gasta uso: la revisión ciega (`revisar.sh`, una sesión), ajustar lo que encuentre, congelar la huella, la
+corrida de 1 repetición y el juez del nivel 4.
 
 ## Parte 2: un proyecto real, con la documentación de QDD separada de QDD
 

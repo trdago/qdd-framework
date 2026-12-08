@@ -130,3 +130,21 @@ func TestDatos_ElMensajeDiceComoSeEscribeElContrato_FND382(t *testing.T) {
 		}
 	}
 }
+
+// FND-387: un parche guardado como fixture (.diff, .patch) es texto de otro código, no código del módulo: sus líneas
+// «+ open(...)» no son un borde de datos que pida contrato.
+func TestDatos_UnParcheGuardadoNoEsUnBordeDeDatos_FND387(t *testing.T) {
+	root, escribir := repoConCobros(t, fichaCobros)
+	parche := "--- a/cobros/tienda.py\n+++ b/cobros/tienda.py\n@@ -1,2 +1,4 @@\n+import csv\n+def exportar_csv(ruta):\n+    csv.writer(open(ruta, 'w'))\n"
+	escribir("cobros/referencia/29.diff", parche)
+	escribir("cobros/referencia/30.patch", parche)
+	for _, x := range RunModuleHeartCheck(root, false) {
+		if strings.HasPrefix(x.RuleID, "DATA-") {
+			t.Fatalf("un parche guardado no es código que toque datos: %+v", x)
+		}
+	}
+	escribir("cobros/tienda.py", "import csv\n\ndef exportar_csv(ruta):\n    csv.writer(open(ruta, 'w'))\n")
+	if _, ok := reglasDeDatos(RunModuleHeartCheck(root, false))["DATA-01-SIN-PRUEBA"]; !ok {
+		t.Fatal("el mismo código en un archivo fuente sigue pidiendo su prueba")
+	}
+}

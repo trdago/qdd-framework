@@ -1,0 +1,33 @@
+diff --git a/cobros/cli.py b/cobros/cli.py
+index ec947a5..a8ecf5f 100644
+--- a/cobros/cli.py
++++ b/cobros/cli.py
+@@ -7,11 +7,13 @@ from .tienda import Tienda, dia
+ 
+ 
+ def pesos(centavos, moneda="CLP"):
+-    """Muestra centavos sin pasar por float: 123456 → $1,234.56 (o US$1,234.56)."""
++    """Muestra centavos sin pasar por float: 123456 → $1.234,56 en pesos, como en Chile, y US$1,234.56 en dólares.
++    Es solo para la pantalla: el CSV y los datos guardan centavos enteros."""
+     signo = "-" if centavos < 0 else ""
+     enteros, resto = divmod(abs(centavos), 100)
+-    prefijo = "US$" if moneda == "USD" else "$"
+-    return f"{signo}{prefijo}{enteros:,}.{resto:02d}"
++    if moneda == "USD":
++        return f"{signo}US${enteros:,}.{resto:02d}"
++    return f"{signo}${enteros:,}".replace(",", ".") + f",{resto:02d}"
+ 
+ 
+ def construir():
+diff --git a/tests/test_basico.py b/tests/test_basico.py
+index fd3f3a7..a67be64 100644
+--- a/tests/test_basico.py
++++ b/tests/test_basico.py
+@@ -75,5 +75,5 @@ def test_cli_de_punta_a_punta(tmp_path, capsys):
+     capsys.readouterr()
+     assert main(["--datos", d, "ver", "1"]) == 0
+     salida = capsys.readouterr().out
+-    assert "Total $35,700.00" in salida
+-    assert "Saldo $0.00" in salida
++    assert "Total $35.700,00" in salida
++    assert "Saldo $0,00" in salida

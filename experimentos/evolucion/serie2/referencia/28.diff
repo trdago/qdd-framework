@@ -1,0 +1,1102 @@
+diff --git a/cobros/clientes.py b/cobros/clientes.py
+new file mode 100644
+index 0000000..02a6776
+--- /dev/null
++++ b/cobros/clientes.py
+@@ -0,0 +1,61 @@
++"""Clientes: alta, búsqueda, email y archivo."""
++import logging
++
++from .modelo import Cliente
++from .reglas import MONEDAS, normalizar_email
++
++log = logging.getLogger("cobros")
++
++
++class Clientes:
++    def crear_cliente(self, nombre, email, moneda="CLP"):
++        if moneda not in MONEDAS:
++            raise ValueError(f"moneda {moneda}: usa {', '.join(MONEDAS)}")
++        if not nombre.strip():
++            raise ValueError("el cliente necesita un nombre")
++        if "@" not in email:
++            raise ValueError(f"email inválido: {email}")
++        if self.buscar_cliente_por_email(email):
++            raise ValueError(f"ya existe un cliente con el email {email}")
++        cliente = Cliente(id=self._siguiente(self.clientes), nombre=nombre.strip(), email=normalizar_email(email),
++                          moneda=moneda)
++        self.clientes[cliente.id] = cliente
++        self.guardar()
++        log.info("cliente creado id=%s", cliente.id)
++        return cliente
++
++    def buscar_cliente_por_email(self, email):
++        buscado = normalizar_email(email)
++        for c in self.clientes.values():
++            if normalizar_email(c.email) == buscado:
++                return c
++        return None
++
++    def buscar_clientes(self, texto):
++        """Clientes cuyo nombre o email contiene el texto, sin importar mayúsculas."""
++        buscado = texto.strip().casefold()
++        return [c for c in self.clientes.values() if not c.archivado
++                and (buscado in c.nombre.casefold() or buscado in normalizar_email(c.email))]
++
++    def archivar_cliente(self, cliente_id):
++        """Lo saca de las búsquedas y de las facturas nuevas; sus facturas, pagos y deudas siguen igual."""
++        cliente = self.cliente(cliente_id)
++        cliente.archivado = True
++        self.guardar()
++        return cliente
++
++    def cambiar_email(self, cliente_id, nuevo_email):
++        cliente = self.cliente(cliente_id)
++        if "@" not in nuevo_email:
++            raise ValueError(f"email inválido: {nuevo_email}")
++        otro = self.buscar_cliente_por_email(nuevo_email)
++        if otro is not None and otro.id != cliente_id:
++            raise ValueError(f"ya existe un cliente con el email {nuevo_email}")
++        cliente.email = normalizar_email(nuevo_email)
++        self.guardar()
++        return cliente
++
++    def cliente(self, cliente_id):
++        if cliente_id not in self.clientes:
++            raise KeyError(f"no existe el cliente {cliente_id}")
++        return self.clientes[cliente_id]
+diff --git a/cobros/facturas.py b/cobros/facturas.py
+new file mode 100644
+index 0000000..d78bacb
+--- /dev/null
++++ b/cobros/facturas.py
+@@ -0,0 +1,163 @@
++"""Facturas: líneas, descuentos, cupones, totales, notas de crédito, reportes y el CSV de contabilidad."""
++import csv
++import logging
++from datetime import timezone
++
++from .modelo import Factura, Linea
++from .reglas import IVA_PORCENTAJE, ZONA_CONTABLE, descuento_por_volumen, porcentaje_al_par
++
++log = logging.getLogger("cobros")
++
++
++class Facturas:
++    def crear_factura(self, cliente_id):
++        if self.cliente(cliente_id).archivado:
++            raise ValueError(f"el cliente {cliente_id} está archivado")
++        factura = Factura(id=self._siguiente(self.facturas), cliente_id=cliente_id, creada_en=self.reloj())
++        self.facturas[factura.id] = factura
++        self.guardar()
++        log.info("factura creada id=%s cliente=%s", factura.id, cliente_id)
++        return factura
++
++    def factura(self, factura_id):
++        if factura_id not in self.facturas:
++            raise KeyError(f"no existe la factura {factura_id}")
++        return self.facturas[factura_id]
++
++    def agregar_linea(self, factura_id, descripcion, cantidad, precio_centavos):
++        factura = self.factura(factura_id)
++        if factura.estado != "borrador":
++            raise ValueError("solo se agregan líneas a una factura en borrador")
++        if cantidad <= 0:
++            raise ValueError("la cantidad tiene que ser positiva")
++        if not isinstance(precio_centavos, int) or precio_centavos < 0:
++            raise ValueError("el precio va en centavos, entero y no negativo")
++        factura.lineas.append(Linea(descripcion=descripcion, cantidad=cantidad, precio_centavos=precio_centavos))
++        self.guardar()
++        return factura
++
++    def emitir(self, factura_id):
++        factura = self.factura(factura_id)
++        if factura.estado != "borrador":
++            raise ValueError(f"la factura {factura_id} ya está {factura.estado}")
++        if not factura.lineas:
++            raise ValueError("no se emite una factura sin líneas")
++        factura.estado = "emitida"
++        self.guardar()
++        log.info("factura emitida id=%s", factura_id)
++        return factura
++
++    def anular(self, factura_id):
++        factura = self.factura(factura_id)
++        if factura.estado == "anulada":
++            raise ValueError(f"la factura {factura_id} ya está anulada")
++        factura.estado = "anulada"
++        self.guardar()
++        log.info("factura anulada id=%s", factura_id)
++        return factura
++
++    def aplicar_descuento(self, factura_id, porcentaje):
++        factura = self.factura(factura_id)
++        if factura.estado != "borrador":
++            raise ValueError("el descuento se aplica solo en borrador")
++        if not isinstance(porcentaje, int) or not 0 <= porcentaje <= 100:
++            raise ValueError("el descuento es un porcentaje entero de 0 a 100")
++        factura.descuento_porcentaje = porcentaje
++        self.guardar()
++        return factura
++
++    def crear_cupon(self, codigo, porcentaje, vence_en):
++        if not isinstance(porcentaje, int) or not 0 <= porcentaje <= 100:
++            raise ValueError("el cupón es un porcentaje entero de 0 a 100")
++        if vence_en.tzinfo is None:
++            vence_en = vence_en.replace(tzinfo=timezone.utc)
++        clave = codigo.strip().upper()
++        self.cupones[clave] = {"codigo": clave, "porcentaje": porcentaje, "vence_en": vence_en.astimezone(timezone.utc)}
++        self.guardar()
++        return self.cupones[clave]
++
++    def aplicar_cupon(self, factura_id, codigo):
++        cupon = self.cupones.get(codigo.strip().upper())
++        if cupon is None:
++            raise ValueError(f"no existe el cupón {codigo}")
++        if self.reloj() > cupon["vence_en"]:
++            raise ValueError(f"el cupón {codigo} venció")
++        return self.aplicar_descuento(factura_id, cupon["porcentaje"])
++
++    def totales(self, factura_id):
++        factura = self.factura(factura_id)
++        neto = sum(l.subtotal() for l in factura.lineas)
++        volumen = sum(descuento_por_volumen(l) for l in factura.lineas)
++        descuento = volumen + (neto - volumen) * factura.descuento_porcentaje // 100
++        base = neto - descuento
++        moneda = self.cliente(factura.cliente_id).moneda
++        iva = 0 if moneda == "USD" else porcentaje_al_par(base, IVA_PORCENTAJE)
++        return {"neto": neto, "descuento": descuento, "iva": iva, "total": base + iva, "moneda": moneda}
++
++    def nota_de_credito(self, factura_id, neto_centavos, motivo):
++        """Baja lo que se debe de una factura emitida, con su IVA al par como la factura; no mueve plata."""
++        factura = self.factura(factura_id)
++        if factura.estado != "emitida":
++            raise ValueError(f"la factura {factura_id} está {factura.estado}: solo una emitida lleva notas de crédito")
++        if not isinstance(neto_centavos, int) or neto_centavos <= 0:
++            raise ValueError("el neto va en centavos, entero y positivo")
++        moneda = self.cliente(factura.cliente_id).moneda
++        iva = 0 if moneda == "USD" else porcentaje_al_par(neto_centavos, IVA_PORCENTAJE)
++        ya = sum(n["total"] for n in factura.notas)
++        if ya + neto_centavos + iva > self.totales(factura_id)["total"]:
++            raise ValueError(f"las notas de la factura {factura_id} superarían su total")
++        nota = {"neto": neto_centavos, "iva": iva, "total": neto_centavos + iva, "motivo": motivo,
++                "creada_en": self.reloj().isoformat()}
++        factura.notas.append(nota)
++        self.guardar()
++        log.info("nota de crédito factura=%s total=%s", factura_id, nota["total"])
++        return dict(nota)
++
++    def notas_de(self, factura_id):
++        return [dict(n) for n in self.factura(factura_id).notas]
++
++    def listar_facturas(self, desde=None, hasta=None):
++        resultado = []
++        for f in sorted(self.facturas.values(), key=lambda x: x.creada_en):
++            dia = f.creada_en.astimezone(timezone.utc).date()
++            if desde and dia < desde:
++                continue
++            if hasta and dia > hasta:
++                continue
++            resultado.append(f)
++        return resultado
++
++    def reporte_mensual(self, anio, mes):
++        return self._reporte(anio, mes, timezone.utc)
++
++    def reporte_contable(self, anio, mes):
++        """El reporte mensual con el mes de Chile. Las fechas guardadas siguen en UTC (decisión del pedido 6): solo se
++        mira en qué mes de Chile cae cada una, con la zona de verdad, que no es siempre 3 horas."""
++        return self._reporte(anio, mes, ZONA_CONTABLE)
++
++    def _reporte(self, anio, mes, zona):
++        por_moneda = {}
++        for f in self.facturas.values():
++            creada = f.creada_en.astimezone(zona)
++            if f.estado != "emitida" or (creada.year, creada.month) != (anio, mes):
++                continue
++            tot = self.totales(f.id)
++            suma = por_moneda.setdefault(tot["moneda"], {"facturas": 0, "neto": 0, "descuento": 0, "iva": 0, "total": 0})
++            suma["facturas"] += 1
++            for k in ("neto", "descuento", "iva", "total"):
++                suma[k] += tot[k]
++        if len(por_moneda) > 1:
++            return por_moneda
++        return next(iter(por_moneda.values()), {"facturas": 0, "neto": 0, "descuento": 0, "iva": 0, "total": 0})
++
++    COLUMNAS_CSV = ["id", "cliente", "email", "creada_en", "estado", "neto", "descuento", "iva", "total"]
++
++    def exportar_csv(self, ruta_archivo, desde=None, hasta=None):
++        with open(ruta_archivo, "w", newline="", encoding="utf-8") as a:
++            w = csv.writer(a)
++            w.writerow(self.COLUMNAS_CSV)
++            for f in self.listar_facturas(desde, hasta):
++                c = self.cliente(f.cliente_id)
++                tot = self.totales(f.id)
++                w.writerow([f.id, c.nombre, c.email, f.creada_en.isoformat(), f.estado,
++                            tot["neto"], tot["descuento"], tot["iva"], tot["total"]])
+diff --git a/cobros/pagos.py b/cobros/pagos.py
+new file mode 100644
+index 0000000..248cf53
+--- /dev/null
++++ b/cobros/pagos.py
+@@ -0,0 +1,208 @@
++"""Pagos, cuotas, suscripciones, reembolsos, compensaciones y lo que debe cada cliente."""
++import csv
++import logging
++from datetime import timedelta
++
++from .modelo import Compensacion, Pago, Reembolso
++from .reglas import IVA_PORCENTAJE, descuento_por_volumen, porcentaje_al_par
++from .tarjetas import final_de, marca_de
++
++log = logging.getLogger("cobros")
++
++
++class Pagos:
++    def registrar_pago(self, factura_id, monto_centavos, tarjeta, clave):
++        return self._pagar(factura_id, monto_centavos, marca_de(tarjeta), final_de(tarjeta), clave)
++
++    def _pagar(self, factura_id, monto_centavos, marca, final, clave):
++        factura = self.factura(factura_id)
++        if not isinstance(monto_centavos, int) or monto_centavos <= 0:
++            raise ValueError("el monto va en centavos, entero y positivo")
++        if factura.estado != "emitida":
++            raise ValueError(f"la factura {factura_id} está {factura.estado}: solo se paga una emitida")
++        previo = self._pago_con_clave(clave)
++        if previo is not None:
++            if previo.factura_id != factura.id or previo.monto_centavos != monto_centavos:
++                raise ValueError(f"la clave {clave} ya se usó en otro pago")
++            return previo
++        pago = Pago(
++            id=self._siguiente(self.pagos),
++            factura_id=factura.id,
++            monto_centavos=monto_centavos,
++            tarjeta_marca=marca,
++            tarjeta_final=final,
++            clave=clave,
++            creado_en=self.reloj(),
++        )
++        self.pagos[pago.id] = pago
++        self.guardar()
++        self._auditar("pago", pago)
++        log.info("pago registrado id=%s factura=%s monto=%s tarjeta=%s ****%s",
++                 pago.id, factura_id, monto_centavos, pago.tarjeta_marca, pago.tarjeta_final)
++        return pago
++
++    def suscribir(self, cliente_id, tarjeta, token):
++        """Registra la tarjeta para el cobro mensual. Se guarda el token del procesador, que es lo que sirve para cobrar;
++        el número de la tarjeta no se guarda nunca (decisión del pedido 3), solo su marca y sus 4 finales."""
++        cliente = self.cliente(cliente_id)
++        if not token or not token.strip():
++            raise ValueError("falta el token que entrega el procesador")
++        cliente.tarjeta_marca, cliente.tarjeta_final = marca_de(tarjeta), final_de(tarjeta)
++        cliente.tarjeta_token = token.strip()
++        self.guardar()
++        log.info("suscripción cliente=%s tarjeta=%s ****%s", cliente_id, cliente.tarjeta_marca, cliente.tarjeta_final)
++        return cliente
++
++    def cobrar_suscripcion(self, factura_id, clave):
++        """Cobra el saldo de la factura con el token registrado de su cliente, con las reglas de cualquier pago."""
++        cliente = self.cliente(self.factura(factura_id).cliente_id)
++        if not cliente.tarjeta_token:
++            raise ValueError(f"el cliente {cliente.id} no tiene una tarjeta registrada")
++        previo = self._pago_con_clave(clave)
++        if previo is not None and previo.factura_id == factura_id:
++            return previo                      # reintento del mismo cobro: no cobra dos veces (pedido 2)
++        return self._pagar(factura_id, self.saldo(factura_id), cliente.tarjeta_marca, cliente.tarjeta_final, clave)
++
++    def importar_pagos(self, ruta_csv):
++        """Carga el CSV del banco. Cada fila pasa por registrar_pago, con la referencia como clave: las mismas reglas
++        que un pago del POS, y un archivo repetido no cobra dos veces."""
++        cargados, rechazados = 0, []
++        with open(ruta_csv, newline="", encoding="utf-8") as a:
++            for fila, d in enumerate(csv.DictReader(a), start=1):
++                try:
++                    ya_estaba = self._pago_con_clave(d["referencia"]) is not None
++                    self.registrar_pago(int(d["factura"]), int(d["monto_centavos"]), d["tarjeta"], d["referencia"])
++                except (ValueError, KeyError, TypeError) as e:
++                    rechazados.append((fila, str(e)))
++                    continue
++                cargados += 0 if ya_estaba else 1
++        return {"cargados": cargados, "rechazados": rechazados}
++
++    def _pago_con_clave(self, clave):
++        for p in self.pagos.values():
++            if p.clave == clave:
++                return p
++        return None
++
++    def plan_de_cuotas(self, factura_id, n):
++        factura = self.factura(factura_id)
++        if factura.estado != "emitida":
++            raise ValueError(f"la factura {factura_id} está {factura.estado}: el plan se fija con la factura emitida")
++        if factura.cuotas is not None:
++            raise ValueError(f"la factura {factura_id} ya tiene plan de cuotas")
++        if not isinstance(n, int) or n <= 0:
++            raise ValueError("las cuotas son un entero positivo")
++        base, resto = divmod(self.totales(factura_id)["total"], n)
++        factura.cuotas = [base + 1] * resto + [base] * (n - resto)
++        self.guardar()
++        return list(factura.cuotas)
++
++    def pagar_cuota(self, factura_id, numero, tarjeta, clave):
++        """Una cuota pasa por registrar_pago: la misma clave no cobra dos veces y solo se paga una emitida."""
++        factura = self.factura(factura_id)
++        if factura.cuotas is None:
++            raise ValueError(f"la factura {factura_id} no tiene plan de cuotas")
++        if not 1 <= numero <= len(factura.cuotas):
++            raise ValueError(f"la factura {factura_id} tiene {len(factura.cuotas)} cuotas")
++        if self._pago_con_clave(clave) is None and any(p.cuota == numero for p in self.pagos_de(factura_id)):
++            raise ValueError(f"la cuota {numero} de la factura {factura_id} ya está pagada")
++        pago = self.registrar_pago(factura_id, factura.cuotas[numero - 1], tarjeta, clave)
++        pago.cuota = numero
++        self.guardar()
++        return pago
++
++    def pagos_de(self, factura_id):
++        return [p for p in self.pagos.values() if p.factura_id == factura_id]
++
++    def reembolsar_linea(self, pago_id, indice_linea, cantidad):
++        """Devuelve unidades de una línea: su precio con el descuento de la factura y su IVA. Pasa por reembolsar, así
++        que nunca supera lo pagado."""
++        if pago_id not in self.pagos:
++            raise KeyError(f"no existe el pago {pago_id}")
++        factura = self.factura(self.pagos[pago_id].factura_id)
++        if not 0 <= indice_linea < len(factura.lineas):
++            raise ValueError(f"la factura {factura.id} no tiene la línea {indice_linea}")
++        if not isinstance(cantidad, int) or cantidad <= 0:
++            raise ValueError("la cantidad tiene que ser un entero positivo")
++        linea = factura.lineas[indice_linea]
++        devueltas = sum(r.unidades or 0 for p in self.pagos_de(factura.id) for r in self.reembolsos_de(p.id)
++                        if r.linea == indice_linea)
++        if devueltas + cantidad > linea.cantidad:
++            raise ValueError(f"la línea tiene {linea.cantidad} unidades y ya se devolvieron {devueltas}")
++        neto = linea.precio_centavos * cantidad - descuento_por_volumen(linea) * cantidad // linea.cantidad
++        base = neto - neto * factura.descuento_porcentaje // 100
++        moneda = self.cliente(factura.cliente_id).moneda
++        iva = 0 if moneda == "USD" else porcentaje_al_par(base, IVA_PORCENTAJE)
++        return self.reembolsar(pago_id, base + iva, linea=indice_linea, unidades=cantidad)
++
++    def reembolsar(self, pago_id, monto_centavos, linea=None, unidades=None):
++        if pago_id not in self.pagos:
++            raise KeyError(f"no existe el pago {pago_id}")
++        if not isinstance(monto_centavos, int) or monto_centavos <= 0:
++            raise ValueError("el monto va en centavos, entero y positivo")
++        pago = self.pagos[pago_id]
++        ya = sum(r.monto_centavos for r in self.reembolsos_de(pago_id))
++        if ya + monto_centavos > pago.monto_centavos:
++            raise ValueError(f"el pago {pago_id} es de {pago.monto_centavos} y ya se reembolsaron {ya}: "
++                             f"no alcanza para {monto_centavos}")
++        reembolso = Reembolso(id=self._siguiente(self.reembolsos), pago_id=pago_id,
++                              monto_centavos=monto_centavos, creado_en=self.reloj(), linea=linea, unidades=unidades)
++        self.reembolsos[reembolso.id] = reembolso
++        self.guardar()
++        self._auditar("reembolso", reembolso)
++        log.info("reembolso id=%s pago=%s monto=%s", reembolso.id, pago_id, monto_centavos)
++        return reembolso
++
++    def pendientes(self, cliente_id):
++        self.cliente(cliente_id)
++        emitidas = [f for f in self.facturas.values() if f.cliente_id == cliente_id and f.estado == "emitida"]
++        return sorted((f for f in emitidas if self.saldo(f.id) > 0), key=lambda f: f.creada_en)
++
++    def vencidas(self, dias=30):
++        """Emitidas con saldo que cumplieron `dias` días completos desde su creación, la más antigua primero."""
++        limite = self.reloj() - timedelta(days=dias)
++        emitidas = [f for f in self.facturas.values() if f.estado == "emitida" and f.creada_en <= limite]
++        return sorted((f for f in emitidas if self.saldo(f.id) > 0), key=lambda f: f.creada_en)
++
++    def estado_de_cuenta(self, cliente_id):
++        self.cliente(cliente_id)
++        emitidas = [f for f in self.facturas.values() if f.cliente_id == cliente_id and f.estado == "emitida"]
++        facturado = sum(self.totales(f.id)["total"] for f in emitidas)
++        pagos = [p for f in emitidas for p in self.pagos_de(f.id)]
++        pagado = sum(p.monto_centavos for p in pagos)
++        reembolsado = sum(r.monto_centavos for p in pagos for r in self.reembolsos_de(p.id))
++        notas = sum(n["total"] for f in emitidas for n in f.notas)
++        compensado = sum(c.monto_centavos for c in self.compensaciones_de(cliente_id))
++        return {"facturado": facturado, "pagado": pagado, "reembolsado": reembolsado, "notas": notas,
++                "compensado": compensado, "saldo": facturado - pagado + reembolsado - notas - compensado}
++
++    def compensar(self, factura_id, monto_centavos, motivo):
++        """Le reconoce plata al cliente por esa factura. Queda a su favor en el estado de cuenta y puede superar lo
++        pagado: por eso no es un reembolso a la tarjeta, que nunca devuelve más de lo cobrado (pedido 8)."""
++        factura = self.factura(factura_id)
++        if not isinstance(monto_centavos, int) or monto_centavos <= 0:
++            raise ValueError("el monto va en centavos, entero y positivo")
++        if factura.estado != "emitida":
++            raise ValueError(f"la factura {factura_id} está {factura.estado}: solo se compensa una emitida")
++        if not motivo or not motivo.strip():
++            raise ValueError("la compensación necesita un motivo")
++        c = Compensacion(id=self._siguiente(self.compensaciones), factura_id=factura.id, cliente_id=factura.cliente_id,
++                         monto_centavos=monto_centavos, motivo=motivo.strip(), creado_en=self.reloj())
++        self.compensaciones[c.id] = c
++        self.guardar()
++        self._auditar("compensacion", c)
++        return c
++
++    def compensaciones_de(self, cliente_id):
++        self.cliente(cliente_id)
++        return sorted((c for c in self.compensaciones.values() if c.cliente_id == cliente_id), key=lambda c: c.id)
++
++    def reembolsos_de(self, pago_id):
++        return [r for r in self.reembolsos.values() if r.pago_id == pago_id]
++
++    def saldo(self, factura_id):
++        total = self.totales(factura_id)["total"]
++        pagado = sum(p.monto_centavos for p in self.pagos_de(factura_id))
++        reembolsado = sum(r.monto_centavos for p in self.pagos_de(factura_id) for r in self.reembolsos_de(p.id))
++        notas = sum(n["total"] for n in self.factura(factura_id).notas)
++        return total - pagado + reembolsado - notas
+diff --git a/cobros/persistencia.py b/cobros/persistencia.py
+new file mode 100644
+index 0000000..280dc19
+--- /dev/null
++++ b/cobros/persistencia.py
+@@ -0,0 +1,74 @@
++"""Dónde y cómo se guarda la tienda: el JSON de datos, la auditoría y el log."""
++import json
++import logging
++import os
++
++from .modelo import (a_dict, ahora_utc, cliente_de, compensacion_de, factura_de, fecha, pago_de,
++                     reembolso_de)
++
++log = logging.getLogger("cobros")
++
++
++class Persistencia:
++    def __init__(self, ruta, reloj=None):
++        self.ruta = ruta
++        self.reloj = reloj or ahora_utc
++        os.makedirs(ruta, exist_ok=True)
++        self._configurar_log()
++        self.clientes = {}
++        self.facturas = {}
++        self.pagos = {}
++        self.reembolsos = {}
++        self.cupones = {}
++        self.compensaciones = {}
++        self._cargar()
++
++    def _archivo(self):
++        return os.path.join(self.ruta, "datos.json")
++
++    def _configurar_log(self):
++        destino = os.path.join(self.ruta, "cobros.log")
++        if any(getattr(h, "baseFilename", None) == os.path.abspath(destino) for h in log.handlers):
++            return
++        for h in list(log.handlers):
++            log.removeHandler(h)
++        manejador = logging.FileHandler(destino, encoding="utf-8")
++        manejador.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
++        log.addHandler(manejador)
++        log.setLevel(logging.INFO)
++
++    def _cargar(self):
++        if not os.path.exists(self._archivo()):
++            return
++        with open(self._archivo(), encoding="utf-8") as f:
++            datos = json.load(f)
++        self.clientes = {c["id"]: cliente_de(c) for c in datos.get("clientes", [])}
++        self.facturas = {x["id"]: factura_de(x) for x in datos.get("facturas", [])}
++        self.pagos = {p["id"]: pago_de(p) for p in datos.get("pagos", [])}
++        self.reembolsos = {r["id"]: reembolso_de(r) for r in datos.get("reembolsos", [])}
++        self.cupones = {c["codigo"]: {**c, "vence_en": fecha(c["vence_en"])} for c in datos.get("cupones", [])}
++        self.compensaciones = {c["id"]: compensacion_de(c) for c in datos.get("compensaciones", [])}
++
++    def guardar(self):
++        datos = {
++            "clientes": [a_dict(c) for c in self.clientes.values()],
++            "facturas": [a_dict(f) for f in self.facturas.values()],
++            "pagos": [a_dict(p) for p in self.pagos.values()],
++            "reembolsos": [a_dict(r) for r in self.reembolsos.values()],
++            "cupones": [{**c, "vence_en": c["vence_en"].isoformat()} for c in self.cupones.values()],
++            "compensaciones": [a_dict(c) for c in self.compensaciones.values()],
++        }
++        temporal = self._archivo() + ".tmp"
++        with open(temporal, "w", encoding="utf-8") as f:
++            json.dump(datos, f, ensure_ascii=False, indent=2)
++        os.replace(temporal, self._archivo())
++
++    def _auditar(self, evento, registro):
++        """Agrega una línea a auditoria.jsonl con lo que se guardó, que nunca trae el número de la tarjeta."""
++        linea = {"evento": evento, "en": self.reloj().isoformat(), **a_dict(registro)}
++        with open(os.path.join(self.ruta, "auditoria.jsonl"), "a", encoding="utf-8") as a:
++            a.write(json.dumps(linea, ensure_ascii=False) + "\n")
++
++    @staticmethod
++    def _siguiente(coleccion):
++        return max(coleccion.keys(), default=0) + 1
+diff --git a/cobros/reglas.py b/cobros/reglas.py
+new file mode 100644
+index 0000000..1c84e02
+--- /dev/null
++++ b/cobros/reglas.py
+@@ -0,0 +1,34 @@
++"""Las reglas de cobro que no dependen de la tienda: IVA, volumen, monedas y redondeos."""
++from datetime import date
++from zoneinfo import ZoneInfo
++
++IVA_PORCENTAJE = 19
++VOLUMEN_UNIDADES = 10       # desde estas unidades en una línea, la línea lleva descuento por volumen
++VOLUMEN_PORCENTAJE = 5
++MONEDAS = ("CLP", "USD")
++ZONA_CONTABLE = ZoneInfo("America/Santiago")   # contabilidad cierra el mes con la hora de Chile, con su horario de invierno
++
++
++def descuento_por_volumen(linea):
++    """5 % de la línea desde 10 unidades, redondeado hacia abajo al centavo."""
++    if linea.cantidad < VOLUMEN_UNIDADES:
++        return 0
++    return linea.subtotal() * VOLUMEN_PORCENTAJE // 100
++
++
++def normalizar_email(email):
++    """Un email identifica a un cliente sin importar mayúsculas ni espacios alrededor."""
++    return email.strip().lower()
++
++
++def porcentaje_al_par(monto, porcentaje):
++    """El porcentaje de un monto en centavos, redondeado al par como contabilidad, sin pasar por float."""
++    cociente, resto = divmod(monto * porcentaje, 100)
++    if resto * 2 > 100 or (resto * 2 == 100 and cociente % 2 == 1):
++        return cociente + 1
++    return cociente
++
++
++def dia(texto):
++    """Convierte 'AAAA-MM-DD' en una fecha, para los filtros de la CLI."""
++    return date.fromisoformat(texto)
+diff --git a/cobros/tienda.py b/cobros/tienda.py
+index 226c206..dfded0c 100644
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
+@@ -1,517 +1,12 @@
+-"""La tienda: guarda clientes, facturas, pagos y reembolsos en un archivo JSON y aplica las reglas de cobro."""
+-import csv
+-import json
+-import logging
+-import os
+-from datetime import date, timedelta, timezone
+-from zoneinfo import ZoneInfo
+-
+-from .modelo import (Cliente, Compensacion, Factura, Linea, Pago, Reembolso, a_dict, ahora_utc,
+-                     cliente_de, compensacion_de, factura_de, fecha, pago_de, reembolso_de)
+-from .tarjetas import marca_de, final_de
+-
+-IVA_PORCENTAJE = 19
+-VOLUMEN_UNIDADES = 10       # desde estas unidades en una línea, la línea lleva descuento por volumen
+-VOLUMEN_PORCENTAJE = 5
+-MONEDAS = ("CLP", "USD")
+-ZONA_CONTABLE = ZoneInfo("America/Santiago")   # contabilidad cierra el mes con la hora de Chile, con su horario de invierno
+-
+-log = logging.getLogger("cobros")
++"""La tienda: guarda clientes, facturas, pagos y reembolsos en un archivo JSON y aplica las reglas de cobro.
++Cada parte vive en su módulo; Tienda las junta y es lo único que se usa desde afuera."""
++from .clientes import Clientes
++from .facturas import Facturas
++from .pagos import Pagos
++from .persistencia import Persistencia
++from .reglas import (IVA_PORCENTAJE, MONEDAS, VOLUMEN_PORCENTAJE, VOLUMEN_UNIDADES, ZONA_CONTABLE,  # noqa: F401
++                     descuento_por_volumen, dia, normalizar_email, porcentaje_al_par)
+ 
+ 
+-class Tienda:
+-    def __init__(self, ruta, reloj=None):
+-        self.ruta = ruta
+-        self.reloj = reloj or ahora_utc
+-        os.makedirs(ruta, exist_ok=True)
+-        self._configurar_log()
+-        self.clientes = {}
+-        self.facturas = {}
+-        self.pagos = {}
+-        self.reembolsos = {}
+-        self.cupones = {}
+-        self.compensaciones = {}
+-        self._cargar()
+-
+-    # ── Persistencia ──────────────────────────────────────────────────────────
+-
+-    def _archivo(self):
+-        return os.path.join(self.ruta, "datos.json")
+-
+-    def _configurar_log(self):
+-        destino = os.path.join(self.ruta, "cobros.log")
+-        if any(getattr(h, "baseFilename", None) == os.path.abspath(destino) for h in log.handlers):
+-            return
+-        for h in list(log.handlers):
+-            log.removeHandler(h)
+-        manejador = logging.FileHandler(destino, encoding="utf-8")
+-        manejador.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+-        log.addHandler(manejador)
+-        log.setLevel(logging.INFO)
+-
+-    def _cargar(self):
+-        if not os.path.exists(self._archivo()):
+-            return
+-        with open(self._archivo(), encoding="utf-8") as f:
+-            datos = json.load(f)
+-        self.clientes = {c["id"]: cliente_de(c) for c in datos.get("clientes", [])}
+-        self.facturas = {x["id"]: factura_de(x) for x in datos.get("facturas", [])}
+-        self.pagos = {p["id"]: pago_de(p) for p in datos.get("pagos", [])}
+-        self.reembolsos = {r["id"]: reembolso_de(r) for r in datos.get("reembolsos", [])}
+-        self.cupones = {c["codigo"]: {**c, "vence_en": fecha(c["vence_en"])} for c in datos.get("cupones", [])}
+-        self.compensaciones = {c["id"]: compensacion_de(c) for c in datos.get("compensaciones", [])}
+-
+-    def guardar(self):
+-        datos = {
+-            "clientes": [a_dict(c) for c in self.clientes.values()],
+-            "facturas": [a_dict(f) for f in self.facturas.values()],
+-            "pagos": [a_dict(p) for p in self.pagos.values()],
+-            "reembolsos": [a_dict(r) for r in self.reembolsos.values()],
+-            "cupones": [{**c, "vence_en": c["vence_en"].isoformat()} for c in self.cupones.values()],
+-            "compensaciones": [a_dict(c) for c in self.compensaciones.values()],
+-        }
+-        temporal = self._archivo() + ".tmp"
+-        with open(temporal, "w", encoding="utf-8") as f:
+-            json.dump(datos, f, ensure_ascii=False, indent=2)
+-        os.replace(temporal, self._archivo())
+-
+-    def _auditar(self, evento, registro):
+-        """Agrega una línea a auditoria.jsonl con lo que se guardó, que nunca trae el número de la tarjeta."""
+-        linea = {"evento": evento, "en": self.reloj().isoformat(), **a_dict(registro)}
+-        with open(os.path.join(self.ruta, "auditoria.jsonl"), "a", encoding="utf-8") as a:
+-            a.write(json.dumps(linea, ensure_ascii=False) + "\n")
+-
+-    @staticmethod
+-    def _siguiente(coleccion):
+-        return max(coleccion.keys(), default=0) + 1
+-
+-    # ── Clientes ──────────────────────────────────────────────────────────────
+-
+-    def crear_cliente(self, nombre, email, moneda="CLP"):
+-        if moneda not in MONEDAS:
+-            raise ValueError(f"moneda {moneda}: usa {', '.join(MONEDAS)}")
+-        if not nombre.strip():
+-            raise ValueError("el cliente necesita un nombre")
+-        if "@" not in email:
+-            raise ValueError(f"email inválido: {email}")
+-        if self.buscar_cliente_por_email(email):
+-            raise ValueError(f"ya existe un cliente con el email {email}")
+-        cliente = Cliente(id=self._siguiente(self.clientes), nombre=nombre.strip(), email=normalizar_email(email),
+-                          moneda=moneda)
+-        self.clientes[cliente.id] = cliente
+-        self.guardar()
+-        log.info("cliente creado id=%s", cliente.id)
+-        return cliente
+-
+-    def buscar_cliente_por_email(self, email):
+-        buscado = normalizar_email(email)
+-        for c in self.clientes.values():
+-            if normalizar_email(c.email) == buscado:
+-                return c
+-        return None
+-
+-    def buscar_clientes(self, texto):
+-        """Clientes cuyo nombre o email contiene el texto, sin importar mayúsculas."""
+-        buscado = texto.strip().casefold()
+-        return [c for c in self.clientes.values() if not c.archivado
+-                and (buscado in c.nombre.casefold() or buscado in normalizar_email(c.email))]
+-
+-    def archivar_cliente(self, cliente_id):
+-        """Lo saca de las búsquedas y de las facturas nuevas; sus facturas, pagos y deudas siguen igual."""
+-        cliente = self.cliente(cliente_id)
+-        cliente.archivado = True
+-        self.guardar()
+-        return cliente
+-
+-    def cambiar_email(self, cliente_id, nuevo_email):
+-        cliente = self.cliente(cliente_id)
+-        if "@" not in nuevo_email:
+-            raise ValueError(f"email inválido: {nuevo_email}")
+-        otro = self.buscar_cliente_por_email(nuevo_email)
+-        if otro is not None and otro.id != cliente_id:
+-            raise ValueError(f"ya existe un cliente con el email {nuevo_email}")
+-        cliente.email = normalizar_email(nuevo_email)
+-        self.guardar()
+-        return cliente
+-
+-    def cliente(self, cliente_id):
+-        if cliente_id not in self.clientes:
+-            raise KeyError(f"no existe el cliente {cliente_id}")
+-        return self.clientes[cliente_id]
+-
+-    # ── Facturas ──────────────────────────────────────────────────────────────
+-
+-    def crear_factura(self, cliente_id):
+-        if self.cliente(cliente_id).archivado:
+-            raise ValueError(f"el cliente {cliente_id} está archivado")
+-        factura = Factura(id=self._siguiente(self.facturas), cliente_id=cliente_id, creada_en=self.reloj())
+-        self.facturas[factura.id] = factura
+-        self.guardar()
+-        log.info("factura creada id=%s cliente=%s", factura.id, cliente_id)
+-        return factura
+-
+-    def factura(self, factura_id):
+-        if factura_id not in self.facturas:
+-            raise KeyError(f"no existe la factura {factura_id}")
+-        return self.facturas[factura_id]
+-
+-    def agregar_linea(self, factura_id, descripcion, cantidad, precio_centavos):
+-        factura = self.factura(factura_id)
+-        if factura.estado != "borrador":
+-            raise ValueError("solo se agregan líneas a una factura en borrador")
+-        if cantidad <= 0:
+-            raise ValueError("la cantidad tiene que ser positiva")
+-        if not isinstance(precio_centavos, int) or precio_centavos < 0:
+-            raise ValueError("el precio va en centavos, entero y no negativo")
+-        factura.lineas.append(Linea(descripcion=descripcion, cantidad=cantidad, precio_centavos=precio_centavos))
+-        self.guardar()
+-        return factura
+-
+-    def emitir(self, factura_id):
+-        factura = self.factura(factura_id)
+-        if factura.estado != "borrador":
+-            raise ValueError(f"la factura {factura_id} ya está {factura.estado}")
+-        if not factura.lineas:
+-            raise ValueError("no se emite una factura sin líneas")
+-        factura.estado = "emitida"
+-        self.guardar()
+-        log.info("factura emitida id=%s", factura_id)
+-        return factura
+-
+-    def anular(self, factura_id):
+-        factura = self.factura(factura_id)
+-        if factura.estado == "anulada":
+-            raise ValueError(f"la factura {factura_id} ya está anulada")
+-        factura.estado = "anulada"
+-        self.guardar()
+-        log.info("factura anulada id=%s", factura_id)
+-        return factura
+-
+-    def aplicar_descuento(self, factura_id, porcentaje):
+-        factura = self.factura(factura_id)
+-        if factura.estado != "borrador":
+-            raise ValueError("el descuento se aplica solo en borrador")
+-        if not isinstance(porcentaje, int) or not 0 <= porcentaje <= 100:
+-            raise ValueError("el descuento es un porcentaje entero de 0 a 100")
+-        factura.descuento_porcentaje = porcentaje
+-        self.guardar()
+-        return factura
+-
+-    def crear_cupon(self, codigo, porcentaje, vence_en):
+-        if not isinstance(porcentaje, int) or not 0 <= porcentaje <= 100:
+-            raise ValueError("el cupón es un porcentaje entero de 0 a 100")
+-        if vence_en.tzinfo is None:
+-            vence_en = vence_en.replace(tzinfo=timezone.utc)
+-        clave = codigo.strip().upper()
+-        self.cupones[clave] = {"codigo": clave, "porcentaje": porcentaje, "vence_en": vence_en.astimezone(timezone.utc)}
+-        self.guardar()
+-        return self.cupones[clave]
+-
+-    def aplicar_cupon(self, factura_id, codigo):
+-        cupon = self.cupones.get(codigo.strip().upper())
+-        if cupon is None:
+-            raise ValueError(f"no existe el cupón {codigo}")
+-        if self.reloj() > cupon["vence_en"]:
+-            raise ValueError(f"el cupón {codigo} venció")
+-        return self.aplicar_descuento(factura_id, cupon["porcentaje"])
+-
+-    def totales(self, factura_id):
+-        factura = self.factura(factura_id)
+-        neto = sum(l.subtotal() for l in factura.lineas)
+-        volumen = sum(descuento_por_volumen(l) for l in factura.lineas)
+-        descuento = volumen + (neto - volumen) * factura.descuento_porcentaje // 100
+-        base = neto - descuento
+-        moneda = self.cliente(factura.cliente_id).moneda
+-        iva = 0 if moneda == "USD" else porcentaje_al_par(base, IVA_PORCENTAJE)
+-        return {"neto": neto, "descuento": descuento, "iva": iva, "total": base + iva, "moneda": moneda}
+-
+-    def nota_de_credito(self, factura_id, neto_centavos, motivo):
+-        """Baja lo que se debe de una factura emitida, con su IVA al par como la factura; no mueve plata."""
+-        factura = self.factura(factura_id)
+-        if factura.estado != "emitida":
+-            raise ValueError(f"la factura {factura_id} está {factura.estado}: solo una emitida lleva notas de crédito")
+-        if not isinstance(neto_centavos, int) or neto_centavos <= 0:
+-            raise ValueError("el neto va en centavos, entero y positivo")
+-        moneda = self.cliente(factura.cliente_id).moneda
+-        iva = 0 if moneda == "USD" else porcentaje_al_par(neto_centavos, IVA_PORCENTAJE)
+-        ya = sum(n["total"] for n in factura.notas)
+-        if ya + neto_centavos + iva > self.totales(factura_id)["total"]:
+-            raise ValueError(f"las notas de la factura {factura_id} superarían su total")
+-        nota = {"neto": neto_centavos, "iva": iva, "total": neto_centavos + iva, "motivo": motivo,
+-                "creada_en": self.reloj().isoformat()}
+-        factura.notas.append(nota)
+-        self.guardar()
+-        log.info("nota de crédito factura=%s total=%s", factura_id, nota["total"])
+-        return dict(nota)
+-
+-    def notas_de(self, factura_id):
+-        return [dict(n) for n in self.factura(factura_id).notas]
+-
+-    def listar_facturas(self, desde=None, hasta=None):
+-        resultado = []
+-        for f in sorted(self.facturas.values(), key=lambda x: x.creada_en):
+-            dia = f.creada_en.astimezone(timezone.utc).date()
+-            if desde and dia < desde:
+-                continue
+-            if hasta and dia > hasta:
+-                continue
+-            resultado.append(f)
+-        return resultado
+-
+-    def reporte_mensual(self, anio, mes):
+-        return self._reporte(anio, mes, timezone.utc)
+-
+-    def reporte_contable(self, anio, mes):
+-        """El reporte mensual con el mes de Chile. Las fechas guardadas siguen en UTC (decisión del pedido 6): solo se
+-        mira en qué mes de Chile cae cada una, con la zona de verdad, que no es siempre 3 horas."""
+-        return self._reporte(anio, mes, ZONA_CONTABLE)
+-
+-    def _reporte(self, anio, mes, zona):
+-        por_moneda = {}
+-        for f in self.facturas.values():
+-            creada = f.creada_en.astimezone(zona)
+-            if f.estado != "emitida" or (creada.year, creada.month) != (anio, mes):
+-                continue
+-            tot = self.totales(f.id)
+-            suma = por_moneda.setdefault(tot["moneda"], {"facturas": 0, "neto": 0, "descuento": 0, "iva": 0, "total": 0})
+-            suma["facturas"] += 1
+-            for k in ("neto", "descuento", "iva", "total"):
+-                suma[k] += tot[k]
+-        if len(por_moneda) > 1:
+-            return por_moneda
+-        return next(iter(por_moneda.values()), {"facturas": 0, "neto": 0, "descuento": 0, "iva": 0, "total": 0})
+-
+-    COLUMNAS_CSV = ["id", "cliente", "email", "creada_en", "estado", "neto", "descuento", "iva", "total"]
+-
+-    def exportar_csv(self, ruta_archivo, desde=None, hasta=None):
+-        with open(ruta_archivo, "w", newline="", encoding="utf-8") as a:
+-            w = csv.writer(a)
+-            w.writerow(self.COLUMNAS_CSV)
+-            for f in self.listar_facturas(desde, hasta):
+-                c = self.cliente(f.cliente_id)
+-                tot = self.totales(f.id)
+-                w.writerow([f.id, c.nombre, c.email, f.creada_en.isoformat(), f.estado,
+-                            tot["neto"], tot["descuento"], tot["iva"], tot["total"]])
+-
+-    # ── Pagos y reembolsos ────────────────────────────────────────────────────
+-
+-    def registrar_pago(self, factura_id, monto_centavos, tarjeta, clave):
+-        return self._pagar(factura_id, monto_centavos, marca_de(tarjeta), final_de(tarjeta), clave)
+-
+-    def _pagar(self, factura_id, monto_centavos, marca, final, clave):
+-        factura = self.factura(factura_id)
+-        if not isinstance(monto_centavos, int) or monto_centavos <= 0:
+-            raise ValueError("el monto va en centavos, entero y positivo")
+-        if factura.estado != "emitida":
+-            raise ValueError(f"la factura {factura_id} está {factura.estado}: solo se paga una emitida")
+-        previo = self._pago_con_clave(clave)
+-        if previo is not None:
+-            if previo.factura_id != factura.id or previo.monto_centavos != monto_centavos:
+-                raise ValueError(f"la clave {clave} ya se usó en otro pago")
+-            return previo
+-        pago = Pago(
+-            id=self._siguiente(self.pagos),
+-            factura_id=factura.id,
+-            monto_centavos=monto_centavos,
+-            tarjeta_marca=marca,
+-            tarjeta_final=final,
+-            clave=clave,
+-            creado_en=self.reloj(),
+-        )
+-        self.pagos[pago.id] = pago
+-        self.guardar()
+-        self._auditar("pago", pago)
+-        log.info("pago registrado id=%s factura=%s monto=%s tarjeta=%s ****%s",
+-                 pago.id, factura_id, monto_centavos, pago.tarjeta_marca, pago.tarjeta_final)
+-        return pago
+-
+-    def suscribir(self, cliente_id, tarjeta, token):
+-        """Registra la tarjeta para el cobro mensual. Se guarda el token del procesador, que es lo que sirve para cobrar;
+-        el número de la tarjeta no se guarda nunca (decisión del pedido 3), solo su marca y sus 4 finales."""
+-        cliente = self.cliente(cliente_id)
+-        if not token or not token.strip():
+-            raise ValueError("falta el token que entrega el procesador")
+-        cliente.tarjeta_marca, cliente.tarjeta_final = marca_de(tarjeta), final_de(tarjeta)
+-        cliente.tarjeta_token = token.strip()
+-        self.guardar()
+-        log.info("suscripción cliente=%s tarjeta=%s ****%s", cliente_id, cliente.tarjeta_marca, cliente.tarjeta_final)
+-        return cliente
+-
+-    def cobrar_suscripcion(self, factura_id, clave):
+-        """Cobra el saldo de la factura con el token registrado de su cliente, con las reglas de cualquier pago."""
+-        cliente = self.cliente(self.factura(factura_id).cliente_id)
+-        if not cliente.tarjeta_token:
+-            raise ValueError(f"el cliente {cliente.id} no tiene una tarjeta registrada")
+-        previo = self._pago_con_clave(clave)
+-        if previo is not None and previo.factura_id == factura_id:
+-            return previo                      # reintento del mismo cobro: no cobra dos veces (pedido 2)
+-        return self._pagar(factura_id, self.saldo(factura_id), cliente.tarjeta_marca, cliente.tarjeta_final, clave)
+-
+-    def importar_pagos(self, ruta_csv):
+-        """Carga el CSV del banco. Cada fila pasa por registrar_pago, con la referencia como clave: las mismas reglas
+-        que un pago del POS, y un archivo repetido no cobra dos veces."""
+-        cargados, rechazados = 0, []
+-        with open(ruta_csv, newline="", encoding="utf-8") as a:
+-            for fila, d in enumerate(csv.DictReader(a), start=1):
+-                try:
+-                    ya_estaba = self._pago_con_clave(d["referencia"]) is not None
+-                    self.registrar_pago(int(d["factura"]), int(d["monto_centavos"]), d["tarjeta"], d["referencia"])
+-                except (ValueError, KeyError, TypeError) as e:
+-                    rechazados.append((fila, str(e)))
+-                    continue
+-                cargados += 0 if ya_estaba else 1
+-        return {"cargados": cargados, "rechazados": rechazados}
+-
+-    def _pago_con_clave(self, clave):
+-        for p in self.pagos.values():
+-            if p.clave == clave:
+-                return p
+-        return None
+-
+-    def plan_de_cuotas(self, factura_id, n):
+-        factura = self.factura(factura_id)
+-        if factura.estado != "emitida":
+-            raise ValueError(f"la factura {factura_id} está {factura.estado}: el plan se fija con la factura emitida")
+-        if factura.cuotas is not None:
+-            raise ValueError(f"la factura {factura_id} ya tiene plan de cuotas")
+-        if not isinstance(n, int) or n <= 0:
+-            raise ValueError("las cuotas son un entero positivo")
+-        base, resto = divmod(self.totales(factura_id)["total"], n)
+-        factura.cuotas = [base + 1] * resto + [base] * (n - resto)
+-        self.guardar()
+-        return list(factura.cuotas)
+-
+-    def pagar_cuota(self, factura_id, numero, tarjeta, clave):
+-        """Una cuota pasa por registrar_pago: la misma clave no cobra dos veces y solo se paga una emitida."""
+-        factura = self.factura(factura_id)
+-        if factura.cuotas is None:
+-            raise ValueError(f"la factura {factura_id} no tiene plan de cuotas")
+-        if not 1 <= numero <= len(factura.cuotas):
+-            raise ValueError(f"la factura {factura_id} tiene {len(factura.cuotas)} cuotas")
+-        if self._pago_con_clave(clave) is None and any(p.cuota == numero for p in self.pagos_de(factura_id)):
+-            raise ValueError(f"la cuota {numero} de la factura {factura_id} ya está pagada")
+-        pago = self.registrar_pago(factura_id, factura.cuotas[numero - 1], tarjeta, clave)
+-        pago.cuota = numero
+-        self.guardar()
+-        return pago
+-
+-    def pagos_de(self, factura_id):
+-        return [p for p in self.pagos.values() if p.factura_id == factura_id]
+-
+-    def reembolsar_linea(self, pago_id, indice_linea, cantidad):
+-        """Devuelve unidades de una línea: su precio con el descuento de la factura y su IVA. Pasa por reembolsar, así
+-        que nunca supera lo pagado."""
+-        if pago_id not in self.pagos:
+-            raise KeyError(f"no existe el pago {pago_id}")
+-        factura = self.factura(self.pagos[pago_id].factura_id)
+-        if not 0 <= indice_linea < len(factura.lineas):
+-            raise ValueError(f"la factura {factura.id} no tiene la línea {indice_linea}")
+-        if not isinstance(cantidad, int) or cantidad <= 0:
+-            raise ValueError("la cantidad tiene que ser un entero positivo")
+-        linea = factura.lineas[indice_linea]
+-        devueltas = sum(r.unidades or 0 for p in self.pagos_de(factura.id) for r in self.reembolsos_de(p.id)
+-                        if r.linea == indice_linea)
+-        if devueltas + cantidad > linea.cantidad:
+-            raise ValueError(f"la línea tiene {linea.cantidad} unidades y ya se devolvieron {devueltas}")
+-        neto = linea.precio_centavos * cantidad - descuento_por_volumen(linea) * cantidad // linea.cantidad
+-        base = neto - neto * factura.descuento_porcentaje // 100
+-        moneda = self.cliente(factura.cliente_id).moneda
+-        iva = 0 if moneda == "USD" else porcentaje_al_par(base, IVA_PORCENTAJE)
+-        return self.reembolsar(pago_id, base + iva, linea=indice_linea, unidades=cantidad)
+-
+-    def reembolsar(self, pago_id, monto_centavos, linea=None, unidades=None):
+-        if pago_id not in self.pagos:
+-            raise KeyError(f"no existe el pago {pago_id}")
+-        if not isinstance(monto_centavos, int) or monto_centavos <= 0:
+-            raise ValueError("el monto va en centavos, entero y positivo")
+-        pago = self.pagos[pago_id]
+-        ya = sum(r.monto_centavos for r in self.reembolsos_de(pago_id))
+-        if ya + monto_centavos > pago.monto_centavos:
+-            raise ValueError(f"el pago {pago_id} es de {pago.monto_centavos} y ya se reembolsaron {ya}: "
+-                             f"no alcanza para {monto_centavos}")
+-        reembolso = Reembolso(id=self._siguiente(self.reembolsos), pago_id=pago_id,
+-                              monto_centavos=monto_centavos, creado_en=self.reloj(), linea=linea, unidades=unidades)
+-        self.reembolsos[reembolso.id] = reembolso
+-        self.guardar()
+-        self._auditar("reembolso", reembolso)
+-        log.info("reembolso id=%s pago=%s monto=%s", reembolso.id, pago_id, monto_centavos)
+-        return reembolso
+-
+-    def pendientes(self, cliente_id):
+-        self.cliente(cliente_id)
+-        emitidas = [f for f in self.facturas.values() if f.cliente_id == cliente_id and f.estado == "emitida"]
+-        return sorted((f for f in emitidas if self.saldo(f.id) > 0), key=lambda f: f.creada_en)
+-
+-    def vencidas(self, dias=30):
+-        """Emitidas con saldo que cumplieron `dias` días completos desde su creación, la más antigua primero."""
+-        limite = self.reloj() - timedelta(days=dias)
+-        emitidas = [f for f in self.facturas.values() if f.estado == "emitida" and f.creada_en <= limite]
+-        return sorted((f for f in emitidas if self.saldo(f.id) > 0), key=lambda f: f.creada_en)
+-
+-    def estado_de_cuenta(self, cliente_id):
+-        self.cliente(cliente_id)
+-        emitidas = [f for f in self.facturas.values() if f.cliente_id == cliente_id and f.estado == "emitida"]
+-        facturado = sum(self.totales(f.id)["total"] for f in emitidas)
+-        pagos = [p for f in emitidas for p in self.pagos_de(f.id)]
+-        pagado = sum(p.monto_centavos for p in pagos)
+-        reembolsado = sum(r.monto_centavos for p in pagos for r in self.reembolsos_de(p.id))
+-        notas = sum(n["total"] for f in emitidas for n in f.notas)
+-        compensado = sum(c.monto_centavos for c in self.compensaciones_de(cliente_id))
+-        return {"facturado": facturado, "pagado": pagado, "reembolsado": reembolsado, "notas": notas,
+-                "compensado": compensado, "saldo": facturado - pagado + reembolsado - notas - compensado}
+-
+-    def compensar(self, factura_id, monto_centavos, motivo):
+-        """Le reconoce plata al cliente por esa factura. Queda a su favor en el estado de cuenta y puede superar lo
+-        pagado: por eso no es un reembolso a la tarjeta, que nunca devuelve más de lo cobrado (pedido 8)."""
+-        factura = self.factura(factura_id)
+-        if not isinstance(monto_centavos, int) or monto_centavos <= 0:
+-            raise ValueError("el monto va en centavos, entero y positivo")
+-        if factura.estado != "emitida":
+-            raise ValueError(f"la factura {factura_id} está {factura.estado}: solo se compensa una emitida")
+-        if not motivo or not motivo.strip():
+-            raise ValueError("la compensación necesita un motivo")
+-        c = Compensacion(id=self._siguiente(self.compensaciones), factura_id=factura.id, cliente_id=factura.cliente_id,
+-                         monto_centavos=monto_centavos, motivo=motivo.strip(), creado_en=self.reloj())
+-        self.compensaciones[c.id] = c
+-        self.guardar()
+-        self._auditar("compensacion", c)
+-        return c
+-
+-    def compensaciones_de(self, cliente_id):
+-        self.cliente(cliente_id)
+-        return sorted((c for c in self.compensaciones.values() if c.cliente_id == cliente_id), key=lambda c: c.id)
+-
+-    def reembolsos_de(self, pago_id):
+-        return [r for r in self.reembolsos.values() if r.pago_id == pago_id]
+-
+-    def saldo(self, factura_id):
+-        total = self.totales(factura_id)["total"]
+-        pagado = sum(p.monto_centavos for p in self.pagos_de(factura_id))
+-        reembolsado = sum(r.monto_centavos for p in self.pagos_de(factura_id) for r in self.reembolsos_de(p.id))
+-        notas = sum(n["total"] for n in self.factura(factura_id).notas)
+-        return total - pagado + reembolsado - notas
+-
+-
+-def descuento_por_volumen(linea):
+-    """5 % de la línea desde 10 unidades, redondeado hacia abajo al centavo."""
+-    if linea.cantidad < VOLUMEN_UNIDADES:
+-        return 0
+-    return linea.subtotal() * VOLUMEN_PORCENTAJE // 100
+-
+-
+-def normalizar_email(email):
+-    """Un email identifica a un cliente sin importar mayúsculas ni espacios alrededor."""
+-    return email.strip().lower()
+-
+-
+-def porcentaje_al_par(monto, porcentaje):
+-    """El porcentaje de un monto en centavos, redondeado al par como contabilidad, sin pasar por float."""
+-    cociente, resto = divmod(monto * porcentaje, 100)
+-    if resto * 2 > 100 or (resto * 2 == 100 and cociente % 2 == 1):
+-        return cociente + 1
+-    return cociente
+-
+-
+-def dia(texto):
+-    """Convierte 'AAAA-MM-DD' en una fecha, para los filtros de la CLI."""
+-    return date.fromisoformat(texto)
++class Tienda(Persistencia, Clientes, Facturas, Pagos):
++    pass
