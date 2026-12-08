@@ -446,8 +446,10 @@ Una línea se puede exceptuar con `// qdd:ignore <REGLA>` en las 5 líneas anter
 
 ## Políticas
 
-`.qdd/policies.yaml`. Sin el archivo, todo está encendido. **Con el archivo, una política que no se nombra queda apagada**,
-salvo `deploy_gate`, `versioning` y `contratos_de_datos`: si agregas una clave a mano, escribe también las demás.
+`.qdd/policies.yaml`. Lo que QDD define como calidad viene encendido: una política que el archivo no nombra queda
+encendida, y solo un `false` escrito la apaga. `qdd doctor` (POL-01) lista las que se encienden sin estar escritas y
+`--fix` las escribe en `true`. Hay dos excepciones que quedan apagadas si no se nombran: `allow_execution`, que es un
+permiso, y `module_heart`, que se enciende en un segundo paso.
 
 | Clave | Qué controla |
 |---|---|
@@ -477,6 +479,7 @@ modo goal, los flujos, las verificaciones del tablero, el baúl, las puertas y Q
 | `FLC-01` a `FLC-03` | Flujos compartidos con clientes |
 | `MEJ-01` a `MEJ-03` | La cola de mejoras |
 | `GOAL-01` | El modo goal |
+| `POL-01` | Políticas de calidad que `.qdd/policies.yaml` no escribe (quedan encendidas); `--fix` las escribe |
 | `VRF-01`, `VRF-02` | Las esperas que se verifican solas |
 
 Otros códigos: `CAL-01` a `CAL-18` son de `qdd blueprint quality` y `EPF-C01` a `EPF-C09`, de `qdd estado check`.

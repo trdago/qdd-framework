@@ -5,6 +5,8 @@ rutas:
     - cli/pkg/audit/cobertura.go
     - cli/pkg/audit/principios.go
     - cli/pkg/audit/principios.yaml
+    - cli/pkg/audit/policies.go
+    - cli/cmd/politicas_doctor.go
     - cli/pkg/contexto
 objetivo_operativo:
     problema: Un puntaje de 100 puede dar confianza falsa si la auditoría no pudo revisar una parte del proyecto, por ejemplo una API en un lenguaje sin detector (RFC 0005).
@@ -17,10 +19,16 @@ objetivo_tecnologico:
         - Fase 1 de RFC 0005 solo informa, no cambia el puntaje ni lo que bloquea.
         - Lo no revisado se dice una vez por motivo, porque una IA lee cada auditoría en cada commit.
         - 'DEV-01 y FMT-01/02 (2026-11-21) tienen su principio (P-FAST-DEV-LOOP y P-CI-FORMAT): salían sin principio, sin razón y sin categoría, y la prueba de que toda regla tiene principio no las veía porque buscaba una lista fija de prefijos.'
+        - 'Calidad encendida por defecto (la persona, 2026-12-08: «los elementos técnicos que nosotros en QDD definimos como parte de la calidad pueden ser opcionales, pero por defecto tienen que venir activados»). LoadPolicies parte de DefaultPolicies y el archivo solo cambia lo que nombra: owasp, clean_code, zero_else, beyond_limits, traceability, enterprise, ai_governance y data_uniqueness quedan encendidas si policies.yaml no las nombra (antes, apagadas). allow_execution es un permiso, no calidad: sin nombrarla queda apagada. qdd doctor avisa con POL-01 lo que se enciende sin estar escrito y --fix lo escribe en true editando el árbol YAML, sin tocar las demás claves. module_heart va en un segundo paso: en QDD bloquearía 38 fichas desactualizadas y 3 zonas sin ficha, y antes hay que arreglar que aprobar antes del commit deje la ficha «cambiada en 1 commit» (la persona eligió dos pasos).'
     invariantes:
+        - Una política de calidad que policies.yaml no nombra queda encendida; solo un false escrito la apaga, y qdd doctor (POL-01) dice cuáles se encienden sin estar escritas y cómo apagarlas.
         - Un principio que no se pudo revisar nunca aparece como aprobado.
         - Toda regla del motor pertenece a un principio.
         - Calcular la cobertura no cambia las violaciones ni el puntaje.
+    contratos:
+        - superficie: EscribirCalidadSinNombrar
+          forma: '.qdd/policies.yaml es un mapa YAML de clave: valor; agrega al final, en true, las políticas de calidad que faltan y deja las demás claves (también las que este qdd no conoce) como estaban'
+          clave: 'el nombre de la política: cada una aparece una sola vez, y correrlo de nuevo no agrega nada'
 pruebas:
     comandos:
         - cd cli && go test ./pkg/audit ./pkg/contexto
@@ -28,5 +36,5 @@ pruebas:
 fuentes:
     - rfcs/0005-reglas-como-principios.md
     - cli/pkg/audit/cobertura.go
-ultima_revision: "2026-11-21"
-revisado_en_commit: eac6895cadcf
+ultima_revision: "2026-12-08"
+revisado_en_commit: 6ef7646f1c47
