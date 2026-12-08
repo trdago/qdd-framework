@@ -12,6 +12,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 - **`qdd:ignore <REGLA>` vale al final de la misma línea y con `#` (FND-389).** Antes solo servía con `//` en las 5 líneas anteriores, así que en Python, YAML o shell no servía nunca.
 - **Con el gate aprobado, el puntaje ya no cae a 0/100 (FND-390).** Las recomendaciones restan 2 cada una y 20 como mucho entre todas. Con la rc.18, `module_heart` encendida en adopción gradual sumaba decenas de recomendaciones y hundía el puntaje de proyectos sanos.
 - **«PRUEBAS PENDIENTES» dice qué regla bloquea y dónde (FND-391).** Antes había que correr `qdd audit --completo` para saberlo.
+- **El gate local ve una ficha desactualizada antes del commit (FND-392).** HEART-02 solo contaba commits: un cambio sin volver a aprobar su ficha pasaba en local y lo frenaba el CI. Ahora cuenta lo que falta commitear, salvo que la ficha se haya aprobado sobre el HEAD actual.
 
 ## [2.11.0-rc.18] - 2026-12-08
 

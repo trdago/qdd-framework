@@ -1,0 +1,9 @@
+id: "FND-392"
+title: "HEART-02 no contaba lo que falta commitear: el gate local pasaba y el CI lo frenaba"
+description: "2026-12-08, PR #462: qdd audit local aprobó el cambio de cli/pkg/modules/contratos_datos.go y de CHANGELOG.md sin volver a aprobar las fichas fichas y documentacion; ya commiteado, el CI lo frenó con HEART-02-STALE-RECORD y el merge pedido por la persona falló. modules.Drift solo contaba commits desde revisado_en_commit, y el audit local corre antes del commit."
+impact: "El gate local, que es la única puerta antes del commit, aprueba lo que el CI va a rechazar: la persona confirma un merge que falla y hay que commitear de nuevo."
+action_taken: "Drift suma un cambio si hay algo sin commitear en las rutas de la ficha (git status --porcelain), salvo que la ficha se haya aprobado sobre el HEAD actual: entonces ya revisó ese cambio y, al commitearlo, FND-381 lo da por revisado. El mensaje de HEART-02 dice que cuenta lo que falta commitear."
+test_result: "TestDrift_LoQueFaltaCommitearCuentaSiLaFichaNoSeAproboEnEsteHEAD_FND392 falla sin el arreglo (drift=0) y pasa con él; go test de pkg/modules y pkg/audit pasa."
+status: resolved
+detectado_por: ia
+date: "2026-12-08"

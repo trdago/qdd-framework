@@ -359,7 +359,26 @@ func Drift(root string, m Module) int {
 			n++
 		}
 	}
+	// FND-392: el audit corre antes del commit; lo que falta commitear cuenta, salvo que la ficha se haya aprobado
+	// sobre el HEAD actual (entonces ya revisó ese cambio).
+	if faltaCommitear(root, m.Rutas) && !aprobadaEnHEAD(root, m.RevisadoEnCommit) {
+		n++
+	}
 	return n
+}
+
+func faltaCommitear(root string, rutas []string) bool {
+	cmd := exec.Command("git", append([]string{"status", "--porcelain", "--"}, rutas...)...)
+	cmd.Dir = root
+	out, err := cmd.Output()
+	return err == nil && strings.TrimSpace(string(out)) != ""
+}
+
+func aprobadaEnHEAD(root, revisado string) bool {
+	cmd := exec.Command("git", "rev-parse", "HEAD")
+	cmd.Dir = root
+	out, err := cmd.Output()
+	return err == nil && strings.HasPrefix(strings.TrimSpace(string(out)), revisado)
 }
 
 // commitsEn son los commits de git log con esos argumentos.
