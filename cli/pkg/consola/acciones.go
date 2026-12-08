@@ -237,7 +237,7 @@ func Acciones(root string, hayEstado bool) []Accion {
 	}
 	acciones = append(acciones, Accion{
 		ID: "auditar", Tipo: TipoComando, Etiqueta: "Auditar", Detalle: "qdd audit", Confirmar: true,
-		Args: []string{"audit"},
+		Args: []string{"audit", "--panel"},
 	})
 	if hayEstado {
 		// Cola de mejoras (pkg/mejoras): fuerza el ciclo sin esperar los 10 min; con tablero, porque entrega tareas.

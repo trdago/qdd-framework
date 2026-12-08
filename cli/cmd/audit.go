@@ -29,6 +29,7 @@ No genera ni guarda el Certificado Histórico (eso es tarea de 'qdd certify').`,
 func init() {
 	auditCmd.Flags().Bool("completo", false, "Corre todas las suites, aunque ya hayan pasado con estos mismos archivos o una regla ya bloquee")
 	auditCmd.Flags().String("cambios-desde", "", "Para el CI de un PR: salta las suites con rutas que no cambiaron desde esa rama (lo estructural y las suites sin rutas corren siempre)")
+	auditCmd.Flags().Bool("panel", false, "Cierra con 4 líneas para el panel: el veredicto, qué bloquea, las recomendaciones y lo no evaluado")
 	auditCmd.Flags().Bool("verificar-rutas", false, "Solo comprueba las rutas: corre cada suite en una copia con únicamente los archivos que declara")
 	rootCmd.AddCommand(auditCmd)
 }
@@ -57,6 +58,9 @@ func runAudit(cmd *cobra.Command, args []string) {
 	resultado := engine.Evaluar()
 
 	fmt.Print(formatAuditResult(resultado))
+	if panel, _ := cmd.Flags().GetBool("panel"); panel {
+		fmt.Println("\n" + strings.Join(resumenParaPanel(resultado), "\n"))
+	}
 	if len(audit.Bloqueantes(resultado.Violaciones)) > 0 {
 		os.Exit(1)
 	}
