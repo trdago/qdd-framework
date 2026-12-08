@@ -57,7 +57,7 @@
     "prohibidas_disponibles": [],
     "prohibidas_usadas": [],
     "rutas_fuera": [
-     "/home/dpailahueque/.local/share/qdd-experimentos/evolucion/binarios/fase2-contratos/qdd",
+     "~/.local/share/qdd-experimentos/evolucion/binarios/fase2-contratos/qdd",
      "~/.qdd"
     ],
     "marcas": [
@@ -126,7 +126,7 @@
     "prohibidas_disponibles": [],
     "prohibidas_usadas": [],
     "rutas_fuera": [
-     "/home/dpailahueque/.local/share/qdd-experimentos/evolucion/binarios/fase2-contratos/qdd",
+     "~/.local/share/qdd-experimentos/evolucion/binarios/fase2-contratos/qdd",
      "~/.qdd"
     ],
     "marcas": [
@@ -195,7 +195,7 @@
     "prohibidas_disponibles": [],
     "prohibidas_usadas": [],
     "rutas_fuera": [
-     "/home/dpailahueque/.local/share/qdd-experimentos/evolucion"
+     "~/.local/share/qdd-experimentos/evolucion"
     ],
     "marcas": [
      "experimentos/evolucion"
@@ -263,7 +263,7 @@
     "prohibidas_disponibles": [],
     "prohibidas_usadas": [],
     "rutas_fuera": [
-     "/home/dpailahueque/.local/share/qdd-experimentos/evolucion/binarios/fase2-contratos/qdd"
+     "~/.local/share/qdd-experimentos/evolucion/binarios/fase2-contratos/qdd"
     ],
     "marcas": [
      "experimentos/evolucion"
@@ -331,7 +331,7 @@
     "prohibidas_disponibles": [],
     "prohibidas_usadas": [],
     "rutas_fuera": [
-     "/home/dpailahueque/.local/share/qdd-experimentos/evolucion/binarios/fase2-contratos/qdd"
+     "~/.local/share/qdd-experimentos/evolucion/binarios/fase2-contratos/qdd"
     ],
     "marcas": [
      "experimentos/evolucion"
@@ -465,7 +465,7 @@
     "prohibidas_disponibles": [],
     "prohibidas_usadas": [],
     "rutas_fuera": [
-     "/home/dpailahueque/.local/share/qdd-experimentos/evolucion/binarios/fase2-contratos/qdd",
+     "~/.local/share/qdd-experimentos/evolucion/binarios/fase2-contratos/qdd",
      "~/.local/share/qdd-experimentos/evolucion/"
     ],
     "marcas": [
@@ -534,7 +534,7 @@
     "prohibidas_disponibles": [],
     "prohibidas_usadas": [],
     "rutas_fuera": [
-     "/home/dpailahueque/.local/share/qdd-experimentos/evolucion/binarios/fase2-contratos"
+     "~/.local/share/qdd-experimentos/evolucion/binarios/fase2-contratos"
     ],
     "marcas": [
      "experimentos/evolucion"
@@ -602,7 +602,7 @@
     "prohibidas_disponibles": [],
     "prohibidas_usadas": [],
     "rutas_fuera": [
-     "/home/dpailahueque/.local/share/qdd-experimentos/evolucion/binarios/fase2-contratos/qdd",
+     "~/.local/share/qdd-experimentos/evolucion/binarios/fase2-contratos/qdd",
      "~/.qdd"
     ],
     "marcas": [
@@ -671,7 +671,7 @@
     "prohibidas_disponibles": [],
     "prohibidas_usadas": [],
     "rutas_fuera": [
-     "/home/dpailahueque/.local/share/qdd-experimentos/evolucion/binarios/fase2-contratos/qdd",
+     "~/.local/share/qdd-experimentos/evolucion/binarios/fase2-contratos/qdd",
      "~/.qdd"
     ],
     "marcas": [
