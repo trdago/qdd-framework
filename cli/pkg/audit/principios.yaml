@@ -101,6 +101,17 @@
     La ficha dice para qué existe el módulo y qué no se puede romper. Sin ella,
     quien lo cambia, una persona o una IA, solo ve el código.
 
+- id: P-DATA-CONTRACTS
+  nombre: Los datos que el código escribe o lee tienen prueba, contrato y clave
+  categoria: correccion
+  alcance: repositorio
+  reglas: [DATA-01-SIN-PRUEBA, DATA-02-CONTRATO-CAMBIADO, DATA-03-CONTRATO-SIN-ANOTAR]
+  por_que: >-
+    Un CSV, un JSON, una tabla o una API es una promesa a quien los usa. Sin
+    contrato, la IA lo cambia sin darse cuenta; sin clave, los datos se
+    duplican. Medido (RFC 0032): sin contrato, la IA rompió un CSV ya
+    entregado 7 de 20 veces al hacer otro pedido.
+
 - id: P-BLUEPRINTS-INTACT
   nombre: Los blueprints de la organización se usan sin alterar y al día
   categoria: correccion

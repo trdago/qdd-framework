@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/qdd-framework/qdd/pkg/modules"
 )
@@ -18,6 +19,8 @@ import (
 //   - HEART-05-DEFINICION-SIN-FICHA y HEART-06-PRUEBA-ESPERA-OTRA-COSA: siempre, como recomendación, sobre el cambio
 //     sin commitear (RFC 0030, repetición 5): una definición pública nueva que la ficha no nombra, y una prueba que ya
 //     existía y ahora espera otra cosa.
+//   - DATA-01-SIN-PRUEBA y DATA-02-CONTRATO-CAMBIADO: siempre, y bloquean; DATA-03-CONTRATO-SIN-ANOTAR recomienda
+//     (contratos_datos.go, RFC 0032).
 //   - HEART-02-STALE-RECORD y HEART-03-ZONE-WITHOUT-RECORD: solo con la
 //     política module_heart activa (adopción gradual por proyecto).
 func RunModuleHeartCheck(cwd string, enforce bool) []Violation {
@@ -42,7 +45,9 @@ func RunModuleHeartCheck(cwd string, enforce bool) []Violation {
 		}
 	}
 	violations = append(violations, invariantesSinPrueba(mods, citas())...)
-	violations = append(violations, cambioSinFicha(cwd, mods)...)
+	datos, frenados := contratosDeDatos(cwd, mods, citas(), time.Now())
+	violations = append(violations, datos...)
+	violations = append(violations, cambioSinFicha(cwd, mods, frenados)...)
 	if !enforce {
 		return violations
 	}
@@ -109,7 +114,7 @@ const maxNombresEnAviso = 4
 
 // cambioSinFicha recomienda, antes del commit, anotar en la ficha lo nuevo que no nombra y revisar una prueba existente
 // que ahora espera otra cosa: cambiar lo que una prueba esperaba es cambiar una promesa ya entregada.
-func cambioSinFicha(cwd string, mods []modules.Module) []Violation {
+func cambioSinFicha(cwd string, mods []modules.Module, frenados map[string]bool) []Violation {
 	var out []Violation
 	for _, m := range mods {
 		nombres := modules.DefinicionesSinFicha(cwd, m)
@@ -123,6 +128,9 @@ func cambioSinFicha(cwd string, mods []modules.Module) []Violation {
 		out = append(out, v)
 	}
 	for _, c := range modules.PruebasCambiadas(cwd) {
+		if frenados[c.Archivo] {
+			continue
+		}
 		v := heartViolation("HEART-06-PRUEBA-ESPERA-OTRA-COSA", c.Archivo, fmt.Sprintf(
 			"Esta prueba ya existía y ahora espera otra cosa (%d línea(s) cambiada(s); antes: «%s»): cambia una promesa ya entregada. Si el pedido no lo pide, deja la prueba como estaba y haz que el código la cumpla; si es a propósito, anótalo como decisión de la ficha y díselo a la persona.",
 			c.Lineas, recortarAviso(c.Antes)))

@@ -281,6 +281,8 @@ func ocultarAccion(o *Ocultador, a consola.Accion) consola.Accion {
 	// El relato y las preguntas antes de integrar viajan con el pedido (RFC 0028, fase 3), con sus textos ocultados;
 	// la vista nunca trae la correcta de una pregunta pendiente.
 	a.Comprension = ocultarComprension(o, a.Comprension)
+	// El cambio de un contrato de datos (RFC 0032) trae líneas de una prueba: pueden llevar un valor sensible.
+	a.Contrato = ocultarContrato(o, a.Contrato)
 	if a.Permiso != nil {
 		permiso := *a.Permiso
 		permiso.Detalle = o.Ocultar(permiso.Detalle)
@@ -316,4 +318,22 @@ func verificarFirmada(esperada, firma, en string, now time.Time) error {
 		return fmt.Errorf("vieja (%s)", en)
 	}
 	return nil
+}
+
+func ocultarContrato(o *Ocultador, c *consola.VistaContrato) *consola.VistaContrato {
+	if c == nil {
+		return nil
+	}
+	v := *c
+	v.Ficha, v.Superficie, v.Archivo = o.Ocultar(v.Ficha), o.Ocultar(v.Superficie), o.Ocultar(v.Archivo)
+	v.Antes, v.Ahora = ocultarLineas(o, v.Antes), ocultarLineas(o, v.Ahora)
+	return &v
+}
+
+func ocultarLineas(o *Ocultador, lineas []string) []string {
+	out := make([]string, len(lineas))
+	for i, l := range lineas {
+		out[i] = o.Ocultar(l)
+	}
+	return out
 }

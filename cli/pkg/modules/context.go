@@ -304,6 +304,7 @@ func writeModule(b *strings.Builder, root string, m Module, completo bool) {
 		fmt.Fprintf(b, "  - ⚠️ %d decisiones: la ficha creció más de lo que una IA lee con cuidado; propón dividirla en módulos (MEJ-073).\n", len(m.ObjetivoTecnologico.Decisiones))
 	}
 	writeItems(b, "Invariantes (no romper; cada uno con su id y las pruebas que lo citan)", invariantesDe(root, m))
+	writeItems(b, "Contratos de datos (forma y clave; cambiarlos lo aprueba la persona, RFC 0032)", contratosDe(root, m))
 	writeItems(b, "Cómo se prueba", append(append([]string{}, m.Pruebas.Comandos...), m.Pruebas.Goldensets...))
 	writeItems(b, "ADRs", m.ADRs)
 	writeItems(b, "Findings", m.Findings)
@@ -421,6 +422,18 @@ func invariantesDe(root string, m Module) []string {
 	citas := CitasDePruebas(root)
 	var out []string
 	for _, cl := range Contrato(m, citas) {
+		out = append(out, lineaDeClausula(cl))
+	}
+	return out
+}
+
+// contratosDe son la forma y la clave de cada contrato de datos, con su id y sus pruebas (contratos_datos.go).
+func contratosDe(root string, m Module) []string {
+	if len(m.ObjetivoTecnologico.Contratos) == 0 {
+		return nil
+	}
+	var out []string
+	for _, cl := range ClausulasDeDatos(m, CitasDePruebas(root)) {
 		out = append(out, lineaDeClausula(cl))
 	}
 	return out

@@ -1,0 +1,67 @@
+package audit
+
+import (
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/qdd-framework/qdd/pkg/blueprints"
+	"github.com/qdd-framework/qdd/pkg/comprension"
+	"github.com/qdd-framework/qdd/pkg/contratos"
+	"github.com/qdd-framework/qdd/pkg/modules"
+)
+
+// Rule: Prohibido usar 'else'
+// Contratos de datos (RFC 0032; la persona, 2026-12-07). DATA-01 y DATA-02 bloquean; las tres miran solo el cambio sin commitear:
+//   - DATA-01-SIN-PRUEBA: una superficie que el cambio hace escribir o leer datos necesita una prueba que la ejercite.
+//     Con prueba, lo que falta de su contrato en la ficha es DATA-03-CONTRATO-SIN-ANOTAR, una recomendación.
+//   - DATA-02-CONTRATO-CAMBIADO: un cambio a un contrato ya entregado (su forma o su clave, o una prueba que lo cita)
+//     espera a que la persona lo apruebe en el panel; con su sí, ese cambio exacto pasa.
+
+func contratosDeDatos(cwd string, mods []modules.Module, citas map[string][]string, ahora time.Time) ([]Violation, map[string]bool) {
+	var out []Violation
+	for _, m := range mods {
+		for _, b := range modules.BordesSinContrato(cwd, m, citas) {
+			out = append(out, violacionDeBorde(m.ID, b))
+		}
+	}
+	cambios := modules.CambiosDeContrato(cwd, mods)
+	frenados := map[string]bool{}
+	home, err := blueprints.Home()
+	if err != nil {
+		return append(out, Violation{Category: "DATOS", RuleID: "DATA-02-CONTRATO-CAMBIADO", Description: "No se pudo leer la carpeta central de QDD para ver qué aprobó la persona: " + err.Error()}), frenados
+	}
+	regs, err := contratos.Sincronizar(home, comprension.ClaveDelRepositorio(cwd), cwd, cambios, ahora)
+	if err != nil {
+		return append(out, Violation{Category: "DATOS", RuleID: "DATA-02-CONTRATO-CAMBIADO", Description: "No se pudo anotar el cambio de contrato para la persona: " + err.Error()}), frenados
+	}
+	for _, r := range regs {
+		if r.Estado == contratos.Aprobado {
+			continue
+		}
+		frenados[r.Archivo] = true
+		out = append(out, Violation{Category: "DATOS", RuleID: "DATA-02-CONTRATO-CAMBIADO", File: r.Archivo, Description: descripcionDeCambio(r)})
+	}
+	return out, frenados
+}
+
+func descripcionDeCambio(r contratos.Registro) string {
+	cambio := fmt.Sprintf("antes «%s», ahora «%s»", recortarAviso(strings.TrimSpace(strings.Join(r.Antes, " "))), recortarAviso(strings.TrimSpace(strings.Join(r.Ahora, " "))))
+	if r.Estado == contratos.Rechazado {
+		return fmt.Sprintf("La persona rechazó este cambio al contrato de datos «%s» (ficha %s; %s): deja la prueba y el contrato como estaban y haz que el código los cumpla.", r.Superficie, r.Ficha, cambio)
+	}
+	return fmt.Sprintf("Cambia el contrato de datos «%s» (ficha %s; %s), que ya estaba entregado. Lo aprueba la persona en el panel («▶ Para ti»): díselo en una línea y espera su respuesta. Si el pedido no lo pide, deja la prueba como estaba y haz que el código la cumpla.", r.Superficie, r.Ficha, cambio)
+}
+
+// violacionDeBorde: sin una prueba que ejercite la superficie bloquea (DATA-01); con prueba, lo que falta del contrato
+// en la ficha se recomienda (DATA-03). La persona, 2026-12-08: «las pruebas son prioridad, el resto complementario».
+func violacionDeBorde(ficha string, b modules.BordeSinContrato) Violation {
+	if b.SinPrueba {
+		return Violation{Category: "DATOS", RuleID: "DATA-01-SIN-PRUEBA", File: b.Archivo, Description: fmt.Sprintf(
+			"«%s» (%s) toca datos (%s) y ninguna prueba la ejercita. Escribe una que verifique su forma (los campos o columnas, en orden y con su tipo) y su clave (lo que hace único a cada dato: que no se duplique). Después anota el contrato en la ficha %s y cita la forma y la clave desde esa prueba, para que un cambio futuro lo apruebe la persona.",
+			b.Superficie, ficha, b.Borde, ficha)}
+	}
+	return Violation{Category: "DATOS", RuleID: "DATA-03-CONTRATO-SIN-ANOTAR", Recomendacion: true, File: b.Archivo, Description: fmt.Sprintf(
+		"«%s» (%s) toca datos (%s) y tiene prueba, pero le falta %s. Anótalo en la ficha %s con qdd_module_save (superficie, forma y clave) y cítalo desde la prueba: así un cambio futuro a su forma o su clave lo aprueba la persona.",
+		b.Superficie, ficha, b.Borde, b.Falta, ficha)}
+}

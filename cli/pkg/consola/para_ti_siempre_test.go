@@ -12,7 +12,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/qdd-framework/qdd/pkg/blueprints"
+	"github.com/qdd-framework/qdd/pkg/comprension"
+	"github.com/qdd-framework/qdd/pkg/contratos"
 	"github.com/qdd-framework/qdd/pkg/estado"
+	"github.com/qdd-framework/qdd/pkg/modules"
 )
 
 // Rule: Prohibido usar 'else'
@@ -80,6 +84,14 @@ func tiposDePregunta() []tipoDePregunta {
 		}},
 		{"ficha en borrador", func(t *testing.T, root string, now time.Time) string {
 			return prefijoAprobar + fichaEnBorrador(t, root)
+		}},
+		{"cambio de un contrato de datos (RFC 0032)", func(t *testing.T, root string, now time.Time) string {
+			home, _ := blueprints.Home()
+			c := modules.CambioDeContrato{Ficha: "cobros", Superficie: "exportar_csv", Archivo: "tests/test_csv.py", Antes: []string{"a"}, Ahora: []string{"b"}, Huella: "c0ffee000001"}
+			if _, err := contratos.Sincronizar(home, comprension.ClaveDelRepositorio(root), root, []modules.CambioDeContrato{c}, now); err != nil {
+				t.Fatal(err)
+			}
+			return prefijoContrato + c.Huella
 		}},
 	}
 }
@@ -182,6 +194,7 @@ var cubiertosPorTiposDePregunta = map[string]string{
 	"TipoPregunta":  "AskUserQuestion (también las de diseño de un blueprint), permiso, comando qdd y ⏳",
 	"TipoPedido":    "pedido de qdd_consola_pedir",
 	"TipoAprobar":   "ficha en borrador",
+	"TipoContrato":  "cambio de un contrato de datos",
 	"OrigenIA":      "AskUserQuestion de la IA",
 	"OrigenPermiso": "permiso de herramienta",
 	"OrigenQDD":     "pregunta de un comando qdd",
