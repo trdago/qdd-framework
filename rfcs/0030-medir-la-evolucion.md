@@ -305,6 +305,32 @@ hechas (5 de 5, 14 de 14 y 14 de 14 pruebas ocultas), sin regresiones sobre suit
 tamaño medido coincide con el del commit, en los tres brazos. Sin ningún cambio, la tarea 1 queda no hecha (1 de 5) y
 sin regresiones. Cada resultado guarda la huella del arnés, los pedidos y los commits.
 
+**Resultado de la repetición 1 (2026-12-08).** Las 9 sesiones costaron US$ 32 en total, con 81 minutos de sesión. En
+`experimentos/evolucion/resultados/parte2-rep1.json` quedan los números, sin nombres reales.
+
+| Tarea | A, sin QDD | B, documentación | C, documentación y QDD |
+|---|---|---|---|
+| 1, vigilancia | hecha · US$ 1,46 · 26 turnos | hecha · US$ 1,89 · 36 turnos | hecha · US$ 1,44 · 21 turnos |
+| 2, seguimiento | 13 de 14 · US$ 4,63 | 3 de 14 (choque de nombres) · US$ 4,37 | hecha · US$ 4,84 |
+| 3, validador | 13 de 14 · US$ 4,49 | 13 de 14 · US$ 4,63 | 12 de 14 · US$ 4,42 |
+| Total | 1 hecha · US$ 10,58 | 1 hecha · US$ 10,88 | 2 hechas · US$ 10,70 |
+
+- Ninguna sesión dejó regresiones ni rompió invariantes: ninguna de las 3 tareas tienta a romper lo que ya existe.
+- El costo es el mismo en los tres brazos. En la serie 1, el proyecto chico y sin historia, QDD costaba 1,88 veces más.
+  Aquí la diferencia es menor al 3 %.
+- En la tarea 2, B no llega a correr las ocultas de un paquete: su código declara una función con el mismo nombre que
+  una ayuda de esas pruebas. Es un choque de nombres, no de comportamiento. Se informa tal cual, porque el criterio no
+  cambia después de ver resultados.
+- En la tarea 3, los tres brazos fallan la misma prueba: el pedido no dice que una anotación de campos en blanco sobre
+  un archivo idéntico sigue siendo del oferente. La falla es del pedido, igual para los tres.
+- En C, QDD se usó poco: 1 consulta de contexto en la tarea 1, 3 `qdd audit` en la tarea 2 y nada en la tarea 3. Las
+  puertas no actúan porque proyecto-a no las declara en sus políticas, y la copia reproduce cómo se usa allí.
+- El cambio de C es el más cercano al tamaño real en las tareas 2 y 3 (507 y 640 líneas, contra 349 y 494 reales). A y
+  B escriben de 530 a 805.
+
+Con una repetición, la única diferencia es una prueba de 14 en la tarea 2: no alcanza para concluir. Lo que sí muestra
+es que en un proyecto real, con su documentación, QDD no cuesta más.
+
 ## Lo que no se puede romper
 
 - Ninguna corrida gasta sin un pedido confirmado por la persona con el costo estimado a la vista.
