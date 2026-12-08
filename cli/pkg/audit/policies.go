@@ -28,6 +28,8 @@ type QDDPolicies struct {
 	// Puntero: encendida aunque policies.yaml no la nombre; se apaga con 'contratos_de_datos: false'. La persona,
 	// 2026-12-08: lo que QDD define como calidad puede ser opcional, pero viene activado por defecto.
 	ContratosDeDatos *bool `yaml:"contratos_de_datos,omitempty" json:"contratos_de_datos,omitempty"`
+	// ArquitecturaLimpia (RFC 0033) hace bloquear ARQ-01, ARQ-02 y ARQ-03. Puntero: encendida aunque no se nombre.
+	ArquitecturaLimpia *bool `yaml:"arquitectura_limpia,omitempty" json:"arquitectura_limpia,omitempty"`
 	// ModuleHeart exige ficha vigente para cada zona de código (HEART-02, HEART-03). Todavía opt-in: se enciende en un
 	// segundo paso (ver politicasDeCalidad).
 	ModuleHeart bool `yaml:"module_heart,omitempty" json:"module_heart,omitempty"`
@@ -66,6 +68,11 @@ func (p QDDPolicies) VersioningEnabled() bool {
 // ContratosDeDatosEnabled indica si un contrato de datos sin anotar bloquea (DATA-03).
 func (p QDDPolicies) ContratosDeDatosEnabled() bool {
 	return p.ContratosDeDatos == nil || *p.ContratosDeDatos
+}
+
+// ArquitecturaLimpiaEnabled indica si las reglas de capas bloquean (RFC 0033).
+func (p QDDPolicies) ArquitecturaLimpiaEnabled() bool {
+	return p.ArquitecturaLimpia == nil || *p.ArquitecturaLimpia
 }
 
 // DefaultPolicies returns the default strict QDD configuration

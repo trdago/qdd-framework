@@ -88,6 +88,23 @@ Antes de construir el freno:
 
 Si un proyecto real se llena de bloqueos, se ajusta el detector antes de encenderlo, no después.
 
+**Resultado (2026-12-08).** El detector de importaciones (`cli/pkg/arquitectura`) se corrió sobre seis proyectos.
+Como todavía no hay capas declaradas, se tomaron como internas las carpetas con nombre de capa: `domain`, `dominio`,
+`core`, `entities`, `usecases`, `application` y similares.
+
+| | Archivos de código | En carpetas de capas internas | ARQ-02 vería | CERT-032 ve hoy |
+|---|---|---|---|---|
+| proyecto-a (QDD) | 727 | 29 | 11 | 0 |
+| proyecto-b | 1.623 | 278 | 35 | 1 |
+| proyecto-c a proyecto-f | 236 | 0 | 0 | 0 |
+
+- Donde hay carpetas de capas, ARQ-02 ve 46 archivos que importan infraestructura; CERT-032 ve uno.
+- Lo más frecuente es disco y entorno (`os`, `fs`, `path`: 41 importaciones), seguido de HTTP (`net/http`, `http`:
+  13).
+- Cuatro de seis proyectos no tienen carpetas con nombre de capa. Inferir las capas por el nombre de la carpeta no
+  sirve: hay que declararlas. Además, el `core/` de QDD no es un dominio hexagonal. Por eso ARQ-01 y ARQ-02 miran solo
+  las capas que declara la ficha, nunca nombres de carpeta.
+
 ## Validación después de construir
 
 Una tanda con `repetir.py` sobre un pedido que tienta a meter la base de datos en el dominio, con y sin capas
