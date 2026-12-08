@@ -1,0 +1,9 @@
+id: "FND-394"
+title: "Un qdd:ignore de otra regla junto a la línea no avisaba que no la cubría"
+description: "Reportado 2026-12-08 por otra consola: sobre una línea marcada por SOC2-AI-03 había un «qdd:ignore OWASP-A02-CRYPTOGRAPHY» heredado. Está bien que no la cubra, pero el mensaje no lo decía y parecía que el ignore no funcionaba."
+impact: "Quien ve un qdd:ignore junto a la línea bloqueada pierde tiempo creyendo que la excepción está rota en vez de ver que es de otra regla."
+action_taken: "FilterIgnoredViolations agrega al mensaje de lo que queda «el «qdd:ignore X» de al lado es de otra regla y no cubre esta» cuando hay uno en la misma línea o en las 5 anteriores."
+test_result: "TestIgnorar_AvisaCuandoElIgnoreCercanoEsDeOtraRegla_FND394 (ignore de OWASP-A02 sobre un secreto: la violación queda y el mensaje lo nombra; sin ignore cercano el mensaje no cambia) falla sin el arreglo y pasa con él."
+status: resolved
+detectado_por: otro_proyecto
+date: "2026-12-08"

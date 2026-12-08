@@ -442,7 +442,7 @@ El ciclo es siempre el mismo: la IA propone (`qdd_module_save`, en borrador), un
 
 Las políticas se configuran en `.qdd/policies.yaml`. Con `adopcion: gradual` (lo que deja `qdd init` en un proyecto nuevo), las prácticas de madurez se muestran como recomendaciones: restan 2 puntos cada una, 20 como mucho entre todas, y no bloquean. Cada problema que bloquea resta 10, así que con el gate aprobado el puntaje no baja de 80. Para exigirlo todo: `adopcion: estricta`.
 
-Una línea se puede exceptuar con `qdd:ignore <REGLA>` en un comentario de cualquier lenguaje (`//`, `#`, `--`), al final de la misma línea o en las 5 anteriores.
+Una línea se puede exceptuar con `qdd:ignore <REGLA>` en un comentario de cualquier lenguaje (`//`, `#`, `--`), al final de la misma línea o en las 5 anteriores. Si el que está al lado es de otra regla, el mensaje lo dice. `SOC2-AI-03` no revisa los archivos de prueba (`_test.`, `.test.`, `.spec.`, `test_*.py`, `tests/`, `e2e/`).
 
 ## Políticas
 

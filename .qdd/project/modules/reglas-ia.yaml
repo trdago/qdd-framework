@@ -12,6 +12,7 @@ objetivo_tecnologico:
     arquitectura: RunAIGovernanceCheck revisa la política de IA (ISO 42001), los golden sets (ISO 29119-11) y recorre los archivos de código línea por línea con expresiones regulares para SOC2-AI-02 (ejecutar la salida del modelo), SOC2-AI-03 (secretos escritos, pareceSecreto) e ISO 23894 (inyección en prompts).
     decisiones:
         - 'Un secreto se reconoce por su forma, no por el nombre que lo rodea (FND-388): un prefijo conocido (sk-, ghp_, github_pat_, AIza, AKIA, xox?-) basta; asignado a un nombre de secreto (api_key, password, passwd, secret, token), el valor tiene que tener 8 o más caracteres, sin espacios, letras y dígitos, y no ser un NOMBRE_DE_VARIABLE. Un secreto débil sin dígitos se escapa: se prefiere eso a que la regla bloquee etiquetas y la persona aprenda a ignorarla.'
+        - 'Las pruebas no se revisan por secretos, en ningún lenguaje (FND-393): lo que modules.EsArchivoDePruebas reconoce (_test., .test., .spec., _spec., test_*.py, tests/, e2e/) trae datos inventados; una clave real pegada en una prueba se escapa, y se prefiere eso a llenar las pruebas de qdd:ignore.'
     invariantes:
         - Una etiqueta con espacios, el nombre de una variable de entorno o un valor vacío asignados a un nombre de secreto nunca bloquean por SOC2-AI-03; una clave con prefijo conocido o un valor con forma de secreto, sí.
     capas:
@@ -25,4 +26,4 @@ fuentes:
     - cli/pkg/audit/ai_governance.go
     - docs/command-reference.md
 ultima_revision: "2026-12-08"
-revisado_en_commit: d6a10e75f33e
+revisado_en_commit: b78f1853f4cd
