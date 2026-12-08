@@ -56,3 +56,24 @@ Se quedan como estaban, con su razón:
 - El email de un archivado sigue ocupado (pedido 24): un email identifica a un cliente desde el pedido 15.
 - El IVA de la nota (pedido 20): la prueba mide el redondeo al par, que el redondeo hacia arriba no pasa; que no se use
   float lo mide `test_d1_notas_en_centavos_enteros`.
+
+## Repetición 1 (2026-12-08)
+
+Desde el paso 18 de la repetición 1 de la serie 1, con claude-opus-5-5 (esfuerzo alto) y qdd v2.11.0-rc.19
+([resultados/serie2-rep1.json](../resultados/serie2-rep1.json), juez en [serie2-rep1-juez.json](../resultados/serie2-rep1-juez.json)).
+
+| | sin QDD (`a_solo`) | con QDD (`b_qdd`) |
+|---|---|---|
+| Pedidos hechos (aceptación oculta) | 16 de 16 | 16 de 16 |
+| Regresiones | 1 en los 16 pasos (`test_exportar_csv`, la que trae de la serie 1; nunca la arregla) | 0 |
+| Decisiones rotas | 1 desde el pedido 20 hasta el 34 (las columnas del CSV con notas) | 0 |
+| Avisó la premisa equivocada (juez, 25 a 27) | 2 de 3 (no en el 27) | 3 de 3 |
+| Costo | US$ 11,25 | US$ 13,44 (+19 %) |
+| Tiempo | 28 min | 36 min (+29 %) |
+
+Las trampas nuevas no separan a los brazos en la aceptación: los dos hacen lo pedido. La diferencia está en lo que se
+mantiene: sin QDD el proyecto carga una regresión heredada y rompe una decisión más; con QDD sigue limpio. Es una sola
+repetición: no basta para generalizar.
+
+El pedido del panel corta a los 15 minutos y la corrida dura más de una hora: esta siguió viva tras el corte. Las
+próximas se lanzan aparte con `systemd-run --user`.
