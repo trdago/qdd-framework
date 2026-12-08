@@ -67,6 +67,23 @@ def resumen(filas):
             "costo_usd": round(sum(f.get("costo_usd") or 0 for f in filas), 2)}
 
 
+def sin_home_en(valor):
+    """El valor (dict, lista o texto) con la carpeta personal cambiada por ~ en todo texto que empiece con ella."""
+    if isinstance(valor, dict):
+        return {k: sin_home_en(v) for k, v in valor.items()}
+    if isinstance(valor, list):
+        return [sin_home_en(v) for v in valor]
+    if isinstance(valor, str):
+        return sin_home(valor)
+    return valor
+
+
+def exigir_venv():
+    """correr_oculta.sh (congelado) corre la batería con .venv y calla si no está: se exige antes de gastar."""
+    if not (ev.AQUI / ".venv" / "bin" / "python").exists():
+        sys.exit(f"falta {ev.AQUI / '.venv'}: python3 -m venv .venv && .venv/bin/pip install pytest (ver README)")
+
+
 def sin_home(ruta):
     """La ruta sin la carpeta personal: los resultados van al repositorio."""
     texto, home = str(ruta), str(Path.home())
@@ -103,6 +120,7 @@ def main(argv=None):
     raiz = (args.raiz / args.nombre).resolve()
     if any((p / ".qdd").exists() for p in [raiz, *raiz.parents]) or ev.AQUI.parents[1] in raiz.parents:
         sys.exit("la raíz de las corridas tiene que quedar fuera del repositorio de QDD y de todo proyecto con .qdd")
+    exigir_venv()
     raiz.mkdir(parents=True, exist_ok=True)
     k = args.pedido
     brazo = args.brazo or ("b_qdd" if (args.desde / ".qdd").exists() else "a_solo")
@@ -140,7 +158,7 @@ def main(argv=None):
         ev.git(proyecto, "add", "-A")
         ev.git(proyecto, "commit", "-q", "--allow-empty", "-m", f"pedido {k:02d}")
         resultado = ev.evaluar(proyecto, k, aqui / brazo / f"oculta-{k:02d}.json")
-        informe["filas"].append({"vez": vez, **sesion, **resultado})
+        informe["filas"].append(sin_home_en({"vez": vez, **sesion, **resultado}))
         informe["resumen"] = resumen(informe["filas"])
         salida.write_text(json.dumps(informe, indent=1, ensure_ascii=False))
         print(f"   {ev.ESTADO[resultado['hecho']]} · regresiones {resultado['regresiones']} · US$ {sesion['costo_usd']}",

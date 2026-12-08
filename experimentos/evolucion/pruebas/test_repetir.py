@@ -73,3 +73,21 @@ def test_los_resultados_no_guardan_la_carpeta_personal():
     # Los resultados van al repositorio: la ruta del proyecto medido se guarda con ~ en vez del HOME.
     assert repetir.sin_home(Path.home() / "x" / "proyecto") == "~/x/proyecto"
     assert repetir.sin_home(Path("/var/tmp/p")) == "/var/tmp/p"
+
+
+def test_la_fila_no_guarda_la_carpeta_personal_en_ninguna_parte():
+    # contrato: experimentos#e2e3755b
+    # 2026-12-08: el pedido 05 guardó las rutas que vio la auditoría de la sesión con el HOME completo.
+    home = str(Path.home())
+    fila = {"vez": 0, "auditoria": {"rutas_fuera": [home + "/.local/qdd", "/var/tmp/x"], "limpia": False}, "nota": home}
+    limpia = repetir.sin_home_en(fila)
+    assert limpia["auditoria"]["rutas_fuera"] == ["~/.local/qdd", "/var/tmp/x"]
+    assert limpia["nota"] == "~" and limpia["vez"] == 0 and limpia["auditoria"]["limpia"] is False
+
+
+def test_sin_el_venv_de_la_bateria_lo_dice_antes_de_empezar(tmp_path, monkeypatch):
+    # contrato: experimentos#47687b83
+    # correr_oculta.sh (congelado) calla que falta .venv y la falla salía lejos, como un oculta-NN.json que no existe.
+    monkeypatch.setattr(repetir.ev, "AQUI", tmp_path)
+    with pytest.raises(SystemExit, match=r"\.venv"):
+        repetir.exigir_venv()

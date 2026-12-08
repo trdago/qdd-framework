@@ -1,0 +1,27 @@
+id: desktop
+nombre: Aplicación de escritorio (Wails), en pausa
+estado: aprobado
+rutas:
+    - desktop
+objetivo_operativo:
+    problema: Una ventana de escritorio con el estado del proyecto, armada sobre la plantilla de Wails y el vigilante de pkg/dashboard.
+    usuarios: Nadie hoy; no se distribuye ni se compila en el gate.
+    criterio_de_exito: 'Mientras esté en pausa: compila (go vet) y no se le agregan funciones. Su futuro lo decide la persona.'
+    caso_real: '2026-11-06: la persona decidió que el panel de la consola reemplaza a qdd dashboard y que desktop/ queda sin decidir. Sin cambios desde 2026-08-31.'
+objetivo_tecnologico:
+    arquitectura: 'main.go y app.go de Wails v2: app.go arranca dashboard.RunWatcher y reenvía el estado del Broker al frontend (frontend/, Vite). Depende de pkg/dashboard, que está obsoleto (RFC 0018).'
+    decisiones:
+        - 'Una sola capa, adaptadores (RFC 0033): es código de borde, sin dominio propio; todo lo que hace es hablar con procesos, archivos, la red o la interfaz.'
+        - 'Su prueba es que compila (go vet): no tiene pruebas propias mientras esté en pausa.'
+        - 'En pausa: las vistas nuevas van en el panel de la consola, no aquí. No se borra ni se mueve sin que la persona lo decida.'
+    capas:
+        - nombre: adaptadores
+          rutas:
+            - desktop
+pruebas:
+    comandos:
+        - cd desktop && go vet .
+fuentes:
+    - rfcs/0018-comparar-proyectos-en-el-panel.md
+ultima_revision: "2026-12-08"
+revisado_en_commit: 37478140f042

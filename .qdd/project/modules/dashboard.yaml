@@ -33,5 +33,5 @@ fuentes:
     - cli/cmd/dashboard.go
     - rfcs/0005-reglas-como-principios.md
     - cli/cmd/dashboard_local_test.go
-ultima_revision: "2026-11-06"
-revisado_en_commit: e61cc0ae63de
+ultima_revision: "2026-12-08"
+revisado_en_commit: 37478140f042

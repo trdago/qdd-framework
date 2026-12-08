@@ -23,6 +23,7 @@ objetivo_operativo:
 objetivo_tecnologico:
     arquitectura: 'Module es la ficha en .qdd/project/modules/<id>.yaml: rutas, objetivo operativo y tecnológico, pruebas, y blueprint (el que la generó) o implementa (los que implementa como origen). Load, Save, Approve y Find la leen y la escriben; Drift cuenta los commits desde su revisión.'
     decisiones:
+        - 'Capas (RFC 0033): objetivo_tecnologico.capas va de adentro hacia afuera, cada una con nombre y rutas obligatorios. CapaDe asigna una ruta a la capa cuya ruta calza más larga, para que un archivo suelto pueda ir en otra capa que su carpeta. El contexto las muestra numeradas con la regla «cada una importa solo las de más adentro». Las reglas ARQ viven en la ficha cobertura-auditoria.'
         - 'implementa (2026-10-31): [{blueprint, respuestas}]. Sin respuestas, el módulo es la implementación de origen y cubre todas las opciones del blueprint; con respuestas, solo esa variante. Lo usa qdd blueprint conformance.'
         - 'Reescribir una ficha (guardar, aprobar) conserva las claves de la ficha en disco que este qdd no conoce (FND-099): un qdd más viejo nunca borra lo que escribió uno más nuevo.'
         - 'implementa admite fuera: {ID: motivo}, un escenario que hace otro y no este código; la conformidad no lo exige y siempre lo muestra.'
@@ -55,4 +56,4 @@ pruebas:
         - cd cli && go test ./pkg/modules/ ./pkg/blueprints/ -run 'Module|Ficha|Conformar|Conformidad'
         - cd cli && go test -count=1 ./pkg/modules/ -run Agregar && go test -count=1 ./cmd/ -run ModuleSave
 ultima_revision: "2026-12-08"
-revisado_en_commit: 6cef282db15c
+revisado_en_commit: 37478140f042
