@@ -5,6 +5,8 @@ beyond_limits: true
 traceability: true
 enterprise: false
 ai_governance: true
+arquitectura_limpia: true
+data_uniqueness: true
 allow_execution: true
 uso_minimo_horas: 5
 puertas: {}

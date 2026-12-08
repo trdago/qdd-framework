@@ -81,7 +81,10 @@ func TestLoadPolicies_LaCalidadQueNoSeNombraQuedaEncendida(t *testing.T) {
 	if p.ModuleHeart {
 		t.Error("module_heart se enciende en un segundo paso (la persona eligió dos pasos, 2026-12-08)")
 	}
-	if len(sin) != 7 || sin[0] != "ai_governance" {
+	if !p.ArquitecturaLimpiaEnabled() {
+		t.Error("arquitectura_limpia (RFC 0033) no se nombra y tiene que quedar encendida")
+	}
+	if len(sin) != 8 || sin[0] != "ai_governance" || sin[1] != "arquitectura_limpia" {
 		t.Fatalf("doctor dice qué se enciende sin estar escrito, en orden: %v", sin)
 	}
 }
