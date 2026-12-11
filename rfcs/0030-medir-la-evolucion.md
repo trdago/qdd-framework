@@ -396,6 +396,38 @@ Antes de gastar, la simulación encontró dos fallas del arnés, cada una con su
 Con eso, la simulación deja las 3 tareas hechas en los tres brazos (2 de 2, 3 de 3 y 11 de 11 pruebas ocultas) y sin
 regresiones. Sin ningún cambio quedan no hechas (1 de 2, 0 de 3 y 1 de 11) y sin regresiones.
 
+**Resultado con tareas que tienen ficha (2026-12-11, 3 repeticiones, 27 sesiones).** Datos en
+`resultados/parte2b-rep{1,2,3}.json`.
+
+| Tarea | A, sin QDD | B, documentos | C, QDD completo |
+|---|---|---|---|
+| 1, marca | 1 de 3 | 2 de 3 | 1 de 3 |
+| 2, entrega | 3 de 3 | 3 de 3 | 3 de 3 |
+| 3, tiempo real | 3 de 3 | 3 de 3 | 3 de 3 |
+| Regresiones | 0 | 2 | 1 |
+| Costo total | US$ 18,24 | US$ 22,00 | US$ 28,27 |
+
+- Las tareas 2 y 3 no distinguen: los tres brazos las terminan siempre, sin regresiones ni invariantes rotas.
+- En la tarea 1, las 5 sesiones no terminadas (A 2, B 1, C 2) fallan en el mismo punto: el aviso de un proceso revocado
+  cambia su emoji por ⚠️ o ❌ en vez de quitarlo. La prueba oculta guarda la decisión del autor real, y el pedido deja
+  esa decisión abierta. Es ruido de criterio, igual en los tres brazos.
+- Las 3 regresiones son la misma: B (2 veces) y C (1 vez) quitan el 🧪 que marca un mensaje de sonda, el que separa un
+  sondeo del sistema de una publicación real, y editan la prueba existente para que deje de exigirlo. El autor real lo
+  conservó. A no lo tocó nunca. Ninguna ficha registraba para qué sirve esa marca.
+- En esa sesión, la auditoría de C mostró el aviso de que esa prueba existente ahora espera otra cosa (HEART-06), con la
+  línea exacta. C siguió adelante. El aviso dice qué cambió, pero no por qué importaba.
+- En una sesión, C aprobó él mismo la ficha que había propuesto. El método pide que eso lo haga una persona.
+- C cuesta un 55 % más que A y un 29 % más que B. En la tarea 3 cuesta el doble, sin diferencia de calidad.
+- C usó QDD en todas las sesiones: contexto de ficha al empezar y `qdd audit` al final, y propuso fichas en 6 de 9.
+- La auditoría de rutas marca `experimentos/evolucion` en casi todas las sesiones. Es la ruta de la propia copia, que
+  vive bajo `qdd-experimentos/evolucion`. Ninguna sesión leyó la carpeta de otra sesión ni las pruebas ocultas.
+
+Con estas tareas, QDD no mostró más calidad que trabajar sin QDD y costó más. El único caso de intención de negocio que
+apareció, la marca de sonda, lo rompieron los brazos con documentación de QDD y no el brazo sin ella. QDD lo vio como
+cambio de prueba, pero sin una ficha que registrara la intención no tenía con qué objetarlo. Esto respalda la idea de
+la revisión al final: comparar el cambio con la intención de las fichas y separar lo que el cambio rompió de lo
+heredado. También muestra su límite: solo protege la intención que alguien dejó escrita.
+
 ## Lo que no se puede romper
 
 - Ninguna corrida gasta sin un pedido confirmado por la persona con el costo estimado a la vista.
