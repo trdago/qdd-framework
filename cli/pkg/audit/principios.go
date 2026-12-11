@@ -119,7 +119,7 @@ var detectores = map[string]detector{
 	"P-BOUNDED-CALLS":         {stacks: goYDart, limite: "en Dart: package:http, Dio y HttpClient, sin el SDK de Dart"},
 	"P-DECISIONS-RECORDED":    {limite: "solo revisa que exista docs/adr/, no su contenido"},
 	"P-DOMAIN-ISOLATION":      {stacks: soloGo},
-	"P-SMALL-FUNCTIONS":       {stacks: soloGo},
+	"P-SMALL-FUNCTIONS":       {stacks: goYDart, limite: limiteDeDart},
 	"P-AI-POLICY":             {limite: limiteDeExiste},
 	"P-AI-GOLDEN-SETS":        {limite: limiteDeExiste},
 	"P-NO-PROMPT-INJECTION":   {stacks: lenguajesDeIA, limite: limiteDeIA},
