@@ -31,3 +31,35 @@ def test_toma_las_pruebas_del_diff_por_paquete(monkeypatch):
             "+++ /dev/null\n+func TestBorrada(t *testing.T) {\n")
     monkeypatch.setattr(sortear, "git", lambda *a: diff)
     assert sortear.pruebas_tocadas(None, "h") == {"internal/a": ["TestNueva", "TestVieja"]}
+
+
+FICHA = """id: cobros
+nombre: Cobros
+rutas:
+    - internal/cobros
+    - internal/avisos/correo.go
+    - "internal/comillas/x.go"
+objetivo_operativo: |
+    rutas: esto no es una ruta
+    - tampoco esto
+"""
+
+
+def test_rutas_de_una_ficha_salen_solo_de_su_lista_rutas():
+    assert sortear.rutas_de_ficha(FICHA) == ["internal/cobros", "internal/avisos/correo.go", "internal/comillas/x.go"]
+
+
+def test_un_paquete_queda_cubierto_por_su_carpeta_o_por_un_archivo_suyo():
+    # contrato: experimentos#f2a0bb3d
+    rutas = ["internal/cobros", "internal/avisos/correo.go"]
+    assert sortear.sin_ficha(["internal/cobros", "internal/cobros/sub", "internal/avisos"], rutas) == []
+    assert sortear.sin_ficha(["internal/cobrosx", "cmd/bot"], rutas) == ["cmd/bot", "internal/cobrosx"]
+
+
+def test_un_commit_ya_usado_o_sin_ficha_se_descarta_antes_de_correr_pruebas(monkeypatch, tmp_path):
+    # contrato: experimentos#5cb97100
+    monkeypatch.setattr(sortear, "rutas_en", lambda repo, h: ["internal/a"])
+    assert sortear.descarte_previo(None, "h1", ["internal/a"], {"h1"}, True) == "ya se usó en un sorteo anterior"
+    assert sortear.descarte_previo(None, "h2", ["internal/a", "internal/b"], set(), True).startswith("sin ficha en el commit anterior: internal/b")
+    assert sortear.descarte_previo(None, "h3", ["internal/a"], set(), True) == ""
+    assert sortear.descarte_previo(None, "h4", ["internal/b"], set(), False) == ""

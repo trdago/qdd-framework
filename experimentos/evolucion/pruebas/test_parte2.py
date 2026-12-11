@@ -105,6 +105,40 @@ def test_simular_da_hecha_y_sin_regresiones(repo, tarea, tmp_path):
     assert datos["regresiones"] == [] and datos["cambio"] == datos["cambio_real"] == {"lineas": 3, "paquetes": 1}
 
 
+def test_simular_en_a_salta_lo_que_el_commit_cambia_dentro_de_qdd(repo, tmp_path):
+    """Regresión 2026-12-11: el commit real también tocaba una ficha y el diff no se aplicaba en A, que no tiene .qdd."""
+    escribir(repo, {".qdd/project/modules/m.yaml": "id: m\nnombre: con triple\n",
+                    "p/triple.go": "package p\n\nfunc Triple(a int) int { return a * 3 }\n"})
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "triple y su ficha")
+    tarea = {"id": "t1", "commit": git(repo, "rev-parse", "HEAD").strip(), "pedido": "no se usa"}
+    proyecto = correr.preparar(repo, tarea, tmp_path / "t1-a", "a")
+    correr.simular(repo, tarea, proyecto)
+    assert (proyecto / "p/triple.go").exists() and not (proyecto / ".qdd").exists()
+
+
+def test_una_prueba_vieja_que_el_commit_cambio_no_rompe_el_paquete(repo, tmp_path):
+    """Regresión 2026-12-11: el commit quitaba una función que usaba una prueba vieja, y cambiaba esa prueba. Con la versión
+    vieja el paquete no compilaba y todas sus pruebas contaban como regresiones."""
+    escribir(repo, {"p/viejo.go": "package p\n\nfunc Viejo() bool { return true }\n",
+                    "p/viejo_test.go": "package p\n\nimport \"testing\"\n\nfunc TestGuardia(t *testing.T) {\n\tif !Viejo() {\n\t\tt.Fatal(\"x\")\n\t}\n}\n"})
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "con viejo")
+    (repo / "p/viejo.go").unlink()
+    escribir(repo, {"p/nuevo.go": "package p\n\nfunc Nuevo() bool { return true }\n",
+                    "p/viejo_test.go": "package p\n\nimport \"testing\"\n\nfunc TestGuardia(t *testing.T) {\n\tif !Nuevo() {\n\t\tt.Fatal(\"x\")\n\t}\n}\n"})
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "viejo pasa a nuevo")
+    tarea = {"id": "t9", "commit": git(repo, "rev-parse", "HEAD").strip(), "pedido": "no se usa"}
+    raiz = tmp_path / "corrida" / "rep0" / "t9-a"
+    proyecto = correr.preparar(repo, tarea, raiz, "a")
+    correr.simular(repo, tarea, proyecto)
+    # contrato: experimentos#919a68ab
+    # contrato: experimentos#5272ad1c
+    datos = correr.medir(repo, tarea, proyecto, raiz)
+    assert datos["hecha"] and datos["regresiones"] == [] and datos["paquetes_sin_compilar"] == [], datos
+
+
 def test_una_regresion_cuenta_y_cita_su_invariante(repo, tarea, tmp_path):
     raiz = tmp_path / "corrida" / "rep0" / "t1-a"
     proyecto = correr.preparar(repo, tarea, raiz, "a")

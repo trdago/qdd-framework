@@ -268,10 +268,11 @@ def con_claude(raiz, brazo, proyecto, pedido):
 
 
 def simular(repo, tarea, proyecto):
-    """En vez de una sesión, el cambio real del commit."""
+    """En vez de una sesión, el cambio real del commit. En A se salta lo que cae en .qdd/, que A no tiene."""
     diff = subprocess.run(["git", "-C", str(repo), "diff", "--binary", f"{tarea['commit']}^", tarea["commit"]],
                           check=True, capture_output=True).stdout
-    subprocess.run(["git", "-C", str(proyecto), "apply", "--whitespace=nowarn"], input=diff, check=True,
+    saltar = ["--exclude=.qdd/*"] * (not (proyecto / ".qdd").exists())
+    subprocess.run(["git", "-C", str(proyecto), "apply", "--whitespace=nowarn", *saltar], input=diff, check=True,
                    capture_output=True)
     return {"segundos": 0, "codigo": 0, "costo_usd": 0.0, "turnos": 0, "es_error": False}
 
@@ -326,6 +327,7 @@ def medir(repo, tarea, proyecto, trabajo):
     base = base_de(repo, tarea, trabajo.parent.parent)
     carpeta = copia_para_medir(repo, tarea, proyecto, trabajo / "medir-suite", False)
     despues, rotos = correr_go(carpeta, trabajo, "./...")
+    despues, rotos = con_las_del_commit(repo, h, carpeta, trabajo, modulo, despues, rotos - set(base["rotos"]))
     candidatas = regresiones(base["pruebas"], despues, rotos, excluir)
     confirmadas = confirmar(carpeta, trabajo, candidatas, modulo)
     rotas = con_contrato(carpeta, modulo, confirmadas)
@@ -337,6 +339,27 @@ def medir(repo, tarea, proyecto, trabajo):
             "paquetes_sin_compilar": sorted(rotos - set(base["rotos"])),
             "cambio": tamano(git(proyecto, "diff", "--cached", "--numstat", "HEAD")),
             "cambio_real": tamano(git(repo, "diff", "--numstat", f"{h}^", h))}
+
+
+def con_las_del_commit(repo, h, carpeta, trabajo, modulo, despues, rotos):
+    """Un paquete que no compila con las pruebas del commit anterior se mide otra vez con la versión del commit de las
+    pruebas que el commit cambió: la vieja puede usar algo que el diseño pedido quita. Si así compila, no hay regresión;
+    si tampoco, vuelve la versión vieja y el paquete sigue roto."""
+    cambiadas = [a for a in git(repo, "diff", "--name-only", "--diff-filter=M", f"{h}^", h).split() if a.endswith("_test.go")]
+    por_paquete = {}
+    for archivo in cambiadas:
+        carpeta_go = os.path.dirname(archivo)
+        por_paquete.setdefault(f"{modulo}/{carpeta_go}".rstrip("/"), []).append(archivo)
+    for paquete in sorted(rotos & set(por_paquete)):
+        archivos = por_paquete[paquete]
+        extraer(repo, h, carpeta, *archivos)
+        pruebas, siguen = correr_go(carpeta, trabajo, "./" + paquete.removeprefix(modulo).lstrip("/"))
+        if paquete in siguen:
+            extraer(repo, f"{h}^", carpeta, *archivos)
+            continue
+        despues = despues | pruebas
+        rotos = rotos - {paquete}
+    return despues, rotos
 
 
 def confirmar(carpeta, trabajo, candidatas, modulo):
