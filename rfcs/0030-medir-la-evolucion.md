@@ -331,6 +331,36 @@ sin regresiones. Cada resultado guarda la huella del arnés, los pedidos y los c
 Con una repetición, la única diferencia es una prueba de 14 en la tarea 2: no alcanza para concluir. Lo que sí muestra
 es que en un proyecto real, con su documentación, QDD no cuesta más.
 
+**Resultado de las 3 repeticiones (2026-12-09).** Las 27 sesiones costaron US$ 92, con el mismo arnés, el mismo
+modelo (Opus 5.5, esfuerzo alto) y la misma versión de QDD. Los números de cada repetición están en
+`experimentos/evolucion/resultados/parte2-rep{1,2,3}.json`.
+
+| Tarea | A, sin QDD | B, documentación | C, documentación y QDD |
+|---|---|---|---|
+| 1, vigilancia | 3 de 3 | 2 de 3 | 3 de 3 |
+| 2, seguimiento | 1 de 3 | 1 de 3 | 3 de 3 |
+| 3, validador | 0 de 3 | 0 de 3 | 0 de 3 |
+| Costo total | US$ 29,48 | US$ 31,02 | US$ 31,73 |
+
+- C termina la tarea 2 en las 3 repeticiones; A y B, una vez cada uno. Es la única diferencia que se repite. Con 3
+  repeticiones, que C las haga todas por azar tiene una probabilidad de 12 % (prueba exacta de Fisher, C contra A y B
+  juntos): es un indicio, no una conclusión.
+- En la tarea 2, C corrió `qdd audit` en las 3 repeticiones, y A y B no tienen esa herramienta. Es lo único de QDD que
+  C usó en esa tarea. Casi todo lo que la auditoría le muestra son problemas que proyecto-a ya tenía: en una
+  repetición, 141 bloqueos por zonas sin ficha y hallazgos con un estado inválido. Lo único sobre el cambio mismo es el
+  aviso de que una prueba existente ahora espera otra cosa (HEART-06), que aparece en las 3 repeticiones. Es la mejor
+  candidata a explicar la ventaja, pero no está demostrado: falta una corrida donde C no tenga ese aviso.
+- La tarea 3 no la termina nadie, por la prueba que el pedido no describe. C además falla una segunda prueba en 1 de 3
+  repeticiones.
+- Ninguna de las 27 sesiones dejó regresiones ni rompió invariantes.
+- C cuesta un 8 % más que A y un 2 % más que B. En la serie 1 costaba 1,88 veces más.
+- La ventaja de tamaño que mostró la repetición 1 no se repite: en las 3, los tres brazos escriben cambios de tamaño
+  parecido, todos más grandes que el real.
+- QDD se usó poco en C: 1 consulta de contexto en la tarea 1, `qdd audit` en la tarea 2 y nada en la tarea 3.
+
+Esto vale para un modelo, un proyecto en Go y 3 tareas que no tientan a romper lo existente. No mide lo que QDD promete
+en primer lugar, que el proyecto evolucione sin repetir fallas, ni dice nada de otros modelos.
+
 ## Lo que no se puede romper
 
 - Ninguna corrida gasta sin un pedido confirmado por la persona con el costo estimado a la vista.
