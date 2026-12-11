@@ -6,6 +6,8 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+## [2.11.0-rc.22] - 2026-12-11
+
 ### Added
 
 - `qdd audit` mide en Dart la complejidad de cada función (CERT-031, como en Go): con la política `enterprise`, una función o un método con más de 10 decisiones (`if`, `for`, `while`, `case`, `&&`, `||`, clausuras incluidas) no pasa el gate.
