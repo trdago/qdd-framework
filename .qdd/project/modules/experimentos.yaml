@@ -55,6 +55,12 @@ objetivo_tecnologico:
         - superficie: base_de
           forma: 'base-<tarea>.json en la carpeta de corridas: pruebas («<paquete>.<Prueba>» → pass, fail o skip) y rotos (lista de paquetes que no compilan), del commit anterior'
           clave: 'la tarea: se corre una vez y después se lee lo guardado'
+        - superficie: descarte_previo
+          forma: 'un texto vacío si el candidato sigue; «ya se usó en un sorteo anterior» o «sin ficha en el commit anterior: <paquetes>» si se descarta sin correr sus pruebas'
+          clave: 'el commit: un paquete cuenta como cubierto si una ruta de alguna ficha del commit anterior es su carpeta, una carpeta que lo contiene o un archivo suyo'
+        - superficie: con_las_del_commit
+          forma: devuelve los estados y los paquetes rotos; un paquete que no compilaba con las pruebas del commit anterior y compila con la versión del commit de sus pruebas cambiadas deja de estar roto y aporta sus pruebas
+          clave: 'el paquete: solo se reintenta uno roto que tenga pruebas que el commit cambió; si sigue roto, vuelve la versión anterior'
         - superficie: aplicar
           forma: cambios (archivo, texto viejo, texto nuevo) sobre una copia de la referencia; si el texto viejo no aparece exactamente una vez, se detiene
           clave: 'archivo y texto viejo: cada cambio reemplaza una sola ocurrencia'
@@ -72,4 +78,4 @@ fuentes:
     - rfcs/0030-medir-la-evolucion.md
     - rfcs/0032-contratos-de-datos.md
 ultima_revision: "2026-12-11"
-revisado_en_commit: 9bf50537198a
+revisado_en_commit: 26cbc982078b

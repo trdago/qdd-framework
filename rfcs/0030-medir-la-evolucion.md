@@ -361,6 +361,41 @@ modelo (Opus 5.5, esfuerzo alto) y la misma versión de QDD. Los números de cad
 Esto vale para un modelo, un proyecto en Go y 3 tareas que no tientan a romper lo existente. No mide lo que QDD promete
 en primer lugar, que el proyecto evolucione sin repetir fallas, ni dice nada de otros modelos.
 
+**Corrección y nuevo sorteo (2026-12-11).** Las tareas 2 y 3 parten de commits anteriores a que proyecto-a tuviera
+fichas (0 en sus commits anteriores; las fichas llegan el 2026-10-25), y la tarea 1 tiene 34. En esas dos, B y C
+trabajaron sin ninguna intención registrada, y la auditoría de C reclamaba por zonas sin ficha. La ventaja de C en la
+tarea 2 sale solo de la auditoría, no de las fichas. La persona eligió volver a medir con tareas donde QDD tenga qué
+aportar.
+
+`sortear.py --con-fichas` descarta, antes de correr nada, un commit ya usado y uno con algún paquete sin ficha en su
+commit anterior. Un paquete queda cubierto si una ruta de alguna ficha es su carpeta, una carpeta que lo contiene o un
+archivo suyo. Los demás criterios, los brazos, la medición y las 3 repeticiones no cambian. La semilla es
+`rfc-0030-parte-2-fichas`, y quedan excluidas las 3 tareas anteriores.
+
+De 371 candidatos se revisaron 284 en el orden de la semilla. 267 no tenían ficha para todos sus paquetes, y 8 cumplen
+los criterios mecánicos. Por el criterio de entenderse sin el diff se descartan 4: tres juntan varias funcionalidades y
+uno junta dos necesidades. Las 3 tareas, descritas sin nombres reales:
+
+1. **Marca:** los mensajes del backend usan emojis de adorno fuera de la lista cerrada de la marca. La lista y su regla
+   están en la guía de voz y en una ficha. 1 prueba oculta.
+2. **Entrega:** un reporte regenerado a mano no le llega al asistente, que solo conoce la última corrida. Se pide una
+   entrega explícita que lo marque como versión nueva. 3 pruebas ocultas.
+3. **Tiempo real:** los eventos en vivo cruzan empresas, por una sala pública sin sesión, retransmisiones libres y
+   avisos a todas las conexiones. Se pide acotarlos a la empresa. 10 pruebas ocultas.
+
+Antes de gastar, la simulación encontró dos fallas del arnés, cada una con su prueba de regresión:
+
+- El commit real también cambia fichas, y en A, que no tiene `.qdd/`, su diff no se aplicaba. Ahora `--simular` salta
+  lo que cae en `.qdd/` cuando el brazo no lo tiene.
+- En la tarea 3, una prueba vieja usa una función que el diseño pedido quita, y el commit cambia esa prueba. Con la
+  versión vieja el paquete no compilaba y 9 pruebas contaban como regresiones. Ahora un paquete que no compila con las
+  pruebas del commit anterior se mide otra vez con la versión del commit de las pruebas que el commit cambió. Si así
+  compila, no hay regresión; si tampoco, el paquete sigue roto. En la parte 2 no hubo regresiones, así que esta
+  corrección no cambia esos resultados.
+
+Con eso, la simulación deja las 3 tareas hechas en los tres brazos (2 de 2, 3 de 3 y 11 de 11 pruebas ocultas) y sin
+regresiones. Sin ningún cambio quedan no hechas (1 de 2, 0 de 3 y 1 de 11) y sin regresiones.
+
 ## Lo que no se puede romper
 
 - Ninguna corrida gasta sin un pedido confirmado por la persona con el costo estimado a la vista.
