@@ -26,8 +26,12 @@ func SafeInjectIdempotent(filePath string) error {
 		return nil
 	}
 
-	content = removeOldBlock(content)
-	content = appendNewBlock(content)
+	nuevo := appendNewBlock(removeOldBlock(content))
+	// MEJ-063: sin cambios no se escribe, para no reescribir en cada sincronización los archivos de reglas.
+	if nuevo == content {
+		return nil
+	}
+	content = nuevo
 
 	if err := ioutil.WriteFile(filePath, []byte(content), 0644); err != nil {
 		return fmt.Errorf("failed to write %s: %w", filePath, err)

@@ -18,7 +18,7 @@ objetivo_tecnologico:
         - 'Descripciones estilo chat (pedido del usuario, 2026-10-31): qué hace, cuándo usarla y las reglas que la IA no puede adivinar (preguntas del humano, confirmaciones, nunca ejecutar por la persona); topes de 400 caracteres por tool, 260 por parámetro y 16.000 para tools/list (~4.500 son la estructura JSON).'
         - 'Anotaciones verdaderas y sin relleno: readOnlyHint solo en las tools que no cambian nada (soloLeen); las demás van sin anotaciones, que en MCP valen lo mismo que los valores por defecto de mcp-go.'
         - Un pánico atrapado por la guarda Zero-Panic también se registra como incidente de QDD (mcp:<tool>), anonimizado; el registro nunca cambia la respuesta de la tool.
-        - 'Registro de las herramientas (FND-059): cada llamada queda en .qdd/project/metrics/mcp_eventos.json (los últimos 100); cognitive_history.json es solo de los certificados del benchmark y el MCP no lo toca.'
+        - 'Registro de las herramientas (FND-059): cada llamada queda en .qdd/working/mcp_eventos.json (antes en .qdd/project/metrics; se mueve al escribir, MEJ-063) (los últimos 100); cognitive_history.json es solo de los certificados del benchmark y el MCP no lo toca.'
         - 'El servidor avisa, no se reinicia (FND-304): Claude Code no reinicia el MCP al actualizar qdd. Si el binario cambió, la primera respuesta y cada qdd_project_context suman qué versión corre y que la persona reconecte con /mcp; el evento queda con pid, versión y atrasado, y doctor lo informa mientras ese proceso viva.'
     invariantes:
         - Toda tool se registra con RegisterToolWithTelemetry; un panic en un handler vuelve como un error de la tool, nunca tumba el servidor.
@@ -32,5 +32,5 @@ pruebas:
 fuentes:
     - cli/cmd/mcp.go
     - cli/cmd/mcp_presupuesto_test.go
-ultima_revision: "2026-11-24"
-revisado_en_commit: 1ebf4f45e934
+ultima_revision: "2026-12-08"
+revisado_en_commit: d2022c8b4654
