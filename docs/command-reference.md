@@ -429,6 +429,8 @@ El ciclo es siempre el mismo: la IA propone (`qdd_module_save`, en borrador), un
 | `CERT-034-DATA-UNIQUENESS` | Datos duplicados. | `data_uniqueness` |
 | `DATA-01-SIN-PRUEBA` | El cambio sin commitear hace que una función escriba o lea datos (archivo, CSV/JSON/YAML, SQL, ruta HTTP) y ninguna prueba la ejercita ([RFC 0032](../rfcs/0032-contratos-de-datos.md)). | siempre |
 | `DATA-02-CONTRATO-CAMBIADO` | El cambio toca la forma o la clave de un contrato de datos ya entregado, o una prueba que lo cita. Bloquea hasta que la persona lo aprueba en «▶ Para ti» (`qdd consola contrato`). | siempre |
+| `MEJ-01-SIN-DECLARAR` | Código cambiado dentro de una ficha aprobada, sin finding, y la ficha no dice qué fue: una promesa nueva (funcionalidad nueva) o un registro en `mejoras` (mejora medida). | `mejora_medida` (encendida por defecto); recomendación si se apaga |
+| `MEJ-02-MEJORA-SIN-MEDIR` | Un registro de mejora nuevo sin alguno de sus campos (`fecha`, `que`, `metrica`, `antes`, `despues`, `como`, `calidad`, `significa`) o con `antes` o `despues` que no son números. | `mejora_medida` (encendida por defecto); recomendación si se apaga |
 | `DATA-03-CONTRATO-SIN-ANOTAR` | La función que toca datos tiene prueba, pero su contrato (forma y clave) no está en la ficha o ninguna prueba lo cita. | `contratos_de_datos` (encendida por defecto); recomendación si se apaga |
 | `DB-PERF-01` | Un `SELECT COUNT(*)` sin filtros. | siempre |
 | `TRC-01-CONVENTIONAL-COMMITS` | El último commit no sigue Conventional Commits. | `traceability`; recomendación en adopción gradual |
@@ -461,6 +463,7 @@ permiso, y `module_heart`, que se enciende en un segundo paso.
 | `deploy_gate`, `versioning` | Despliegues sin pruebas y versiones (encendidas si no se nombran) |
 | `contratos_de_datos` | `DATA-03`: el contrato de datos en la ficha bloquea (encendida si no se nombra; `false` la deja como recomendación) |
 | `module_heart` | `HEART-02` y `HEART-03` |
+| `mejora_medida` | `MEJ-01` y `MEJ-02`: el cambio dice si fue funcionalidad nueva o una mejora, y la mejora viene medida (encendida si no se nombra; `false` las deja como recomendación) |
 | `uso_minimo_horas` | Horas de uso que pide `VER-05` (necesita `versioning`) |
 | `adopcion` | `gradual` (proyecto nuevo) o `estricta` |
 | `puertas` | Activa las puertas; `publicar: ia` deja publicar a la IA |

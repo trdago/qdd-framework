@@ -224,6 +224,7 @@ func politicaActiva(p QDDPolicies, clave string) bool {
 		"versioning":          p.VersioningEnabled(),
 		"contratos_de_datos":  p.ContratosDeDatosEnabled(),
 		"arquitectura_limpia": p.ArquitecturaLimpiaEnabled(),
+		"mejora_medida":       p.MejoraMedidaEnabled(),
 	}
 	return activas[clave]
 }

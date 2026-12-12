@@ -51,6 +51,7 @@ objetivo_tecnologico:
         - Una prueba que lee fuera del módulo de Go corre sin caché en el gate (FND-173), porque Go no vigila esos archivos.
         - --cambios-desde nunca salta una suite sin rutas, una con una ruta sin archivos, una con una base que git no conoce ni nada con --completo; al publicar una versión y en main corre todo.
         - Con el gate aprobado el puntaje nunca baja de 80 por recomendaciones, y qdd:ignore exceptúa solo la regla que nombra, en la misma línea o en las 5 anteriores.
+        - qdd audit revisa al final que el cambio declare si fue funcionalidad nueva o una mejora medida (MEJ-01, MEJ-02); en adopción gradual las recomienda mientras el proyecto no nombre mejora_medida (RFC 0034).
     capas:
         - nombre: dominio
           rutas:
@@ -69,5 +70,5 @@ pruebas:
     comandos:
         - cd cli && go test ./pkg/audit/ -run 'Coverage|TestCommand|SinMedir|MarcarRecomendaciones|Suite|VerificarRutas|InformeDeRutas|ParandoAlBloquear|RunAll|LogDeFallo'
         - cd cli && go test ./pkg/audit/ -run CambiosDesde && go test -count=1 ./cmd/ -run 'AreasDelPR|CambiosDesde'
-ultima_revision: "2026-12-08"
-revisado_en_commit: b8c20c1756ca
+ultima_revision: "2026-12-12"
+revisado_en_commit: c0b017e93735

@@ -37,7 +37,7 @@ cada comando está en la [Command Reference](../docs/command-reference.md). No e
 | [0031](0031-calidad-adversarial.md) | Calidad adversarial: mutantes sobre el cambio y pruebas de quien no construyó | Aceptado para la fase 1 (2026-12-07): `qdd mutantes` hecho; con y sin QDD las pruebas atrapan casi lo mismo (95 % y 93 %) |
 | [0032](0032-contratos-de-datos.md) | Contratos de datos: forma y clave declaradas, cambiarlas lo aprueba la persona | Fase 1 construida (2026-12-08): DATA-01, DATA-02, `qdd consola contrato` y la tarjeta en «▶ Para ti»; falta medir la fase 2 |
 | [0033](0033-arquitectura-limpia-hexagonal.md) | Clean Architecture y hexagonal: capas en la ficha, dependencias hacia adentro, exigidas por defecto | Propuesto (2026-12-08) |
-| [0034](0034-mejora-medida.md) | Lo nuevo y la mejora: la ficha dice cuál fue, y una mejora siempre medida y documentada | Propuesto (2026-12-12) |
+| [0034](0034-mejora-medida.md) | Lo nuevo y la mejora: la ficha dice cuál fue, y una mejora siempre medida y documentada | Fase 2 construida (2026-12-12): `mejoras` en la ficha, MEJ-01 y MEJ-02; falta `qdd sprint` |
 
 ## Proponer uno
 

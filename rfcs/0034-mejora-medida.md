@@ -1,6 +1,7 @@
 # RFC 0034: lo nuevo y la mejora, y una mejora siempre medida
 
-**Estado:** propuesto (2026-12-12).
+**Estado:** fase 2 construida (2026-12-12): el campo `mejoras`, MEJ-01, MEJ-02 y la política `mejora_medida`. Este
+mismo cambio pasó por la regla: tocó código de cuatro fichas y cada una sumó su promesa.
 
 **Origen:** la persona, 2026-12-12: «me gustaría que qdd pudiera determinar si es funcionalidad nueva o es mejora de
 funcionalidad; si es mejora se tiene que medir la mejora y dejar registro de lo que significó la mejora documentado».
