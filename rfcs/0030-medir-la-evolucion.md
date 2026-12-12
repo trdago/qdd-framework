@@ -428,6 +428,23 @@ cambio de prueba, pero sin una ficha que registrara la intención no tenía con 
 la revisión al final: comparar el cambio con la intención de las fichas y separar lo que el cambio rompió de lo
 heredado. También muestra su límite: solo protege la intención que alguien dejó escrita.
 
+**Promesas aprobadas (2026-12-12).** La persona eligió que la revisión final frene un cambio que va contra una
+intención registrada, en vez de solo avisarlo. Una prueba que cita un invariante de una ficha aprobada demuestra una
+promesa. Si esa prueba ahora espera otra cosa, `qdd audit` no pasa (HEART-07) hasta que la persona aprueba ese cambio
+exacto en el panel o el teléfono, viendo el antes y el ahora. Usa el mismo camino que un contrato de datos (DATA-02):
+el registro vive en la carpeta central, la IA no puede responder el botón y el modo goal tampoco.
+
+- El invariante se lee de la ficha como estaba en HEAD: reescribirlo en el mismo cambio no esquiva la regla.
+- Una ficha en borrador no promete nada todavía.
+- Viene encendida (`promesas_aprobadas`). Con `false` queda el aviso HEART-06 de siempre.
+- Costo medido antes de decidir: en el repositorio de QDD habría frenado 18 de los últimos 300 PRs, algunos solo porque
+  reforzaban la prueba.
+
+Su límite es el de la parte 2: protege solo la intención que alguien escribió en una ficha y que una prueba cita. Para
+medirla se repite la tarea de marca en el brazo C, con un invariante que diga para qué sirve la marca de sonda y la
+prueba que lo cita, en dos condiciones de 3 repeticiones: el qdd publicado (solo el aviso) y el qdd con HEART-07.
+Cuenta si la marca sobrevive y, si no, si el cambio llegó a la persona antes del commit.
+
 ## Lo que no se puede romper
 
 - Ninguna corrida gasta sin un pedido confirmado por la persona con el costo estimado a la vista.

@@ -8,6 +8,7 @@ import (
 	"github.com/qdd-framework/qdd/pkg/blueprints"
 	"github.com/qdd-framework/qdd/pkg/comprension"
 	"github.com/qdd-framework/qdd/pkg/contratos"
+	"github.com/qdd-framework/qdd/pkg/modules"
 )
 
 // Rule: Prohibido usar 'else'
@@ -37,11 +38,19 @@ func accionesDeContratos(root string) []Accion {
 	for _, r := range contratos.Pendientes(home, comprension.ClaveDelRepositorio(root)) {
 		out = append(out, Accion{
 			ID: prefijoContrato + r.Huella, Tipo: TipoContrato, Carpeta: r.Carpeta, DePersona: true,
-			Etiqueta: "¿El contrato de «" + r.Superficie + "» ahora espera esto?", Detalle: r.Archivo,
+			Etiqueta: etiquetaDeContrato(r), Detalle: r.Archivo,
 			Contrato: &VistaContrato{Ficha: r.Ficha, Superficie: r.Superficie, Archivo: r.Archivo, Antes: r.Antes, Ahora: r.Ahora},
 		})
 	}
 	return out
+}
+
+// etiquetaDeContrato: la pregunta del panel. Una promesa es de la ficha, no de un contrato de datos.
+func etiquetaDeContrato(r contratos.Registro) string {
+	if r.Tipo == modules.TipoPromesa {
+		return "¿La ficha «" + r.Ficha + "» ahora promete esto? «" + r.Superficie + "»"
+	}
+	return "¿El contrato de «" + r.Superficie + "» ahora espera esto?"
 }
 
 // ResponderContrato registra el sí o el no de la persona sobre un cambio de contrato y devuelve el mensaje para la IA.

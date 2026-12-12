@@ -28,6 +28,10 @@ type QDDPolicies struct {
 	// Puntero: encendida aunque policies.yaml no la nombre; se apaga con 'contratos_de_datos: false'. La persona,
 	// 2026-12-08: lo que QDD define como calidad puede ser opcional, pero viene activado por defecto.
 	ContratosDeDatos *bool `yaml:"contratos_de_datos,omitempty" json:"contratos_de_datos,omitempty"`
+	// PromesasAprobadas hace que cambiar lo que espera una prueba que cita un invariante de una ficha aprobada frene
+	// hasta que la persona lo apruebe (HEART-07). Puntero: encendida aunque no se nombre; con false queda el aviso
+	// HEART-06. La persona eligió «Frena y tú apruebas», 2026-12-12 (RFC 0030, parte 2 con fichas).
+	PromesasAprobadas *bool `yaml:"promesas_aprobadas,omitempty" json:"promesas_aprobadas,omitempty"`
 	// ArquitecturaLimpia (RFC 0033) hace bloquear ARQ-01, ARQ-02 y ARQ-03. Puntero: encendida aunque no se nombre.
 	ArquitecturaLimpia *bool `yaml:"arquitectura_limpia,omitempty" json:"arquitectura_limpia,omitempty"`
 	// ModuleHeart exige ficha vigente para cada zona de código (HEART-02, HEART-03). Encendida aunque no se nombre
@@ -68,6 +72,11 @@ func (p QDDPolicies) VersioningEnabled() bool {
 // ContratosDeDatosEnabled indica si un contrato de datos sin anotar bloquea (DATA-03).
 func (p QDDPolicies) ContratosDeDatosEnabled() bool {
 	return p.ContratosDeDatos == nil || *p.ContratosDeDatos
+}
+
+// PromesasAprobadasEnabled indica si cambiar la prueba de una promesa aprobada espera a la persona (HEART-07).
+func (p QDDPolicies) PromesasAprobadasEnabled() bool {
+	return p.PromesasAprobadas == nil || *p.PromesasAprobadas
 }
 
 // ArquitecturaLimpiaEnabled indica si las reglas de capas bloquean (RFC 0033).
@@ -134,7 +143,8 @@ func ClavesNombradas(cwd string) map[string]bool {
 // la lista: sus reglas son nuevas y empiezan a bloquear, así que doctor avisa que está encendida y cómo apagarla.
 // module_heart entró en el segundo paso (la persona eligió dos pasos, 2026-12-08): primero se arregló que aprobar antes
 // del commit dejaba la ficha atrasada (FND-381) y se pusieron al día las fichas de QDD, con ficha para cada zona.
-var politicasDeCalidad = []string{"ai_governance", "arquitectura_limpia", "beyond_limits", "clean_code", "data_uniqueness", "enterprise", "module_heart", "owasp", "traceability", "zero_else"}
+// promesas_aprobadas (HEART-07, 2026-12-12) es puntero y nueva: empieza a frenar, así que doctor también la avisa.
+var politicasDeCalidad = []string{"ai_governance", "arquitectura_limpia", "beyond_limits", "clean_code", "data_uniqueness", "enterprise", "module_heart", "owasp", "promesas_aprobadas", "traceability", "zero_else"}
 
 // CalidadSinNombrar son las políticas de calidad que policies.yaml no nombra, en orden: quedan encendidas, y qdd doctor
 // lo avisa con cómo apagarlas. Sin archivo, o si no se puede leer, nada.

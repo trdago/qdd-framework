@@ -223,6 +223,7 @@ func politicaActiva(p QDDPolicies, clave string) bool {
 		"deploy_gate":         p.DeployGateEnabled(),
 		"versioning":          p.VersioningEnabled(),
 		"contratos_de_datos":  p.ContratosDeDatosEnabled(),
+		"promesas_aprobadas":  p.PromesasAprobadasEnabled(),
 		"arquitectura_limpia": p.ArquitecturaLimpiaEnabled(),
 	}
 	return activas[clave]

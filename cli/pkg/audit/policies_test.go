@@ -84,7 +84,10 @@ func TestLoadPolicies_LaCalidadQueNoSeNombraQuedaEncendida(t *testing.T) {
 	if !p.ArquitecturaLimpiaEnabled() {
 		t.Error("arquitectura_limpia (RFC 0033) no se nombra y tiene que quedar encendida")
 	}
-	if len(sin) != 9 || sin[0] != "ai_governance" || sin[1] != "arquitectura_limpia" || sin[6] != "module_heart" {
+	if !p.PromesasAprobadasEnabled() {
+		t.Error("promesas_aprobadas (HEART-07) no se nombra y tiene que quedar encendida")
+	}
+	if len(sin) != 10 || sin[0] != "ai_governance" || sin[1] != "arquitectura_limpia" || sin[6] != "module_heart" || sin[7] != "promesas_aprobadas" {
 		t.Fatalf("doctor dice qué se enciende sin estar escrito, en orden: %v", sin)
 	}
 }

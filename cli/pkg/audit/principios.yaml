@@ -96,7 +96,7 @@
   nombre: Cada módulo tiene su ficha vigente
   categoria: auditabilidad
   alcance: repositorio
-  reglas: [HEART-01-INVALID-RECORD, HEART-02-STALE-RECORD, HEART-03-ZONE-WITHOUT-RECORD, HEART-04-INVARIANTE-SIN-PRUEBA, HEART-05-DEFINICION-SIN-FICHA, HEART-06-PRUEBA-ESPERA-OTRA-COSA]
+  reglas: [HEART-01-INVALID-RECORD, HEART-02-STALE-RECORD, HEART-03-ZONE-WITHOUT-RECORD, HEART-04-INVARIANTE-SIN-PRUEBA, HEART-05-DEFINICION-SIN-FICHA, HEART-06-PRUEBA-ESPERA-OTRA-COSA, HEART-07-PROMESA-CAMBIADA]
   por_que: >-
     La ficha dice para qué existe el módulo y qué no se puede romper. Sin ella,
     quien lo cambia, una persona o una IA, solo ve el código.
