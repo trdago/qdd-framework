@@ -26,6 +26,7 @@ objetivo_tecnologico:
         - 'module_heart encendida por defecto (segundo paso; la persona eligió dos pasos, 2026-12-08): entró en politicasDeCalidad cuando QDD tuvo sus fichas al día y ficha para cada zona, tras arreglar que aprobar antes del commit dejaba la ficha atrasada (FND-381). Un proyecto la apaga con module_heart: false; con adopcion: gradual y sin nombrarla, HEART-02 y HEART-03 se recomiendan (FND-386).'
         - 'La lista de infraestructura de Go cuenta lo que toca el sistema operativo además del disco y la red: syscall y golang.org/x/sys (FND-395).'
         - 'Una construcción de Gradle con settings.gradle es una sola unidad: sus módulos (android/app de Flutter) no suman unidades JVM aparte (FND-396). Las reglas de IA leen línea por línea y valen en Dart y Kotlin; los principios con detector de Go (árbol de sintaxis) siguen sin evaluar en Dart y lo dicen (MEJ-140).'
+        - 'promesas_aprobadas (HEART-07; la persona eligió «Frena y tú apruebas», 2026-12-12) es un puntero encendido aunque policies.yaml no la nombre, con PromesasAprobadasEnabled como arquitectura_limpia y contratos_de_datos. Está en politicasDeCalidad porque empieza a frenar: qdd doctor avisa que está encendida y cómo apagarla. La regla vive en la ficha fichas.'
     invariantes:
         - Con arquitectura_limpia encendida (lo está si policies.yaml no la nombra), una importación de una capa interna hacia una más externa (ARQ-01), infraestructura en el dominio o la aplicación (ARQ-02) y una ficha nueva con código sin capas (ARQ-03) bloquean qdd audit; una ficha que ya existía sin capas no se bloquea de golpe.
         - Una política de calidad que policies.yaml no nombra queda encendida; solo un false escrito la apaga, y qdd doctor (POL-01) dice cuáles se encienden sin estar escritas y cómo apagarlas.
@@ -43,5 +44,5 @@ pruebas:
 fuentes:
     - rfcs/0005-reglas-como-principios.md
     - cli/pkg/audit/cobertura.go
-ultima_revision: "2026-12-11"
-revisado_en_commit: 59e257570898
+ultima_revision: "2026-12-12"
+revisado_en_commit: 54ac3b1e9c42
