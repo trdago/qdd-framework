@@ -1,0 +1,9 @@
+id: "FND-397"
+title: "Las reglas de la mejora medida usaban los códigos MEJ-01 y MEJ-02 de qdd doctor"
+description: "Detectado 2026-12-12 al rebasar HEART-07 sobre #483: las reglas del audit del RFC 0034 salieron como MEJ-01-SIN-DECLARAR y MEJ-02-MEJORA-SIN-MEDIR, y qdd doctor ya usaba MEJ-01 a MEJ-03 para la cola de mejoras (archivos legibles, tope de 2 en tarea, cada una con su tarea)."
+impact: "Un aviso «MEJ-02» podía ser «más de 2 mejoras en tarea» o «una mejora sin medir»: la persona y la IA no sabían de cuál regla se hablaba. Afectaba a quien usara la rama integrada; no salió en ninguna versión publicada."
+action_taken: "Las reglas pasan a MED-01-SIN-DECLARAR y MED-02-MEJORA-SIN-MEDIR en el audit, la adopción gradual, principios.yaml, la documentación, el RFC 0034 y las fichas gate-pruebas y cobertura-auditoria (sus invariantes y citas)."
+test_result: "TestPrincipios_NingunaReglaUsaUnCodigoDeDoctor_FND397 lee la tabla de códigos de qdd doctor en docs/command-reference.md y falla si una regla de principios.yaml usa una de esas familias: fallaba con MEJ-01 y MEJ-02 y pasa con MED."
+status: resolved
+detectado_por: ia
+date: "2026-12-12"

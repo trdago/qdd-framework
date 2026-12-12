@@ -28,7 +28,7 @@ type QDDPolicies struct {
 	// Puntero: encendida aunque policies.yaml no la nombre; se apaga con 'contratos_de_datos: false'. La persona,
 	// 2026-12-08: lo que QDD define como calidad puede ser opcional, pero viene activado por defecto.
 	ContratosDeDatos *bool `yaml:"contratos_de_datos,omitempty" json:"contratos_de_datos,omitempty"`
-	// MejoraMedida (RFC 0034) hace frenar MEJ-01 y MEJ-02: el código cambiado en una ficha aprobada dice si fue
+	// MejoraMedida (RFC 0034) hace frenar MED-01 y MED-02: el código cambiado en una ficha aprobada dice si fue
 	// funcionalidad nueva o una mejora, y la mejora viene medida. Puntero: encendida aunque no se nombre. La persona
 	// eligió «Por ficha, frena sin medir», 2026-12-12.
 	MejoraMedida *bool `yaml:"mejora_medida,omitempty" json:"mejora_medida,omitempty"`
@@ -78,7 +78,7 @@ func (p QDDPolicies) ContratosDeDatosEnabled() bool {
 	return p.ContratosDeDatos == nil || *p.ContratosDeDatos
 }
 
-// MejoraMedidaEnabled indica si MEJ-01 y MEJ-02 frenan (RFC 0034).
+// MejoraMedidaEnabled indica si MED-01 y MED-02 frenan (RFC 0034).
 func (p QDDPolicies) MejoraMedidaEnabled() bool {
 	return p.MejoraMedida == nil || *p.MejoraMedida
 }

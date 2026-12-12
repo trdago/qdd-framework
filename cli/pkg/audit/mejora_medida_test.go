@@ -8,8 +8,8 @@ import (
 
 // Rule: Prohibido usar 'else'
 // RFC 0034 (la persona eligió «Por ficha, frena sin medir», 2026-12-12): al final, el código cambiado dentro de una
-// ficha aprobada que no es un arreglo frena si la ficha no dice qué fue (MEJ-01), y una mejora registrada sin medir
-// también (MEJ-02). Con mejora_medida: false solo se recomienda.
+// ficha aprobada que no es un arreglo frena si la ficha no dice qué fue (MED-01), y una mejora registrada sin medir
+// también (MED-02). Con mejora_medida: false solo se recomienda.
 
 func repoConCobrosAprobado(t *testing.T) (string, func(string, string)) {
 	t.Helper()
@@ -25,7 +25,7 @@ func reglasDeMejora(root string) map[string]Violation {
 // contrato: fichas#203d9d79
 func TestMejoraMedida_CodigoSinDeclararFrenaYDiceComo(t *testing.T) {
 	root, _ := repoConCobrosAprobado(t)
-	v, ok := reglasDeMejora(root)["MEJ-01-SIN-DECLARAR"]
+	v, ok := reglasDeMejora(root)["MED-01-SIN-DECLARAR"]
 	if !ok || v.Recomendacion || !strings.Contains(v.Description, "cobros/tienda.py") {
 		t.Fatalf("frena y nombra el código: %+v", v)
 	}
@@ -44,20 +44,20 @@ func TestMejoraMedida_UnaMejoraSinMedirFrena(t *testing.T) {
 		"mejoras:\n    - {fecha: 2026-12-12, que: más rápido, metrica: ms, antes: lento, despues: 4, como: pytest, calidad: '', significa: s}\n"
 	escribir(".qdd/project/modules/cobros.yaml", ficha)
 	r := reglasDeMejora(root)
-	if _, sigue := r["MEJ-01-SIN-DECLARAR"]; sigue {
+	if _, sigue := r["MED-01-SIN-DECLARAR"]; sigue {
 		t.Fatalf("el registro declara la mejora: %+v", r)
 	}
-	v, ok := r["MEJ-02-MEJORA-SIN-MEDIR"]
+	v, ok := r["MED-02-MEJORA-SIN-MEDIR"]
 	if !ok || v.Recomendacion || !strings.Contains(v.Description, "calidad") || !strings.Contains(v.Description, "antes") {
 		t.Fatalf("pero sin calidad ni número no está medida: %+v", r)
 	}
 }
 
-// contrato: cobertura-auditoria#ae51b1ca
+// contrato: cobertura-auditoria#47bd9d5f
 func TestMejoraMedida_ApagadaSoloRecomienda(t *testing.T) {
 	root, escribir := repoConCobrosAprobado(t)
 	escribir(".qdd/policies.yaml", "mejora_medida: false\n")
-	if v := reglasDeMejora(root)["MEJ-01-SIN-DECLARAR"]; !v.Recomendacion {
+	if v := reglasDeMejora(root)["MED-01-SIN-DECLARAR"]; !v.Recomendacion {
 		t.Fatalf("con mejora_medida: false solo recomienda: %+v", v)
 	}
 }
@@ -70,7 +70,7 @@ func TestMejoraMedida_SinCambiosNoDiceNada(t *testing.T) {
 	}
 }
 
-// contrato: gate-pruebas#935b2fcc
+// contrato: gate-pruebas#5c5be128
 func TestMejoraMedida_GradualRecomiendaMientrasNoSeNombre(t *testing.T) {
 	root, escribir := repoConCobrosAprobado(t)
 	escribir(".qdd/policies.yaml", "adopcion: gradual\n")
