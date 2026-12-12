@@ -24,6 +24,8 @@ var porOmision = map[string]string{
 	"HEART-03-ZONE-WITHOUT-RECORD": "module_heart",
 	"ARQ-03-MODULO-SIN-CAPAS":      "arquitectura_limpia",
 	"DATA-03-CONTRATO-SIN-ANOTAR":  "contratos_de_datos",
+	"MEJ-01-SIN-DECLARAR":          "mejora_medida",
+	"MEJ-02-MEJORA-SIN-MEDIR":      "mejora_medida",
 }
 
 func marcarRecomendaciones(p QDDPolicies, nombradas map[string]bool, violations []Violation) {

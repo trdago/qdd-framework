@@ -306,6 +306,7 @@ func writeModule(b *strings.Builder, root string, m Module, completo bool) {
 	writeItems(b, "Invariantes (no romper; cada uno con su id y las pruebas que lo citan)", invariantesDe(root, m))
 	writeItems(b, "Contratos de datos (forma y clave; cambiarlos lo aprueba la persona, RFC 0032)", contratosDe(root, m))
 	writeItems(b, "Capas (de adentro hacia afuera; cada una importa solo las de más adentro, RFC 0033)", capasDe(m))
+	writeItems(b, "Mejoras medidas (qué, antes → después, qué significa y cómo repetir la medición, RFC 0034)", mejorasDe(m))
 	writeItems(b, "Cómo se prueba", append(append([]string{}, m.Pruebas.Comandos...), m.Pruebas.Goldensets...))
 	writeItems(b, "ADRs", m.ADRs)
 	writeItems(b, "Findings", m.Findings)

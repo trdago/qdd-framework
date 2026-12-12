@@ -29,6 +29,7 @@ objetivo_tecnologico:
     invariantes:
         - Toda superficie donde una IA lee el cero 'else' dice también su razón (pruebas TestMetodoDeTrabajo_CeroElseDiceElPorQue, TestProtocol_CeroElseConSuRazon, TestCleanCode_ElseDiceComoYPorQue y TestCore_CeroElseConSuRazon).
         - La razón se escribe una vez en Go (modules.PorQueCeroElse); el núcleo la repite con las mismas palabras.
+        - 'El contexto de una ficha muestra sus mejoras medidas: qué se mejoró, antes → después con su métrica, qué significa y con qué comando se repite la medición (RFC 0034).'
 pruebas:
     comandos:
         - cd cli && go test ./pkg/modules/ ./pkg/integration/ ./pkg/audit/ ./cmd/ -run 'CeroElse|ElseDiceComoYPorQue|MEJ021'
@@ -38,5 +39,5 @@ fuentes:
     - cli/pkg/modules/context.go
     - cli/pkg/integration/types.go
     - cli/pkg/audit/clean_code.go
-ultima_revision: "2026-12-11"
-revisado_en_commit: 59e257570898
+ultima_revision: "2026-12-12"
+revisado_en_commit: c0b017e93735

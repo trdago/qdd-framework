@@ -11,6 +11,7 @@ rutas:
     - cli/pkg/modules/contratos_datos.go
     - cli/pkg/modules/capas.go
     - cli/pkg/modules/cambios_de_contrato.go
+    - cli/pkg/modules/mejoras.go
     - cli/pkg/audit/contratos_datos.go
     - cli/pkg/contratos
     - cli/pkg/consola/contratos.go
@@ -38,6 +39,7 @@ objetivo_tecnologico:
         - 'Drift no cuenta el commit que trae la aprobación (FND-381, 2026-12-08): el método aprueba la ficha y commitea el código con ella, y ese commit cambia su revisado_en_commit. Antes contaba, y toda ficha aprobada así quedaba «cambiada en 1 commit»: 19 de 38 fichas de QDD al encender module_heart.'
         - 'Un .diff o .patch guardado (una referencia, un fixture) no es código del módulo: la regla de contratos de datos no lee sus líneas (FND-387, esParche). El mismo código en un archivo fuente sí pide su prueba y su contrato.'
         - 'HEART-02 cuenta lo que falta commitear (FND-392, 2026-12-08): el audit local corre antes del commit y solo contaba commits, así que un cambio sin volver a aprobar la ficha pasaba en local y lo frenaba el CI (PR #462). Aprobar la ficha sobre el HEAD actual da por revisado lo que falta commitear.'
+        - 'Mejora medida (RFC 0034; la persona eligió «Por ficha, frena sin medir», 2026-12-12): la ficha tiene mejoras, una lista de registros con fecha, que, metrica, antes, despues, como, calidad y significa. DeclaracionDelCambio compara la ficha con la que estaba aprobada en HEAD: el código cambiado en sus rutas (sin pruebas ni documentación) queda declarado si el cambio trae un finding (arreglo), un invariante nuevo (funcionalidad nueva) o un registro de mejora nuevo. Medido antes de decidir en 300 PRs de QDD: deducirlo del diff no basta. El contexto muestra las mejoras para que la próxima sesión sepa qué se ganó y cómo volver a medirlo.'
     invariantes:
         - Un cambio sin commitear en las rutas de una ficha aprobada cuenta como desfase, salvo que la ficha se haya aprobado sobre el HEAD actual.
         - Un cambio sin commitear que hace escribir o leer datos en una superficie que ninguna prueba ejercita bloquea qdd audit (DATA-01). Con prueba, lo que falta de su contrato en la ficha también bloquea (DATA-03) mientras la política contratos_de_datos esté encendida, y lo está aunque policies.yaml no la nombre; con contratos_de_datos false solo se recomienda.
@@ -47,6 +49,8 @@ objetivo_tecnologico:
         - 'Un invariante solo cuenta como probado si una prueba cita su id actual: cambiar el texto de la promesa invalida las citas viejas hasta que alguien revise la prueba y la cite de nuevo.'
         - 'Un «cambia» que no calza con exactamente una decisión o invariante, o que viene sin texto, no guarda nada de ese agregar: la ficha nunca queda a medias.'
         - 'HEART-06 no cuenta mover una línea de lugar dentro del mismo archivo, una línea en blanco, un comentario ni un archivo de pruebas nuevo: solo lo que una prueba existente dejó de esperar.'
+        - Código cambiado dentro de las rutas de una ficha que en HEAD estaba aprobada queda declarado solo si el mismo cambio trae un finding, un invariante nuevo o un registro de mejora nuevo; documentación, pruebas y fichas en borrador o nuevas no piden nada (RFC 0034).
+        - Un registro de mejora está medido solo si tiene todos sus campos, calidad incluida, y antes y despues son números de la misma métrica (RFC 0034).
     contratos:
         - superficie: cli/pkg/contratos/registro.go
           forma: un JSON por cambio en <carpeta central>/contratos/<clave del repositorio>/<huella>.json con ficha, superficie, archivo, antes (lista), ahora (lista), huella, carpeta, estado (pendiente, aprobado o rechazado), pedido (fecha), respondido (fecha, opcional) y dispositivo (opcional)
@@ -58,5 +62,5 @@ pruebas:
     comandos:
         - cd cli && go test ./pkg/modules/ ./pkg/blueprints/ -run 'Module|Ficha|Conformar|Conformidad'
         - cd cli && go test -count=1 ./pkg/modules/ -run Agregar && go test -count=1 ./cmd/ -run ModuleSave
-ultima_revision: "2026-12-08"
-revisado_en_commit: d6a10e75f33e
+ultima_revision: "2026-12-12"
+revisado_en_commit: c0b017e93735

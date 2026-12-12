@@ -32,6 +32,7 @@ objetivo_tecnologico:
         - Un principio que no se pudo revisar nunca aparece como aprobado.
         - Toda regla del motor pertenece a un principio.
         - Calcular la cobertura no cambia las violaciones ni el puntaje.
+        - mejora_medida viene encendida aunque policies.yaml no la nombre, y qdd doctor la avisa; con mejora_medida false, MEJ-01 y MEJ-02 solo recomiendan (RFC 0034).
     contratos:
         - superficie: EscribirCalidadSinNombrar
           forma: '.qdd/policies.yaml es un mapa YAML de clave: valor; agrega al final, en true, las políticas de calidad que faltan y deja las demás claves (también las que este qdd no conoce) como estaban'
@@ -43,5 +44,5 @@ pruebas:
 fuentes:
     - rfcs/0005-reglas-como-principios.md
     - cli/pkg/audit/cobertura.go
-ultima_revision: "2026-12-11"
-revisado_en_commit: 59e257570898
+ultima_revision: "2026-12-12"
+revisado_en_commit: c0b017e93735

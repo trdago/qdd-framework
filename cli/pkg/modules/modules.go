@@ -70,6 +70,7 @@ type Module struct {
 	Pruebas             Pruebas             `yaml:"pruebas"`
 	ADRs                []string            `yaml:"adrs,omitempty"`
 	Findings            []string            `yaml:"findings,omitempty"`
+	Mejoras             []Mejora            `yaml:"mejoras,omitempty"` // mejoras medidas (RFC 0034)
 	Fuentes             []string            `yaml:"fuentes,omitempty"`
 	UltimaRevision      string              `yaml:"ultima_revision,omitempty"`
 	RevisadoEnCommit    string              `yaml:"revisado_en_commit,omitempty"`
