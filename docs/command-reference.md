@@ -356,7 +356,7 @@ detiene a la IA por sí misma; lo que frena es `qdd audit` en el CI y las [puert
 
 | Tool MCP | Qué hace | En la terminal |
 |---|---|---|
-| `qdd_sprint` | Crea el sprint y su contrato de escenarios. Exige `numero`, `goal`, `happy_path`, `error_paths`, `technical_constraints` y `executable_tests`. | — |
+| `qdd_sprint` | Crea el sprint y su contrato de escenarios. Exige `numero`, `tipo` (`nueva` o `mejora`, que la IA le pregunta a la persona), `goal`, `happy_path`, `error_paths`, `technical_constraints` y `executable_tests`. Una mejora exige además `modulo` (la ficha), `metrica` y `como` (el comando que la mide): muestra la ficha con sus mejoras anteriores y pide medir el antes sobre el código sin cambios (RFC 0034). | — |
 | `qdd_release` | Corre el gate y `npm run build` o `make build` si existen; si algo falla, lo dice y no etiqueta. Si pasa, crea un tag **local** y anota la versión en `state.json`. | — |
 | `qdd_sync` | Vuelve a escribir el bloque de reglas de cada IA. | `qdd init` |
 | `qdd_harness_generate` | Arma el texto de instrucciones combinado para la IA. | — |

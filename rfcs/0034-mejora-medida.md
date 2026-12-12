@@ -101,7 +101,9 @@ revisa lo mismo en los dos caminos.
 1. Este RFC.
 2. El campo `mejoras` en la ficha (se conserva aunque lo lea un qdd más viejo, FND-099), MEJ-01 y MEJ-02 en el audit,
    con pruebas primero, y la política `mejora_medida`.
-3. `qdd sprint` y `qdd_sprint` preguntan nueva o mejora.
+3. `qdd sprint` y `qdd_sprint` preguntan nueva o mejora. Construida (2026-12-12): `qdd_sprint` exige `tipo`; una mejora
+   exige ficha, métrica y comando, muestra la ficha con sus mejoras anteriores y pide medir el antes. QDD no corre la
+   medición.
 4. Medir el costo real: cuántos cambios frena en el uso de QDD durante una semana y cuántos registros salen completos.
 
 ## Lo que no se puede romper
