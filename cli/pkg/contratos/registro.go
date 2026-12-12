@@ -1,4 +1,5 @@
-// Package contratos guarda lo que la persona respondió sobre cada cambio a un contrato de datos (RFC 0032, DATA-02).
+// Package contratos guarda lo que la persona respondió sobre cada cambio a un contrato de datos (RFC 0032, DATA-02) o a
+// la prueba de una promesa aprobada de una ficha (HEART-07).
 // Vive en la carpeta central de QDD, fuera del repositorio: la IA no lo edita y la puerta persona le rechaza el botón.
 package contratos
 
@@ -118,11 +119,17 @@ func Responder(home, proyecto, huella string, si bool, dispositivo string, ahora
 // Mensaje es lo que el panel le pasa a la IA después de la respuesta.
 func Mensaje(r Registro) string {
 	que := fmt.Sprintf("el cambio al contrato de datos «%s» (ficha %s) en %s", r.Superficie, r.Ficha, r.Archivo)
+	if r.Tipo == modules.TipoPromesa {
+		que = fmt.Sprintf("el cambio a la prueba de la promesa «%s» (ficha %s) en %s", r.Superficie, r.Ficha, r.Archivo)
+	}
 	if r.Estado == Aprobado {
 		return "La persona aprobó " + que + ". Vuelve a correr qdd audit y sigue."
 	}
-	return fmt.Sprintf("La persona rechazó %s: antes esperaba «%s» y lo cambiaste a «%s». Deja la prueba y el contrato como estaban y haz que el código la cumpla; si el pedido de verdad necesita otro contrato, explícaselo en el chat.",
-		que, strings.TrimSpace(strings.Join(r.Antes, " ")), strings.TrimSpace(strings.Join(r.Ahora, " ")))
+	antes, ahora := strings.TrimSpace(strings.Join(r.Antes, " ")), strings.TrimSpace(strings.Join(r.Ahora, " "))
+	if r.Tipo == modules.TipoPromesa {
+		return fmt.Sprintf("La persona rechazó %s: antes esperaba «%s» y lo cambiaste a «%s». Deja la prueba como estaba y haz que el código cumpla la promesa; si el pedido de verdad necesita otra, explícaselo en el chat.", que, antes, ahora)
+	}
+	return fmt.Sprintf("La persona rechazó %s: antes esperaba «%s» y lo cambiaste a «%s». Deja la prueba y el contrato como estaban y haz que el código la cumpla; si el pedido de verdad necesita otro contrato, explícaselo en el chat.", que, antes, ahora)
 }
 
 func cargar(home, proyecto, huella string) (Registro, error) {

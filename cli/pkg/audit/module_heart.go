@@ -19,6 +19,9 @@ import (
 //   - HEART-05-DEFINICION-SIN-FICHA y HEART-06-PRUEBA-ESPERA-OTRA-COSA: siempre, como recomendación, sobre el cambio
 //     sin commitear (RFC 0030, repetición 5): una definición pública nueva que la ficha no nombra, y una prueba que ya
 //     existía y ahora espera otra cosa.
+//   - HEART-07-PROMESA-CAMBIADA: con la política promesas_aprobadas (encendida por defecto), una prueba que cita un
+//     invariante de una ficha aprobada en HEAD y ahora espera otra cosa bloquea hasta la persona, por el mismo camino
+//     que DATA-02 (contratos_datos.go); apagada, es HEART-06.
 //   - DATA-01-SIN-PRUEBA y DATA-02-CONTRATO-CAMBIADO: siempre, y bloquean; DATA-03-CONTRATO-SIN-ANOTAR recomienda
 //     (contratos_datos.go, RFC 0032).
 //   - HEART-02-STALE-RECORD y HEART-03-ZONE-WITHOUT-RECORD: solo con la

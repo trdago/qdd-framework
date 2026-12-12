@@ -46,3 +46,27 @@ func TestContratos_UnCambioPendienteSeVeEnElPanelYLaPersonaLoRechaza(t *testing.
 		t.Fatal("solo sí o no")
 	}
 }
+
+// contrato: fichas#1f288d13
+func TestContratos_UnaPromesaSePreguntaComoPromesaDeLaFicha(t *testing.T) {
+	root := proyectoConCola(t)
+	home, _ := blueprints.Home()
+	c := modules.CambioDeContrato{Tipo: modules.TipoPromesa, Ficha: "avisos", Superficie: "La sonda empieza con su marca.", Archivo: "aviso_test.go",
+		Antes: []string{"HasPrefix(p, \"🧪 [SONDA]\")"}, Ahora: []string{"HasPrefix(p, \"[SONDA]\")"}, Huella: "fed654cba321"}
+	if _, err := contratos.Sincronizar(home, comprension.ClaveDelRepositorio(root), "/w/uno", []modules.CambioDeContrato{c}, enCola); err != nil {
+		t.Fatal(err)
+	}
+	var a *Accion
+	for _, x := range Acciones(root, false) {
+		if x.Tipo == TipoContrato {
+			a = &x
+		}
+	}
+	if a == nil || !strings.Contains(a.Etiqueta, "avisos") || !strings.Contains(a.Etiqueta, "promete") || strings.Contains(a.Etiqueta, "contrato") {
+		t.Fatalf("la pregunta habla de la promesa de la ficha, no de un contrato de datos: %+v", a)
+	}
+	_, mensaje, err := ResponderContrato(root, a.ID, "no", contratos.DispositivoPanel, enCola)
+	if err != nil || !strings.Contains(mensaje, "La sonda empieza con su marca.") || strings.Contains(mensaje, "contrato de datos") {
+		t.Fatalf("el no le dice a la IA qué promesa sostener: %q, %v", mensaje, err)
+	}
+}

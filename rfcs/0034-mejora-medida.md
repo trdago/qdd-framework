@@ -1,7 +1,8 @@
 # RFC 0034: lo nuevo y la mejora, y una mejora siempre medida
 
-**Estado:** fase 2 construida (2026-12-12): el campo `mejoras`, MEJ-01, MEJ-02 y la política `mejora_medida`. Este
-mismo cambio pasó por la regla: tocó código de cuatro fichas y cada una sumó su promesa.
+**Estado:** fases 2 y 3 construidas (2026-12-12): el campo `mejoras`, MED-01, MED-02, la política `mejora_medida` y
+`qdd_sprint`, que pregunta nueva o mejora. La fase 2 pasó por su propia regla: tocó código de cuatro fichas y cada una
+sumó su promesa. Falta la fase 4: medir una semana de uso.
 
 **Origen:** la persona, 2026-12-12: «me gustaría que qdd pudiera determinar si es funcionalidad nueva o es mejora de
 funcionalidad; si es mejora se tiene que medir la mejora y dejar registro de lo que significó la mejora documentado».
@@ -17,8 +18,8 @@ es un arreglo, la ficha tiene que decir qué fue:
 - **Mejora:** la ficha suma un registro en `mejoras`, con qué mejoró, cómo se midió, el valor de antes, el de después,
   que la calidad se mantuvo y qué significa para quien usa el módulo.
 
-Si no hay ninguna de las dos, el audit no pasa (MEJ-01-SIN-DECLARAR) y dice cómo declararlo. Si hay un registro de
-mejora incompleto, tampoco pasa (MEJ-02-MEJORA-SIN-MEDIR). La revisión es al final, como pide el diseño del método:
+Si no hay ninguna de las dos, el audit no pasa (MED-01-SIN-DECLARAR) y dice cómo declararlo. Si hay un registro de
+mejora incompleto, tampoco pasa (MED-02-MEJORA-SIN-MEDIR). La revisión es al final, como pide el diseño del método:
 nunca frena antes de editar.
 
 ## Por qué no basta con deducirlo del diff
@@ -70,8 +71,8 @@ mejoras:
 
 | Regla | Cuándo | Efecto |
 |---|---|---|
-| MEJ-01-SIN-DECLARAR | Código cambiado dentro de una ficha aprobada, sin finding, sin invariante nuevo y sin registro de mejora nuevo | Frena |
-| MEJ-02-MEJORA-SIN-MEDIR | Un registro de mejora nuevo al que le falta un campo, o con `antes` o `despues` que no son números | Frena |
+| MED-01-SIN-DECLARAR | Código cambiado dentro de una ficha aprobada, sin finding, sin invariante nuevo y sin registro de mejora nuevo | Frena |
+| MED-02-MEJORA-SIN-MEDIR | Un registro de mejora nuevo al que le falta un campo, o con `antes` o `despues` que no son números | Frena |
 
 Las dos vienen encendidas (`mejora_medida`, como las demás reglas de calidad) y se apagan con `mejora_medida: false`.
 `qdd doctor` avisa que está encendida y cómo apagarla. En adopción gradual se recomiendan mientras el proyecto no nombre
@@ -99,7 +100,7 @@ revisa lo mismo en los dos caminos.
 ## Fases
 
 1. Este RFC.
-2. El campo `mejoras` en la ficha (se conserva aunque lo lea un qdd más viejo, FND-099), MEJ-01 y MEJ-02 en el audit,
+2. El campo `mejoras` en la ficha (se conserva aunque lo lea un qdd más viejo, FND-099), MED-01 y MED-02 en el audit,
    con pruebas primero, y la política `mejora_medida`.
 3. `qdd sprint` y `qdd_sprint` preguntan nueva o mejora. Construida (2026-12-12): `qdd_sprint` exige `tipo`; una mejora
    exige ficha, métrica y comando, muestra la ficha con sus mejoras anteriores y pide medir el antes. QDD no corre la

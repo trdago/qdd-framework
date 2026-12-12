@@ -16,7 +16,9 @@ import (
 
 // CambioDeContrato es un cambio exacto a un contrato: su forma o su clave en la ficha, o un trozo de una prueba que lo
 // cita. Huella identifica ese cambio: la persona aprueba esa huella y cualquier otro cambio vuelve a preguntar.
+// Tipo vacío es un contrato de datos; TipoPromesa, un invariante de una ficha aprobada (Superficie es su texto).
 type CambioDeContrato struct {
+	Tipo       string   `json:"tipo,omitempty"`
 	Ficha      string   `json:"ficha"`
 	Superficie string   `json:"superficie"`
 	Archivo    string   `json:"archivo"`
@@ -30,13 +32,22 @@ func huellaDeCambio(c CambioDeContrato) string {
 	return hex.EncodeToString(suma[:6])
 }
 
-// CambiosDeContrato son los cambios sin commitear (contra HEAD) a contratos de datos de las fichas de mods.
+// TipoPromesa marca el cambio a una prueba que cita un invariante de una ficha aprobada (RFC 0030, parte 2 con fichas).
+const TipoPromesa = "promesa"
+
+// citaDe es lo que una cita «contrato: ficha#id» nombra: un contrato de datos o una promesa.
+type citaDe struct {
+	ficha, superficie, tipo string
+}
+
+// CambiosDeContrato son los cambios sin commitear (contra HEAD) a contratos de datos de las fichas de mods y a las
+// pruebas que citan una promesa de una ficha que en HEAD estaba aprobada.
 func CambiosDeContrato(root string, mods []Module) []CambioDeContrato {
-	superficies := map[string][2]string{} // ficha#id → {ficha, superficie}
+	superficies := promesasAprobadas(root, mods) // ficha#id → lo citaDe
 	for _, m := range mods {
 		for _, c := range m.ObjetivoTecnologico.Contratos {
-			superficies[m.ID+"#"+c.IDForma()] = [2]string{m.ID, c.Superficie}
-			superficies[m.ID+"#"+c.IDClave()] = [2]string{m.ID, c.Superficie}
+			superficies[m.ID+"#"+c.IDForma()] = citaDe{m.ID, c.Superficie, ""}
+			superficies[m.ID+"#"+c.IDClave()] = citaDe{m.ID, c.Superficie, ""}
 		}
 	}
 	out := cambiosEnFichas(root, mods)
@@ -51,9 +62,29 @@ func CambiosDeContrato(root string, mods []Module) []CambioDeContrato {
 		if !ok {
 			continue
 		}
-		c := CambioDeContrato{Ficha: cita[0], Superficie: cita[1], Archivo: t.archivo, Antes: t.quitadas, Ahora: t.agregadas}
+		c := CambioDeContrato{Tipo: cita.tipo, Ficha: cita.ficha, Superficie: cita.superficie, Archivo: t.archivo, Antes: t.quitadas, Ahora: t.agregadas}
 		c.Huella = huellaDeCambio(c)
 		out = append(out, c)
+	}
+	return out
+}
+
+// promesasAprobadas son los invariantes de cada ficha tal como estaba en HEAD, si allí estaba aprobada: la promesa que
+// la persona aprobó. Leerla de HEAD hace que reescribir el invariante en el mismo cambio no la esquive.
+func promesasAprobadas(root string, mods []Module) map[string]citaDe {
+	out := map[string]citaDe{}
+	for _, m := range mods {
+		antes, err := gitEn(root, "show", "HEAD:"+relDe(root, m.File))
+		if err != nil {
+			continue
+		}
+		viejo, err := Parse([]byte(antes))
+		if err != nil || viejo.Estado != EstadoAprobado {
+			continue
+		}
+		for _, texto := range viejo.ObjetivoTecnologico.Invariantes {
+			out[m.ID+"#"+IDInvariante(texto)] = citaDe{m.ID, texto, TipoPromesa}
+		}
 	}
 	return out
 }
@@ -115,10 +146,10 @@ func esInicio(l string) bool { return definicion.MatchString(l) || inicioDePrueb
 
 // citaDelTrozo: el contrato que cita la prueba que contiene el trozo (en HEAD), o el archivo entero si la cita está antes
 // de la primera definición.
-func citaDelTrozo(root string, t trozo, superficies map[string][2]string) ([2]string, bool) {
+func citaDelTrozo(root string, t trozo, superficies map[string]citaDe) (citaDe, bool) {
 	texto, err := gitEn(root, "show", "HEAD:"+t.archivo)
 	if err != nil {
-		return [2]string{}, false
+		return citaDe{}, false
 	}
 	lineas := strings.Split(texto, "\n")
 	primera := len(lineas)
@@ -152,7 +183,7 @@ func citaDelTrozo(root string, t trozo, superficies map[string][2]string) ([2]st
 			}
 		}
 	}
-	return [2]string{}, false
+	return citaDe{}, false
 }
 
 func esComentarioODecorador(l string) bool {
