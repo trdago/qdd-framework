@@ -46,4 +46,4 @@ fuentes:
     - rfcs/0005-reglas-como-principios.md
     - cli/pkg/audit/cobertura.go
 ultima_revision: "2026-12-12"
-revisado_en_commit: d48f9bc8fe07
+revisado_en_commit: e7c48a802ee8
