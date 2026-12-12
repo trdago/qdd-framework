@@ -26,7 +26,7 @@ func contratosDeDatos(cwd string, mods []modules.Module, citas map[string][]stri
 			out = append(out, violacionDeBorde(m.ID, b))
 		}
 	}
-	cambios := modules.CambiosDeContrato(cwd, mods)
+	cambios := sinPromesasSiSeApagan(cwd, modules.CambiosDeContrato(cwd, mods))
 	frenados := map[string]bool{}
 	home, err := blueprints.Home()
 	if err != nil {
@@ -41,9 +41,40 @@ func contratosDeDatos(cwd string, mods []modules.Module, citas map[string][]stri
 			continue
 		}
 		frenados[r.Archivo] = true
-		out = append(out, Violation{Category: "DATOS", RuleID: "DATA-02-CONTRATO-CAMBIADO", File: r.Archivo, Description: descripcionDeCambio(r)})
+		out = append(out, violacionDeCambio(r))
 	}
 	return out, frenados
+}
+
+// sinPromesasSiSeApagan: con promesas_aprobadas: false, la prueba de una promesa vuelve a ser solo el aviso HEART-06.
+func sinPromesasSiSeApagan(cwd string, cambios []modules.CambioDeContrato) []modules.CambioDeContrato {
+	if LoadPolicies(cwd).PromesasAprobadasEnabled() {
+		return cambios
+	}
+	out := cambios[:0:0]
+	for _, c := range cambios {
+		if c.Tipo != modules.TipoPromesa {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// violacionDeCambio: un cambio a un contrato de datos es DATA-02; a la prueba de una promesa aprobada, HEART-07.
+// Las dos bloquean hasta la persona.
+func violacionDeCambio(r contratos.Registro) Violation {
+	if r.Tipo == modules.TipoPromesa {
+		return Violation{Category: "MODULE-HEART", RuleID: "HEART-07-PROMESA-CAMBIADA", File: r.Archivo, Description: descripcionDePromesa(r)}
+	}
+	return Violation{Category: "DATOS", RuleID: "DATA-02-CONTRATO-CAMBIADO", File: r.Archivo, Description: descripcionDeCambio(r)}
+}
+
+func descripcionDePromesa(r contratos.Registro) string {
+	cambio := fmt.Sprintf("antes esperaba «%s», ahora «%s»", recortarAviso(strings.TrimSpace(strings.Join(r.Antes, " "))), recortarAviso(strings.TrimSpace(strings.Join(r.Ahora, " "))))
+	if r.Estado == contratos.Rechazado {
+		return fmt.Sprintf("La persona rechazó cambiar la promesa «%s» de la ficha %s (%s): deja la prueba como estaba y haz que el código la cumpla.", r.Superficie, r.Ficha, cambio)
+	}
+	return fmt.Sprintf("Esta prueba demuestra la promesa «%s» de la ficha %s, que la persona aprobó, y ahora espera otra cosa (%s). Si el pedido no lo pide, deja la prueba como estaba y haz que el código la cumpla. Si es a propósito, lo aprueba la persona en el panel («▶ Para ti»): díselo en una línea y espera su respuesta.", r.Superficie, r.Ficha, cambio)
 }
 
 func descripcionDeCambio(r contratos.Registro) string {
