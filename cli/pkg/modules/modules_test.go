@@ -333,3 +333,48 @@ func TestDrift_LoQueFaltaCommitearCuentaSiLaFichaNoSeAproboEnEsteHEAD_FND392(t *
 		t.Fatalf("y al commitearlo sigue revisado (FND-381): drift=%d", d)
 	}
 }
+
+// FND-399 (MEJ-143, 2026-12-12, desde otro proyecto): la ficha del blueprint estado-por-tareas tiene por ruta el propio
+// estado.yaml, que QDD escribe en cada avance y se commitea con el trabajo. Drift contaba esos commits y HEART-02 pedía
+// volver a aprobar la ficha en cada commit; el modo goal quedaba esperando a la persona. Los datos que escribe QDD
+// (DatosDeQDD, AreasDeDatos) no son un cambio del módulo: el código sí.
+// contrato: fichas#7b03fc3a
+func TestDrift_LosDatosQueEscribeQDDNoCuentan_FND399(t *testing.T) {
+	root := gitRepo(t)
+	put(t, root, ".qdd/project/estado.yaml", "tareas: []\n")
+	put(t, root, "internal/tablero/t.go", "package tablero\n")
+	git(t, root, "add", ".")
+	git(t, root, "commit", "-qm", "init")
+	estado := validador()
+	estado.ID, estado.Rutas = "estado-por-tareas", []string{".qdd/project/estado.yaml"}
+	tablero := validador()
+	tablero.ID, tablero.Rutas = "tablero", []string{"internal/tablero", ".qdd/project/estado.yaml"}
+	todo := validador()
+	todo.ID, todo.Rutas = "todo", []string{"."}
+	for _, m := range []Module{estado, tablero, todo} {
+		if _, problems := Save(root, m); len(problems) > 0 {
+			t.Fatal(problems)
+		}
+	}
+	estado, _ = Approve(root, "estado-por-tareas")
+	tablero, _ = Approve(root, "tablero")
+	todo, _ = Approve(root, "todo")
+	git(t, root, "add", ".")
+	git(t, root, "commit", "-qm", "fichas aprobadas")
+
+	put(t, root, ".qdd/project/estado.yaml", "tareas: [{id: a}]\n")
+	git(t, root, "commit", "-qam", "avance en el tablero")
+	put(t, root, ".qdd/project/estado.yaml", "tareas: [{id: a}, {id: b}]\n")
+	for _, m := range []Module{estado, tablero, todo} {
+		if d := Drift(root, m); d != 0 {
+			t.Fatalf("%s: el estado que escribe QDD no es un cambio del módulo: drift=%d", m.ID, d)
+		}
+	}
+	put(t, root, "internal/tablero/t.go", "package tablero\n// cambio\n")
+	git(t, root, "commit", "-qam", "cambio en el código")
+	for _, m := range []Module{tablero, todo} {
+		if d := Drift(root, m); d != 1 {
+			t.Fatalf("%s: el código del módulo sí cuenta: drift=%d", m.ID, d)
+		}
+	}
+}
