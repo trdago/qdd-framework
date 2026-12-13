@@ -26,6 +26,7 @@ objetivo_tecnologico:
         - repetir.py no empieza a gastar uso si falta el .venv con el que corre la batería oculta.
         - Ningún resultado de la serie 2 guarda la carpeta personal; el informe dice de qué repetición y paso partió.
         - El parche de una tarea de la parte 2 entra solo en B y C, dentro del commit base, y su contenido cambia la huella.
+        - En C, el servidor qdd del .mcp.json usa el qdd del PATH, el mismo binario que la terminal y el plugin de la sesión.
     contratos:
         - superficie: main
           forma: 'resultados/serie2-rep<N>.json (o -simulada.json): serie, rep, simulada, origen (sin el HOME), huella, modelo, esfuerzo, claude, qdd, uso_semanal_antes, filas (lista) y, al terminar, uso_semanal_despues; el del juez, resultados/serie2-rep<N>-juez.json: rep, modelo y veredictos (lista)'
@@ -79,5 +80,5 @@ pruebas:
 fuentes:
     - rfcs/0030-medir-la-evolucion.md
     - rfcs/0032-contratos-de-datos.md
-ultima_revision: "2026-12-12"
-revisado_en_commit: 1a229a119991
+ultima_revision: "2026-12-13"
+revisado_en_commit: 37a7eac9ae6d

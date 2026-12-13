@@ -184,7 +184,8 @@ def preparar(repo, tarea, raiz, brazo):
     mcp = proyecto / ".mcp.json"
     if mcp.exists():
         datos = json.loads(mcp.read_text())
-        datos["mcpServers"] = {k: v for k, v in datos.get("mcpServers", {}).items() if k == "qdd" and brazo == "c"}
+        datos["mcpServers"] = qdd_del_path({k: v for k, v in datos.get("mcpServers", {}).items()
+                                            if k == "qdd" and brazo == "c"})
         mcp.write_text(json.dumps(datos, indent=2) + "\n")
     if brazo == "a":
         quitar_de_a(proyecto)
@@ -194,6 +195,14 @@ def preparar(repo, tarea, raiz, brazo):
     git(proyecto, *ev.YO, "add", "-A")
     git(proyecto, *ev.YO, "commit", "-qm", "base")
     return proyecto
+
+
+def qdd_del_path(servidores):
+    """El servidor qdd usa el `qdd` del PATH, el mismo que la terminal y el plugin (FND-398)."""
+    binario = shutil.which("qdd")
+    if "qdd" not in servidores or not binario:
+        return servidores
+    return {**servidores, "qdd": {**servidores["qdd"], "command": binario}}
 
 
 def aplicar_parche(proyecto, parche):

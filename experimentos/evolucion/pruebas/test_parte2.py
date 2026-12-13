@@ -307,3 +307,16 @@ def test_la_huella_cambia_con_el_parche(tmp_path):
     antes = correr.huella(tareas)
     parche.write_text(parche.read_text().replace("de siempre", "de antes"))
     assert correr.huella(tareas) != antes
+
+
+# contrato: experimentos#0ce506be
+def test_en_c_el_servidor_qdd_usa_el_qdd_del_path_fnd398(repo, tarea, tmp_path, monkeypatch):
+    """FND-398: el .mcp.json del proyecto apunta a ~/.local/bin/qdd; si la medición elige el binario por el PATH,
+    la terminal y el plugin usaban ese y el MCP el instalado: dos versiones de QDD en la misma sesión."""
+    falso = tmp_path / "bin"
+    falso.mkdir()
+    (falso / "qdd").write_text("#!/bin/sh\n")
+    (falso / "qdd").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{falso}:{os.environ['PATH']}")
+    c = correr.preparar(repo, tarea, tmp_path / "c", "c")
+    assert json.loads((c / ".mcp.json").read_text())["mcpServers"]["qdd"]["command"] == str(falso / "qdd")
