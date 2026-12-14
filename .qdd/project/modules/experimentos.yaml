@@ -30,6 +30,7 @@ objetivo_tecnologico:
         - El parche de una tarea de la parte 2 entra solo en B y C, dentro del commit base, y su contenido cambia la huella.
         - En C, el servidor qdd del .mcp.json usa el qdd del PATH, el mismo binario que la terminal y el plugin de la sesión.
         - 'La tanda de capas (RFC 0033) no toca lo congelado del experimento: su pedido, su prueba oculta y su referencia viven en capas/, y retomarla con otra huella se detiene.'
+        - La tanda de capas se detiene sola, guardando el motivo en el informe, cuando el uso semanal sube el tope de puntos desde que empezó.
     contratos:
         - superficie: declarar_capas
           forma: 'en el proyecto de la vez, .qdd/project/modules/cobros.yaml gana objetivo_tecnologico.capas antes de los invariantes: dominio (cobros/modelo.py) y adaptadores (cobros), en un commit «capas»'
@@ -93,4 +94,4 @@ fuentes:
     - rfcs/0030-medir-la-evolucion.md
     - rfcs/0032-contratos-de-datos.md
 ultima_revision: "2026-12-14"
-revisado_en_commit: ba22430c3ed3
+revisado_en_commit: c5c655ec209d

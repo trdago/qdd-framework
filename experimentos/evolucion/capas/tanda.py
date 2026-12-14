@@ -152,6 +152,7 @@ def argumentos(argv):
     a.add_argument("--veces", type=int, required=True)
     a.add_argument("--raiz", type=Path, default=Path("/var/tmp/qdd-evolucion/capas"))
     a.add_argument("--salida", type=Path)
+    a.add_argument("--tope-puntos", type=int, default=ev.TOPE_PUNTOS)
     a.add_argument("--simular", choices=["limpio", "sucio"])
     return a.parse_args(argv)
 
@@ -180,6 +181,11 @@ def main(argv=None):
     for vez in range(args.veces):
         if vez in hechas:
             continue
+        ahora, antes = ev.uso_semanal(), informe["uso_semanal_antes"]
+        if not args.simular and ahora is not None and antes is not None and ahora - antes >= args.tope_puntos:
+            informe["detenida"] = f"el uso semanal subió {ahora - antes} puntos (tope {args.tope_puntos})"
+            salida.write_text(json.dumps(informe, indent=1, ensure_ascii=False))
+            sys.exit(informe["detenida"])
         aqui = raiz / f"vez-{vez:02d}"
         proyecto = repetir.partir(args.desde, PEDIDO - 1, aqui / "b_qdd" / "proyecto")
         if args.condicion == "con-capas":

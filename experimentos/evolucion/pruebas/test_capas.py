@@ -164,3 +164,18 @@ def test_retomar_con_otra_huella_se_detiene(origen, tmp_path, monkeypatch):
 def test_sin_qdd_en_el_punto_de_partida_no_empieza(tmp_path):
     with pytest.raises(SystemExit, match="sin .qdd"):
         capas.main(["--desde", str(tmp_path), "--condicion", "con-capas", "--veces", "1", "--raiz", str(tmp_path / "c")])
+
+
+def test_se_detiene_al_llegar_al_tope_de_uso_semanal(origen, tmp_path, monkeypatch):
+    # contrato: experimentos#5b29c3ba
+    # Lo que no se puede romper del RFC 0030: el arnés para solo al llegar a un tope de uso semanal.
+    preparar(monkeypatch, sucio=False)
+    monkeypatch.setattr(capas, "con_claude", lambda aqui, proyecto, python: capas.simular(proyecto, "limpio"))
+    usos = iter([10, 10, 30])
+    monkeypatch.setattr(capas.ev, "uso_semanal", lambda: next(usos))
+    salida = tmp_path / "s.json"
+    with pytest.raises(SystemExit, match="tope"):
+        capas.main(["--desde", str(origen), "--condicion", "sin-capas", "--veces", "3", "--raiz", str(tmp_path / "c"),
+                    "--salida", str(salida), "--tope-puntos", "15"])
+    informe = json.loads(salida.read_text())
+    assert [f["vez"] for f in informe["filas"]] == [0] and "tope" in informe["detenida"]
