@@ -1045,6 +1045,31 @@ test('abrir el panel pide todos los cuadros en un solo proceso (MEJ-017)', async
   expect(mats.procesos).toBe(1)
 })
 
+// FND-400 (2026-12-13): la tarjeta de un pedido con un comando de 1.300 caracteres traía 20 cuadros, 113.563 caracteres
+// en las props de su Client; Claude Code admite 100.000 y salta el dibujo entero del panel: se abría en blanco y se
+// cerraba. Un lote que no cabe se dibuja plano, sin Client.
+// contrato: estado#6730bbfa
+// contrato: estado#96f9d75d
+// contrato: estado#c54e48fd
+test('unos cuadros que no caben en un Client se dibujan planos (FND-400)', async ($, on) => {
+  const clock = mock.clock(on)
+  mock.env(on, {})
+  on('session.start', () => ({ cwd: '/work' }))
+  on('command.register', () => ({ value: undefined }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  const enorme = [[{ texto: 'x'.repeat(6000), color: '#bbfff4' }]]
+  on('process.run', ($, e) => {
+    if (e.argv[2] !== 'materializar') return { value: ok({ ...PANEL, efectos: EFECTOS }) }
+    const { lote } = JSON.parse(e.init.stdin)
+    return { value: ok({ lote: lote.map(() => ({ cuadro_ms: 40, cuadros: Array.from({ length: 20 }, () => enorme) })) }) }
+  })
+  await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  await clock.advance(50)
+  expect(await ui.find({ type: 'Client' })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: 'Gemini retirado' })).toBeDefined()
+})
+
 // contrato: estado#e43242f2
 
 test('si qdd no entrega el lote, el panel dibuja lo de siempre (materializar)', async ($, on) => {

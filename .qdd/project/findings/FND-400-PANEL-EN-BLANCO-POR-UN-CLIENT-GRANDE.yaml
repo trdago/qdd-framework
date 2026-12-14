@@ -1,0 +1,9 @@
+id: "FND-400"
+title: "El panel de tareas se abría en blanco y se cerraba: un pedido con un comando largo pasaba el tope de props de un Client"
+description: "Visto 2026-12-13 en la consola de qdd: tras dejar un pedido con un comando de 1.300 caracteres (la medición de la parte 2c), el panel quedó en blanco y al reabrirlo se cerraba solo. Su tarjeta se materializaba en 20 cuadros, 113.563 caracteres en las props del Client; Claude Code admite 100.000 y salta el ui.render entero del panel."
+impact: "La persona perdió el panel (pedidos, ▶ Para ti, tablero) mientras ese pedido estuviera a la vista; el texto plano habría cabido. Con los efectos apagados volvía."
+action_taken: "vaciarCuadros acepta los cuadros solo si caben (caben: hasta 90.000 caracteres serializados, con margen para la clave); si no, la animación se marca fallida y se dibuja el texto sin efecto. Invariante estado#6730bbfa."
+test_result: "«unos cuadros que no caben en un Client se dibujan planos (FND-400)» falla sin el arreglo con el mismo error del motor (Client props serializes to more than 100000 characters) y pasa con él; las 400 pruebas del mod y claude plugin validate pasan."
+status: resolved
+detectado_por: persona
+date: "2026-12-13"

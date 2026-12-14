@@ -108,11 +108,20 @@ async function vaciarCuadros($) {
   const lote = await loteDeCuadros($, pendientes.map((p) => p.pedido))
   pendientes.forEach(({ anim }, i) => {
     const j = lote[i]
-    anim.cuadros = Array.isArray(j?.cuadros) && j.cuadros.length ? j.cuadros : null
+    anim.cuadros = caben(j?.cuadros) ? j.cuadros : null
     anim.ms = j?.cuadro_ms || 40
     anim.fallo = !anim.cuadros
   })
   $.ui.invalidate('ui.render')
+}
+
+// TOPE_PROPS_CLIENT: Claude Code no dibuja un panel cuyo Client lleve más de 100.000 caracteres en sus props (FND-400);
+// se deja margen para la clave y el resto de las props. Unos cuadros que no caben se dibujan planos.
+const TOPE_PROPS_CLIENT = 90000
+
+function caben(cuadros) {
+  if (!Array.isArray(cuadros) || cuadros.length === 0) return false
+  return JSON.stringify(cuadros).length <= TOPE_PROPS_CLIENT
 }
 
 // loteDeCuadros: sin respuesta (o de un qdd que no conoce el lote), ningún cuadro: se dibuja lo de siempre.
