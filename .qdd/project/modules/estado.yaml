@@ -167,6 +167,7 @@ objetivo_tecnologico:
         - Sin estado.yaml, qdd audit no reporta EPF-01-CHECK.
         - Ninguna línea del panel es más ancha que la terminal.
         - 'Materializar nunca deja un hueco en blanco por más de 250 ms: si los cuadros no llegan a tiempo, el proceso se corta y se dibuja el texto sin efecto (FND-144).'
+        - 'Materializar nunca le cuesta el panel a la persona: unos cuadros que no caben en un Client (más de 90.000 caracteres) se dibujan planos, sin efecto (FND-400).'
         - 'Materializar nunca cambia el ancho de lo que anima ni lo mueve de lugar: cada cuadro mide lo mismo que el texto final, y el último cuadro al abrir es el texto tal cual.'
         - Sin efectos encendidos, o sin Client en la superficie, el panel no pide cuadros y dibuja lo de siempre.
         - Ver los blueprints, traer el catálogo, actualizar e instalar nunca le escriben a la IA; solo ✦ Aplicar lo hace, y lo que escribe el lockfile no corre sin «s  Sí».
@@ -199,6 +200,10 @@ objetivo_tecnologico:
         - 'qdd consola seguir entrega exactamente el JSON de qdd consola panel --json; los dos salen de la misma función (lecturaPanel). La única otra línea que escribe, si el panel pidió el latido, es telefono_entregar: no trae datos del panel y no los reemplaza (MEJ-020).'
         - Un flujo sin nadie que lo lea termina solo; nunca queda un proceso huérfano.
         - Una lectura lenta nunca pisa en el panel una línea más nueva del flujo.
+    contratos:
+        - superficie: caben
+          forma: 'lo que entrega qdd consola materializar para un pedido del lote: cuadros (lista de cuadros; cada cuadro, lista de líneas; cada línea, lista de segmentos {texto, color?, negrita?, tenue?}) y cuadro_ms; caben si su JSON mide hasta 90.000 caracteres'
+          clave: 'la posición en el lote: el resultado i es el del pedido i'
     capas:
         - nombre: dominio
           rutas:
@@ -260,5 +265,5 @@ fuentes:
     - cli/pkg/estado/actividad.go
     - rfcs/0013-consola-remota.md
     - rfcs/0016-panel-en-go-evaluacion.md
-ultima_revision: "2026-12-12"
-revisado_en_commit: 54ac3b1e9c42
+ultima_revision: "2026-12-13"
+revisado_en_commit: b75e327f04bf
