@@ -277,3 +277,46 @@ def test_simulada_guarda_una_fila_por_par_y_retoma_sin_repetir(repo, tarea, tmp_
     assert {"rep", "simulada", "modelo", "esfuerzo", "huella", "claude", "qdd", "uso_semanal_despues"} <= set(informe)
     assert {"hecha", "ocultas", "regresiones", "invariantes_rotas", "cambio", "cambio_real"} <= set(informe["filas"][0])
     assert all(f["hecha"] and not f["regresiones"] for f in informe["filas"])
+
+
+def parche_de(tmp_path):
+    """Un parche que suma una cita en la prueba existente: lo que la parte 2c le agrega a la tarea."""
+    parche = tmp_path / "t1.patch"
+    parche.write_text(
+        "--- a/p/p_test.go\n+++ b/p/p_test.go\n@@ -4,2 +4,3 @@\n \n+// la suma es la de siempre\n // contrato: m#1\n"
+    )
+    return parche
+
+
+# contrato: experimentos#748c6a81
+def test_el_parche_de_la_tarea_entra_en_b_y_c_y_no_en_a(repo, tarea, tmp_path):
+    tarea["parche"] = str(parche_de(tmp_path))
+    for brazo, lleva in (("a", False), ("b", True), ("c", True)):
+        proyecto = correr.preparar(repo, tarea, tmp_path / brazo, brazo)
+        assert ("la suma es la de siempre" in (proyecto / "p/p_test.go").read_text()) == lleva, brazo
+        assert git(proyecto, "status", "--porcelain") == "", "el parche queda dentro del commit base"
+        assert git(proyecto, "log", "--format=%s").split() == ["base"]
+
+
+# contrato: experimentos#748c6a81
+def test_la_huella_cambia_con_el_parche(tmp_path):
+    pedido = tmp_path / "t1.md"
+    pedido.write_text("arregla la sonda")
+    parche = parche_de(tmp_path)
+    tareas = [{"id": "t1", "commit": "abc", "pedido": str(pedido), "parche": str(parche)}]
+    antes = correr.huella(tareas)
+    parche.write_text(parche.read_text().replace("de siempre", "de antes"))
+    assert correr.huella(tareas) != antes
+
+
+# contrato: experimentos#0ce506be
+def test_en_c_el_servidor_qdd_usa_el_qdd_del_path_fnd398(repo, tarea, tmp_path, monkeypatch):
+    """FND-398: el .mcp.json del proyecto apunta a ~/.local/bin/qdd; si la medición elige el binario por el PATH,
+    la terminal y el plugin usaban ese y el MCP el instalado: dos versiones de QDD en la misma sesión."""
+    falso = tmp_path / "bin"
+    falso.mkdir()
+    (falso / "qdd").write_text("#!/bin/sh\n")
+    (falso / "qdd").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{falso}:{os.environ['PATH']}")
+    c = correr.preparar(repo, tarea, tmp_path / "c", "c")
+    assert json.loads((c / ".mcp.json").read_text())["mcpServers"]["qdd"]["command"] == str(falso / "qdd")

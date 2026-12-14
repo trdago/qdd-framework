@@ -19,11 +19,14 @@ objetivo_tecnologico:
         - 'Los parches de serie2/referencia son fixtures, no código del módulo: la regla de contratos no los lee (FND-387).'
         - 'Revisión ciega de la serie 2 (2026-12-08, US$ 6 confirmados por la persona): antes de congelar la huella, una sesión sin contexto leyó pedidos, batería y referencia. Una prueba no exige un formato de pantalla que ningún pedido fija (oculta/pantalla.py); lo que un pedido no decía y la batería mide se agregó al pedido; cada error de la referencia quedó con su prueba y su mutante, y cada forma distinta pero correcta, como alternativa en mutantes.py. Lo que se dejó igual tiene su razón en serie2/README.md.'
         - 'Parte 2 (parte2/correr.py): cada brazo parte del commit anterior en un git nuevo, sin la historia, para que ninguna sesión vea el commit real; se mide con las pruebas del commit anterior (editar una prueba no la salva) más las ocultas del commit real, y una regresión cuenta solo si falla dos veces. Los pedidos y tareas.json, con nombres reales, viven fuera del repositorio; su sha256 entra en la huella.'
+        - 'Parte 2c (medir HEART-07): una tarea puede traer un parche privado con lo que QDD aporta y el commit anterior no tenía (una ficha aprobada, la cita de una prueba). Va solo en B y C, porque A es el proyecto sin QDD, y no cambia lo que hace el código.'
     invariantes:
         - Ningún resultado de la parte 2 guarda la carpeta personal, y retomar una repetición con otra huella se detiene.
         - Ningún resultado de repetir.py guarda la carpeta personal; toda ruta bajo el HOME queda con ~.
         - repetir.py no empieza a gastar uso si falta el .venv con el que corre la batería oculta.
         - Ningún resultado de la serie 2 guarda la carpeta personal; el informe dice de qué repetición y paso partió.
+        - El parche de una tarea de la parte 2 entra solo en B y C, dentro del commit base, y su contenido cambia la huella.
+        - En C, el servidor qdd del .mcp.json usa el qdd del PATH, el mismo binario que la terminal y el plugin de la sesión.
     contratos:
         - superficie: main
           forma: 'resultados/serie2-rep<N>.json (o -simulada.json): serie, rep, simulada, origen (sin el HOME), huella, modelo, esfuerzo, claude, qdd, uso_semanal_antes, filas (lista) y, al terminar, uso_semanal_despues; el del juez, resultados/serie2-rep<N>-juez.json: rep, modelo y veredictos (lista)'
@@ -38,7 +41,7 @@ objetivo_tecnologico:
           forma: 'de la salida de go test -json: pruebas, un diccionario «<paquete>.<Prueba>» → pass, fail o skip, solo de primer nivel; y rotos, los paquetes que no compilaron'
           clave: paquete y nombre de la prueba; un paquete que no compila no aporta pruebas
         - superficie: preparar
-          forma: '<raiz>/<brazo>/proyecto: el árbol del commit anterior en un git nuevo con un solo commit «base»; .mcp.json solo con el servidor qdd en C y vacío en A y B; A sin .qdd ni la parte de QDD de sus instrucciones'
+          forma: '<raiz>/<brazo>/proyecto: el árbol del commit anterior en un git nuevo con un solo commit «base»; .mcp.json solo con el servidor qdd en C y vacío en A y B; A sin .qdd ni la parte de QDD de sus instrucciones; B y C con el parche de la tarea, si trae uno, dentro de «base»'
           clave: '(raíz, brazo): si ya tiene .git se reusa tal cual'
         - superficie: guardar
           forma: 'parte 2, rep<N>.json (o -simulada.json): rep, simulada, modelo, esfuerzo, huella, uso_semanal_antes, claude, qdd, filas y, al terminar, uso_semanal_despues; cada fila: tarea, brazo, lo de la sesión, hecha, ocultas_pasan, ocultas_total, ocultas, regresiones, regresiones_inestables, invariantes_rotas, paquetes_sin_compilar, cambio y cambio_real, sin el HOME'
@@ -77,5 +80,5 @@ pruebas:
 fuentes:
     - rfcs/0030-medir-la-evolucion.md
     - rfcs/0032-contratos-de-datos.md
-ultima_revision: "2026-12-11"
-revisado_en_commit: bca127d044b8
+ultima_revision: "2026-12-13"
+revisado_en_commit: 37a7eac9ae6d

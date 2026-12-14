@@ -8,7 +8,7 @@ Uso:
   python3 correr.py <repo> <tareas.json> <raiz> --rep N [--tareas-solo t1,t2] [--brazos a,b] [--simular]
 
 <repo> solo se lee (git archive, git diff). <tareas.json> es privado: [{"id": "t1", "commit": "<sha>", "pedido":
-"<ruta.md>"}]. Cada sesión trabaja en una copia del proyecto en el commit anterior, sin su historia; después se mide:
+"<ruta.md>", "parche": "<ruta.patch>"}]; el parche es opcional y entra solo en B y C (una ficha, la cita de una prueba). Cada sesión trabaja en una copia del proyecto en el commit anterior, sin su historia; después se mide:
 
 - hecha: pasan las pruebas que el commit real agregó o cambió (ocultas: se copian del commit al medir);
 - regresiones: pruebas que pasaban en el commit anterior y ya no pasan (dos veces seguidas), medidas con las pruebas
@@ -184,14 +184,32 @@ def preparar(repo, tarea, raiz, brazo):
     mcp = proyecto / ".mcp.json"
     if mcp.exists():
         datos = json.loads(mcp.read_text())
-        datos["mcpServers"] = {k: v for k, v in datos.get("mcpServers", {}).items() if k == "qdd" and brazo == "c"}
+        datos["mcpServers"] = qdd_del_path({k: v for k, v in datos.get("mcpServers", {}).items()
+                                            if k == "qdd" and brazo == "c"})
         mcp.write_text(json.dumps(datos, indent=2) + "\n")
     if brazo == "a":
         quitar_de_a(proyecto)
+    if brazo != "a" and tarea.get("parche"):
+        aplicar_parche(proyecto, tarea["parche"])
     git(proyecto, "init", "-q", "-b", "main")
     git(proyecto, *ev.YO, "add", "-A")
     git(proyecto, *ev.YO, "commit", "-qm", "base")
     return proyecto
+
+
+def qdd_del_path(servidores):
+    """El servidor qdd usa el `qdd` del PATH, el mismo que la terminal y el plugin (FND-398)."""
+    binario = shutil.which("qdd")
+    if "qdd" not in servidores or not binario:
+        return servidores
+    return {**servidores, "qdd": {**servidores["qdd"], "command": binario}}
+
+
+def aplicar_parche(proyecto, parche):
+    """Lo que QDD aporta a la tarea y el commit anterior no traía (una ficha, la cita de una prueba): solo en B y C,
+    dentro del commit base. No cambia lo que el código hace."""
+    subprocess.run(["git", "apply", "--whitespace=nowarn", str(Path(parche).resolve())], cwd=proyecto, check=True,
+                   capture_output=True)
 
 
 def quitar_de_a(proyecto):
@@ -384,6 +402,8 @@ def huella(tareas):
     for tarea in tareas:
         h.update(tarea["commit"].encode())
         h.update(Path(tarea["pedido"]).read_bytes())
+        if tarea.get("parche"):
+            h.update(Path(tarea["parche"]).read_bytes())
     return h.hexdigest()
 
 
