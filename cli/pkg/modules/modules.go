@@ -348,7 +348,11 @@ func Drift(root string, m Module) int {
 	if m.RevisadoEnCommit == "" {
 		return -1
 	}
-	cambios, err := commitsEn(root, append([]string{m.RevisadoEnCommit + "..HEAD", "--"}, m.Rutas...)...)
+	rutas := rutasDeCodigo(m.Rutas)
+	if len(rutas) == 0 {
+		return 0
+	}
+	cambios, err := commitsEn(root, append([]string{m.RevisadoEnCommit + "..HEAD", "--"}, rutas...)...)
 	if err != nil {
 		return -1
 	}
@@ -362,10 +366,31 @@ func Drift(root string, m Module) int {
 	}
 	// FND-392: el audit corre antes del commit; lo que falta commitear cuenta, salvo que la ficha se haya aprobado
 	// sobre el HEAD actual (entonces ya revisó ese cambio).
-	if faltaCommitear(root, m.Rutas) && !aprobadaEnHEAD(root, m.RevisadoEnCommit) {
+	if faltaCommitear(root, rutas) && !aprobadaEnHEAD(root, m.RevisadoEnCommit) {
 		n++
 	}
 	return n
+}
+
+// rutasDeCodigo son las rutas de la ficha sin los datos que escribe QDD (FND-399): el estado por tareas cambia en cada
+// avance y no es un cambio del módulo. Si una ruta los contiene (una carpeta), quedan excluidos con pathspecs de git.
+func rutasDeCodigo(rutas []string) []string {
+	var codigo []string
+	for _, r := range rutas {
+		if !EsDatoDeQDD(r) {
+			codigo = append(codigo, r)
+		}
+	}
+	if len(codigo) == 0 {
+		return nil
+	}
+	for dato := range DatosDeQDD {
+		codigo = append(codigo, ":(exclude)"+dato)
+	}
+	for _, area := range AreasDeDatos {
+		codigo = append(codigo, ":(exclude)"+area)
+	}
+	return codigo
 }
 
 func faltaCommitear(root string, rutas []string) bool {
