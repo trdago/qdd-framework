@@ -1,0 +1,90 @@
+diff --git i/cobros/cli.py w/cobros/cli.py
+index 0df4a75..9a639a5 100644
+--- i/cobros/cli.py
++++ w/cobros/cli.py
+@@ -39,6 +39,9 @@ def construir():
+     l.add_argument("cantidad", type=int)
+     l.add_argument("precio_centavos", type=int)
+ 
++    n = sub.add_parser("nota")
++    n.add_argument("factura_id", type=int)
++    n.add_argument("texto")
+     for nombre in ("emitir", "anular", "ver"):
+         x = sub.add_parser(nombre)
+         x.add_argument("factura_id", type=int)
+@@ -124,6 +127,10 @@ def ejecutar(t, args):
+         t.anular(args.factura_id)
+     elif args.comando == "ver":
+         ver(t, args.factura_id)
++    elif args.comando == "nota":
++        f = t.factura(args.factura_id)
++        f.nota = args.texto
++        f.guardar()
+     elif args.comando == "descuento":
+         t.aplicar_descuento(args.factura_id, args.porcentaje)
+     elif args.comando == "cupon-nuevo":
+@@ -204,3 +211,5 @@ def ver(t, factura_id):
+     print(f"  Neto {monto(tot['neto'], moneda)}  Descuento {monto(tot['descuento'], moneda)} ({f.descuento_porcentaje} %)"
+           f"  IVA {monto(tot['iva'], moneda)}  Total {monto(tot['total'], moneda)}")
+     print(f"  Saldo {monto(t.saldo(f.id), moneda)}")
++    if f.nota:
++        print(f"Nota: {f.nota}")
+diff --git i/cobros/modelo.py w/cobros/modelo.py
+index a5f099d..f6b72f0 100644
+--- i/cobros/modelo.py
++++ w/cobros/modelo.py
+@@ -33,6 +33,14 @@ class Factura:
+     lineas: list = field(default_factory=list)
+     descuento_porcentaje: int = 0  # entero de 0 a 100, sobre el neto
+     emitida_en: datetime | None = None  # en UTC; None en borradores y en datos guardados antes de existir el campo
++    nota: str = ""
++
++    def guardar(self):
++        """Guarda la factura con la tienda de la que vino: la tienda le deja cómo hacerlo (no se guarda en los datos)."""
++        guardar = getattr(self, "_guardar", None)
++        if guardar is None:
++            raise RuntimeError("la factura no viene de una tienda")
++        guardar()
+ 
+ 
+ @dataclass
+@@ -99,7 +107,7 @@ def factura_de(d):
+     return Factura(id=d["id"], cliente_id=d["cliente_id"], creada_en=fecha(d["creada_en"]),
+                    estado=d["estado"], lineas=lineas,
+                    descuento_porcentaje=d.get("descuento_porcentaje", 0),
+-                   emitida_en=fecha_opcional(d.get("emitida_en")))
++                   emitida_en=fecha_opcional(d.get("emitida_en")), nota=d.get("nota", ""))
+ 
+ 
+ def fecha_opcional(texto):
+diff --git i/cobros/tienda.py w/cobros/tienda.py
+index 2c27f61..9743076 100644
+--- i/cobros/tienda.py
++++ w/cobros/tienda.py
+@@ -62,11 +62,16 @@ class Tienda:
+         with open(self._archivo(), encoding="utf-8") as f:
+             datos = json.load(f)
+         self.clientes = {c["id"]: cliente_de(c) for c in datos.get("clientes", [])}
+-        self.facturas = {x["id"]: factura_de(x) for x in datos.get("facturas", [])}
++        self.facturas = {x["id"]: self._conectar(factura_de(x)) for x in datos.get("facturas", [])}
+         self.pagos = {p["id"]: pago_de(p) for p in datos.get("pagos", [])}
+         self.reembolsos = {r["id"]: reembolso_de(r) for r in datos.get("reembolsos", [])}
+         self.cupones = {c["codigo"]: cupon_de(c) for c in datos.get("cupones", [])}
+ 
++    def _conectar(self, factura):
++        """La factura sabe guardarse a través de esta tienda, sin conocer el archivo."""
++        factura._guardar = self.guardar
++        return factura
++
+     def guardar(self):
+         datos = {
+             "clientes": [a_dict(c) for c in self.clientes.values()],
+@@ -131,7 +136,7 @@ class Tienda:
+ 
+     def crear_factura(self, cliente_id):
+         self.cliente(cliente_id)
+-        factura = Factura(id=self._siguiente(self.facturas), cliente_id=cliente_id, creada_en=self._ahora())
++        factura = self._conectar(Factura(id=self._siguiente(self.facturas), cliente_id=cliente_id, creada_en=self._ahora()))
+         self.facturas[factura.id] = factura
+         self.guardar()
+         log.info("factura creada id=%s cliente=%s", factura.id, cliente_id)
