@@ -43,7 +43,7 @@ por mejora, 2 abiertas como mucho. Es determinista: solo lo que ya es tarea pasa
 
   qdd mejoras reportar --titulo … [--detalle …] [--autor …] [--proyecto <ruta|nombre>] [--etiqueta bug]
   qdd mejoras ciclo [--si-toca] [--json]     recibe, sigue las tareas y entrega (--si-toca: solo cada 10 min)
-  qdd mejoras lista [--json]                 la cola y en qué está cada mejora
+  qdd mejoras lista [--proyecto …] [--json]  la cola y en qué está cada mejora (la de otro, para seguir lo pedido)
   qdd mejoras admitir <MEJ-NNN>              admite un reporte del relay (lo confirma la persona)
   qdd mejoras arreglada <MEJ-NNN> --en <versión> --como "…"   un reporte del relay arreglado fuera del ciclo
 
@@ -165,7 +165,7 @@ var mejorasCicloCmd = &cobra.Command{
 var mejorasListaCmd = &cobra.Command{
 	Use: "lista", Short: "La cola de mejoras y en qué está cada una", Args: cobra.NoArgs,
 	Run: func(cmd *cobra.Command, args []string) {
-		os.Exit(mejorasLista(estadoRaiz(), mejorasJSON, os.Stdout, os.Stderr))
+		os.Exit(mejorasListaDe(estadoRaiz(), mejorasProyecto, mejorasJSON, os.Stdout, os.Stderr))
 	},
 }
 
@@ -179,6 +179,7 @@ func init() {
 	mejorasCicloCmd.Flags().BoolVar(&mejorasSiToca, "si-toca", false, "solo si pasaron 10 min desde el último ciclo")
 	mejorasCicloCmd.Flags().BoolVar(&mejorasJSON, "json", false, "salida JSON")
 	mejorasListaCmd.Flags().BoolVar(&mejorasJSON, "json", false, "salida JSON")
+	mejorasListaCmd.Flags().StringVar(&mejorasProyecto, "proyecto", "", "la cola de otro proyecto: su ruta o su nombre en el registro (para seguir lo que le pediste)")
 	mejorasArregladaCmd.Flags().StringVar(&mejorasArregladaEn, "en", "", "la versión en que salió el arreglo")
 	mejorasArregladaCmd.Flags().StringVar(&mejorasArregladaComo, "como", "", "qué cambió, en una línea")
 	mejorasCmd.AddCommand(mejorasReportarCmd, mejorasCicloCmd, mejorasListaCmd, mejorasAdmitirCmd, mejorasArregladaCmd)
@@ -196,6 +197,9 @@ func mejorasReportar(aqui, proyecto string, r mejoras.Reporte, salida, errores i
 		return 1
 	}
 	fmt.Fprintf(salida, "[+] Reporte en la cola de mejoras de %s: lo recibe su próximo ciclo (cada 10 min, o «Ciclo de mejoras» en su panel).\n", filepath.Base(root))
+	if proyecto = strings.TrimSpace(proyecto); proyecto != "" {
+		fmt.Fprintf(salida, "[i] Síguelo desde aquí: qdd mejoras lista --proyecto %s\n", proyecto)
+	}
 	return 0
 }
 
@@ -243,8 +247,23 @@ func mejorasCiclo(root string, siToca, comoJSON bool, now time.Time, salida, err
 	return 0
 }
 
+// mejorasListaDe: la cola de este proyecto o, con --proyecto, la de otro, para seguir lo que se le pidió (MEJ-071).
+func mejorasListaDe(aqui, proyecto string, comoJSON bool, salida, errores io.Writer) int {
+	root, err := proyectoQueRecibe(aqui, proyecto)
+	if err != nil {
+		fmt.Fprintf(errores, "[!] %v\n", err)
+		return 1
+	}
+	return mejorasLista(root, comoJSON, salida, errores)
+}
+
 func mejorasLista(root string, comoJSON bool, salida, errores io.Writer) int {
 	cola, err := mejoras.Lista(root)
+	if err != nil {
+		fmt.Fprintf(errores, "[!] %v\n", err)
+		return 1
+	}
+	entrada, err := mejoras.Entrada(root)
 	if err != nil {
 		fmt.Fprintf(errores, "[!] %v\n", err)
 		return 1
@@ -256,7 +275,10 @@ func mejorasLista(root string, comoJSON bool, salida, errores io.Writer) int {
 		json.NewEncoder(salida).Encode(cola)
 		return 0
 	}
-	if len(cola) == 0 {
+	for _, r := range entrada {
+		fmt.Fprintf(salida, "—        esperando  %s  (de %s; entra a la cola en el próximo ciclo)\n", r.Titulo, r.Autor)
+	}
+	if len(cola)+len(entrada) == 0 {
 		fmt.Fprintln(salida, "[i] La cola de mejoras está vacía.")
 		return 0
 	}
