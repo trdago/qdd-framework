@@ -139,6 +139,11 @@ func Reportar(root string, r Reporte, now time.Time) error {
 	})
 }
 
+// Entrada son los reportes que esperan el próximo ciclo del proyecto, en el orden en que llegaron.
+func Entrada(root string) ([]Reporte, error) {
+	return pendientesDeEntrada(root)
+}
+
 // Lista es la cola, en orden de id.
 func Lista(root string) ([]Mejora, error) {
 	archivos, err := filepath.Glob(filepath.Join(root, Dir, "MEJ-*.yaml"))

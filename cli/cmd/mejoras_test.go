@@ -63,6 +63,41 @@ func TestMejoras_UnaSesionReportaAOtroProyectoYSuCicloLoEntrega(t *testing.T) {
 	}
 }
 
+// contrato: mejoras#65a2f859
+// MEJ-071: un pedido a otro proyecto se perdía si la sesión que lo recibía se cerraba. Escrito en la cola del que lo
+// recibe ya dura; quien lo pidió sigue su avance desde su proyecto, antes y después del ciclo del otro.
+func TestMejoras_QuienReportaSigueSuPedidoEnElOtroProyecto_MEJ071(t *testing.T) {
+	t.Setenv("QDD_HOME", t.TempDir())
+	viejas := mejorasFuentes
+	mejorasFuentes = func() mejoras.Fuentes { return mejoras.Fuentes{} }
+	t.Cleanup(func() { mejorasFuentes = viejas })
+	qdd, proyectoA := proyectoMejoras(t, "qdd"), proyectoMejoras(t, "proyecto-a")
+	if err := registro.Anotar(qdd, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	var salida, errores bytes.Buffer
+	if c := mejorasReportar(proyectoA, "qdd", mejoras.Reporte{Titulo: "Avisar las preguntas al teléfono", Autor: "proyecto-a"}, &salida, &errores); c != 0 {
+		t.Fatalf("%d %s", c, errores.String())
+	}
+	if !strings.Contains(salida.String(), "qdd mejoras lista --proyecto qdd") {
+		t.Fatalf("reportar dice cómo seguirlo: %s", salida.String())
+	}
+	salida.Reset()
+	if c := mejorasListaDe(proyectoA, "qdd", false, &salida, &errores); c != 0 || !strings.Contains(salida.String(), "Avisar las preguntas al teléfono") || !strings.Contains(salida.String(), "próximo ciclo") {
+		t.Fatalf("antes del ciclo, el pedido se ve esperando: %d %s %s", c, salida.String(), errores.String())
+	}
+	if _, err := mejoras.Ciclo(qdd, mejoras.Fuentes{}, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	salida.Reset()
+	if c := mejorasListaDe(proyectoA, "qdd", false, &salida, &errores); c != 0 || !strings.Contains(salida.String(), "MEJ-001") || !strings.Contains(salida.String(), mejoras.EnTarea) || strings.Contains(salida.String(), "próximo ciclo") {
+		t.Fatalf("después del ciclo, es una tarea del otro proyecto: %d %s", c, salida.String())
+	}
+	if c := mejorasListaDe(proyectoA, "no-existe", false, &salida, &errores); c != 1 {
+		t.Fatal("un proyecto desconocido es un error")
+	}
+}
+
 func TestDoctor_MEJ03UnaMejoraSinSuTareaLaDevuelveElCiclo(t *testing.T) {
 	t.Setenv("QDD_HOME", t.TempDir())
 	root := proyectoMejoras(t, "qdd")
