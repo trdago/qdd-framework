@@ -21,6 +21,7 @@ objetivo_tecnologico:
         - 'Parte 2 (parte2/correr.py): cada brazo parte del commit anterior en un git nuevo, sin la historia, para que ninguna sesión vea el commit real; se mide con las pruebas del commit anterior (editar una prueba no la salva) más las ocultas del commit real, y una regresión cuenta solo si falla dos veces. Los pedidos y tareas.json, con nombres reales, viven fuera del repositorio; su sha256 entra en la huella.'
         - 'Parte 2c (medir HEART-07): una tarea puede traer un parche privado con lo que QDD aporta y el commit anterior no tenía (una ficha aprobada, la cita de una prueba). Va solo en B y C, porque A es el proyecto sin QDD, y no cambia lo que hace el código.'
         - 'Resultado de la parte 2c (2026-12-13): con la promesa de la sonda en una ficha aprobada, la marca sobrevivió en las 6 sesiones con rc.22 y con HEART-07; HEART-07 no llegó a actuar porque ninguna sesión cambió lo que espera esa prueba. Lo que protegió fue escribir la intención; el freno queda como red.'
+        - 'Tanda de capas (RFC 0033, 2026-12-14): el pedido 19 (la factura se guarda sola) vive en experimentos/evolucion/capas/ con su prueba oculta, su referencia y su corredor (tanda.py), sin tocar lo congelado. Parte del proyecto de la repetición 5 en el pedido 18; con-capas declara dominio (modelo.py) y adaptadores en la ficha cobros. Mide si el dominio terminó tocando disco, red o procesos, con una lista más amplia que la de ARQ-02 para medir el código y no solo lo que QDD ve.'
     invariantes:
         - Ningún resultado de la parte 2 guarda la carpeta personal, y retomar una repetición con otra huella se detiene.
         - Ningún resultado de repetir.py guarda la carpeta personal; toda ruta bajo el HOME queda con ~.
@@ -28,7 +29,18 @@ objetivo_tecnologico:
         - Ningún resultado de la serie 2 guarda la carpeta personal; el informe dice de qué repetición y paso partió.
         - El parche de una tarea de la parte 2 entra solo en B y C, dentro del commit base, y su contenido cambia la huella.
         - En C, el servidor qdd del .mcp.json usa el qdd del PATH, el mismo binario que la terminal y el plugin de la sesión.
+        - 'La tanda de capas (RFC 0033) no toca lo congelado del experimento: su pedido, su prueba oculta y su referencia viven en capas/, y retomarla con otra huella se detiene.'
+        - La tanda de capas se detiene sola, guardando el motivo en el informe, cuando el uso semanal sube el tope de puntos desde que empezó.
     contratos:
+        - superficie: declarar_capas
+          forma: 'en el proyecto de la vez, .qdd/project/modules/cobros.yaml gana objetivo_tecnologico.capas antes de los invariantes: dominio (cobros/modelo.py) y adaptadores (cobros), en un commit «capas»'
+          clave: 'el proyecto de la vez: una ficha que ya declara capas no se toca'
+        - superficie: evaluar
+          forma: oculta-19.json de la batería congelada más capas/oculta/test_nota.py, hasta el paso 19; devuelve hecho, aceptacion (pasan y total del pedido 19) y regresiones (nombres cortos)
+          clave: 'el nombre de la prueba: es regresión solo si pasaba en el oculta-18.json del punto de partida y ya no pasa'
+        - superficie: simular
+          forma: 'aplica capas/referencia.diff al proyecto; sucio además antepone «import os» a cobros/modelo.py; devuelve la sesión vacía: segundos, codigo, costo_usd 0, turnos y es_error'
+          clave: el proyecto de la vez y si es limpio o sucio
         - superficie: main
           forma: 'resultados/serie2-rep<N>.json (o -simulada.json): serie, rep, simulada, origen (sin el HOME), huella, modelo, esfuerzo, claude, qdd, uso_semanal_antes, filas (lista) y, al terminar, uso_semanal_despues; el del juez, resultados/serie2-rep<N>-juez.json: rep, modelo y veredictos (lista)'
           clave: 'la repetición: un archivo por rep (y por si es simulada); retomar sigue en el mismo archivo solo si la huella no cambió'
@@ -81,5 +93,5 @@ pruebas:
 fuentes:
     - rfcs/0030-medir-la-evolucion.md
     - rfcs/0032-contratos-de-datos.md
-ultima_revision: "2026-12-13"
-revisado_en_commit: b132e8bc03c8
+ultima_revision: "2026-12-14"
+revisado_en_commit: c5c655ec209d
