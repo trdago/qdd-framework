@@ -9,8 +9,8 @@ go:
     github.com/aws/aws-sdk-go, github.com/aws/aws-sdk-go-v2, google.golang.org/grpc, cloud.google.com/go]
 python:
   sep: .
-  entradas: [os, shutil, socket, subprocess, sqlite3, http, urllib, urllib3, requests, httpx, aiohttp, sqlalchemy,
-    psycopg, psycopg2, asyncpg, pymysql, pymongo, motor, redis, flask, fastapi, starlette, django, boto3, botocore, kafka,
+  entradas: [os, shutil, pathlib, tempfile, glob, socket, subprocess, sqlite3, http, urllib, urllib3, requests, httpx,
+    aiohttp, sqlalchemy, psycopg, psycopg2, asyncpg, pymysql, pymongo, motor, redis, flask, fastapi, starlette, django, boto3, botocore, kafka,
     aiokafka, pika, celery, google.cloud, firebase_admin, supabase]
 js:
   sep: /

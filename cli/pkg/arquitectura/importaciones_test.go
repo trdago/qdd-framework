@@ -113,3 +113,17 @@ func TestEsInfraestructura_GoConElSistemaOperativo_FND395(t *testing.T) {
 		t.Error("golang.org/x/sync no toca el sistema operativo")
 	}
 }
+
+// contrato: cobertura-auditoria#266696bc
+// FND-401: en Python, pathlib, tempfile y glob leen y escriben el disco y no estaban en la lista: un modelo de dominio
+// que se guardaba solo con Path(...).write_text pasaba ARQ-02 (lo vio la tanda de capas del RFC 0033, 2026-12-14).
+func TestEsInfraestructura_PythonConElDisco_FND401(t *testing.T) {
+	for _, destino := range []string{"pathlib", "tempfile", "glob"} {
+		if !EsInfraestructura("cobros/modelo.py", destino) {
+			t.Errorf("%s toca el disco: es infraestructura", destino)
+		}
+	}
+	if EsInfraestructura("cobros/modelo.py", "globals") {
+		t.Error("globals no es glob")
+	}
+}
