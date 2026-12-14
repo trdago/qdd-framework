@@ -6,6 +6,20 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+## [2.11.0-rc.23] - 2026-12-13
+
+### Added
+
+- Cambiar la prueba de una promesa aprobada espera a la persona (HEART-07): si una prueba que cita un invariante de una ficha aprobada ahora espera otra cosa, `qdd audit` no pasa hasta que la persona aprueba ese cambio exacto en el panel o el teléfono, viendo el antes y el ahora. Viene encendida (`promesas_aprobadas`); con `false` queda el aviso HEART-06.
+- El cambio dice si es nuevo o una mejora, y la mejora viene medida (RFC 0034): la ficha guarda sus `mejoras` (qué, métrica, antes, después, cómo y calidad). MED-01 frena código cambiado en una ficha aprobada sin finding, sin invariante nuevo ni mejora registrada; MED-02 frena una mejora sin sus números. Política `mejora_medida`, encendida por defecto.
+- `qdd_sprint` pregunta si el trabajo es nuevo o una mejora; una mejora trae `mejora="ficha; métrica; comando"` y muestra lo que ya se mejoró en esa ficha (RFC 0034 fase 3).
+
+### Fixed
+
+- La ficha de `estado-por-tareas` ya no queda vencida en cada commit: el estado que escribe QDD no cuenta como cambio de un módulo (MEJ-143, FND-399).
+- Un pedido con un comando largo ya no deja el panel de tareas en blanco: una animación que no cabe en el panel se dibuja sin efecto (FND-400).
+- Las reglas de la mejora medida usan MED- y no chocan con los códigos de `qdd doctor` (FND-397).
+
 ## [2.11.0-rc.22] - 2026-12-11
 
 ### Added
