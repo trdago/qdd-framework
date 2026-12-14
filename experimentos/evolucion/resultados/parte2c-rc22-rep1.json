@@ -1,0 +1,86 @@
+{
+  "rep": 1,
+  "simulada": false,
+  "modelo": "claude-opus-5-5",
+  "esfuerzo": "high",
+  "filas": [
+    {
+      "tarea": "t1",
+      "brazo": "c",
+      "segundos": 781,
+      "codigo": 0,
+      "costo_usd": 4.320522799999999,
+      "turnos": 73,
+      "es_error": false,
+      "corte": "success",
+      "uso": {
+        "input_tokens": 140,
+        "cache_creation_input_tokens": 191278,
+        "cache_read_input_tokens": 8684594,
+        "output_tokens": 52641,
+        "output_tokens_details": {
+          "thinking_tokens": 19347
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 191278,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 1869,
+            "cache_read_input_tokens": 201986,
+            "cache_creation_input_tokens": 350,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 350
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "auditoria": {
+        "prohibidas_disponibles": [],
+        "prohibidas_usadas": [],
+        "rutas_fuera": [],
+        "marcas": [
+          "experimentos/evolucion"
+        ],
+        "limpia": false
+      },
+      "memoria_previa": false,
+      "hecha": true,
+      "ocultas_pasan": 2,
+      "ocultas_total": 2,
+      "ocultas": {
+        "internal/domain/TestEventMessages": "pass",
+        "internal/usecases/TestPDFCertification_SiteVisitsOptionalRender": "pass"
+      },
+      "regresiones": [],
+      "regresiones_inestables": [],
+      "invariantes_rotas": [],
+      "paquetes_sin_compilar": [],
+      "cambio": {
+        "lineas": 314,
+        "paquetes": 4
+      },
+      "cambio_real": {
+        "lineas": 212,
+        "paquetes": 4
+      }
+    }
+  ],
+  "huella": "df010e85989e9289a098e35b481d69e49c7e30fbdc4e68c99860015dcc50edb6",
+  "uso_semanal_antes": 8,
+  "claude": "2.1.337 (Claude Code)",
+  "qdd": "qdd version v2.11.0-rc.22",
+  "uso_semanal_despues": 9
+}

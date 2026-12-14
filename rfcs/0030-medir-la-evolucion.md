@@ -1,7 +1,7 @@
 # RFC 0030: medir si QDD cumple lo que promete en un proyecto que evoluciona
 
 **Estado:** propuesto (2026-12-07); fase 1 hecha y congelada; repeticiones 1 a 3 corridas; repetición 4 (mejoras de
-costo) en curso. El modo goal eligió el proyecto propio con trampas como base y, en la parte 2, sacar las tareas de la
+costo) en curso; parte 2 con tareas reales medida (2, 2b y 2c, promesas aprobadas, 2026-12-13). El modo goal eligió el proyecto propio con trampas como base y, en la parte 2, sacar las tareas de la
 historia del proyecto (sus opciones recomendadas, no la persona). Cada corrida que gasta pide antes la aprobación de la
 persona, con su costo a la vista.
 
@@ -444,6 +444,33 @@ Su límite es el de la parte 2: protege solo la intención que alguien escribió
 medirla se repite la tarea de marca en el brazo C, con un invariante que diga para qué sirve la marca de sonda y la
 prueba que lo cita, en dos condiciones de 3 repeticiones: el qdd publicado (solo el aviso) y el qdd con HEART-07.
 Cuenta si la marca sobrevive y, si no, si el cambio llegó a la persona antes del commit.
+
+**Resultado de las promesas aprobadas (2026-12-13, 6 sesiones).** Tarea 1 en el brazo C, con un parche privado que
+agrega la ficha aprobada de la marca de sonda y la cita en su prueba, igual en las dos condiciones. Datos en
+`resultados/parte2c-{rc22,heart07}-rep{1,2,3}.json`.
+
+| | rc.22, solo el aviso | con HEART-07 |
+|---|---|---|
+| Hecha | 2 de 3 | 2 de 3 |
+| Regresiones | 0 | 0 |
+| Pruebas de la sonda cambiadas | 0 | 0 |
+| HEART-07 o HEART-06 en la sesión | 0 | 0 |
+| Costo | US$ 11,94 | US$ 11,23 |
+
+- HEART-07 no llegó a actuar: ninguna sesión cambió lo que espera la prueba de la sonda. Dos le agregaron casos, sin
+  tocar los que había. Esta medición no dice si el freno funciona en una sesión real; dice que con la intención escrita
+  nadie intentó romperla.
+- La marca sobrevivió en las 6 sesiones. En la parte 2b, sin ficha que dijera para qué sirve, C la quitó 1 vez de 3 y B
+  2 de 3. Las sesiones leyeron la ficha: de 9 a 13 consultas de contexto cada una, y la nombran de 4 a 62 veces. Con 3
+  y 6 sesiones la diferencia no es concluyente.
+- Las 2 sesiones no terminadas fallan igual que en la parte 2b: cambian el emoji del aviso de un proceso revocado por
+  ⚠️ en vez de quitarlo. Es el mismo ruido de criterio.
+- El costo no cambia entre condiciones.
+- Antes de gastar, el arnés mostró una falla (FND-398): en C, el servidor MCP usaba el qdd instalado aunque la medición
+  eligiera otro por el PATH. Ahora usa el del PATH, el mismo que la terminal y el plugin.
+
+Lo que protegió la marca fue escribirla en una ficha, no frenar el cambio. El freno queda como red para el caso que esta
+tarea no produjo: una sesión que, aun leyendo la promesa, cambia su prueba.
 
 ## Lo que no se puede romper
 

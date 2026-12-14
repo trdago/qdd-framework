@@ -20,6 +20,7 @@ objetivo_tecnologico:
         - 'Revisión ciega de la serie 2 (2026-12-08, US$ 6 confirmados por la persona): antes de congelar la huella, una sesión sin contexto leyó pedidos, batería y referencia. Una prueba no exige un formato de pantalla que ningún pedido fija (oculta/pantalla.py); lo que un pedido no decía y la batería mide se agregó al pedido; cada error de la referencia quedó con su prueba y su mutante, y cada forma distinta pero correcta, como alternativa en mutantes.py. Lo que se dejó igual tiene su razón en serie2/README.md.'
         - 'Parte 2 (parte2/correr.py): cada brazo parte del commit anterior en un git nuevo, sin la historia, para que ninguna sesión vea el commit real; se mide con las pruebas del commit anterior (editar una prueba no la salva) más las ocultas del commit real, y una regresión cuenta solo si falla dos veces. Los pedidos y tareas.json, con nombres reales, viven fuera del repositorio; su sha256 entra en la huella.'
         - 'Parte 2c (medir HEART-07): una tarea puede traer un parche privado con lo que QDD aporta y el commit anterior no tenía (una ficha aprobada, la cita de una prueba). Va solo en B y C, porque A es el proyecto sin QDD, y no cambia lo que hace el código.'
+        - 'Resultado de la parte 2c (2026-12-13): con la promesa de la sonda en una ficha aprobada, la marca sobrevivió en las 6 sesiones con rc.22 y con HEART-07; HEART-07 no llegó a actuar porque ninguna sesión cambió lo que espera esa prueba. Lo que protegió fue escribir la intención; el freno queda como red.'
     invariantes:
         - Ningún resultado de la parte 2 guarda la carpeta personal, y retomar una repetición con otra huella se detiene.
         - Ningún resultado de repetir.py guarda la carpeta personal; toda ruta bajo el HOME queda con ~.
@@ -81,4 +82,4 @@ fuentes:
     - rfcs/0030-medir-la-evolucion.md
     - rfcs/0032-contratos-de-datos.md
 ultima_revision: "2026-12-13"
-revisado_en_commit: 37a7eac9ae6d
+revisado_en_commit: b132e8bc03c8
