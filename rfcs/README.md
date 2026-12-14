@@ -33,7 +33,7 @@ cada comando está en la [Command Reference](../docs/command-reference.md). No e
 | [0027](0027-cifrado-desde-el-telefono.md) | Cifrar en el teléfono lo que va al PC (FND-321) | Aceptado (2026-11-27): la 2.10.0 sale antes, con la política al día |
 | [0028](0028-preguntas-antes-de-integrar.md) | Preguntas socráticas antes de integrar lo nuevo | Aceptado (2026-11-29). En parte: fases 1 y 2 (terminal y panel). Faltan el teléfono y la activación por proyecto |
 | [0029](0029-medir-frente-al-estandar.md) | Medir QDD frente al estándar | Aceptado (2026-12-07): vueltas 1 y 2 sobre 20 tareas difíciles; la 3 espera la decisión de la persona |
-| [0030](0030-medir-la-evolucion.md) | Medir si QDD cumple lo que promete en un proyecto que evoluciona | Propuesto (2026-12-07): fase 1 hecha, experimento congelado; el piloto espera aprobación |
+| [0030](0030-medir-la-evolucion.md) | Medir si QDD cumple lo que promete en un proyecto que evoluciona | Propuesto (2026-12-07): fase 1 hecha, experimento congelado; parte 2 con tareas reales medida (2, 2b y 2c) |
 | [0031](0031-calidad-adversarial.md) | Calidad adversarial: mutantes sobre el cambio y pruebas de quien no construyó | Aceptado para la fase 1 (2026-12-07): `qdd mutantes` hecho; con y sin QDD las pruebas atrapan casi lo mismo (95 % y 93 %) |
 | [0032](0032-contratos-de-datos.md) | Contratos de datos: forma y clave declaradas, cambiarlas lo aprueba la persona | Fase 1 construida (2026-12-08): DATA-01, DATA-02, `qdd consola contrato` y la tarjeta en «▶ Para ti»; falta medir la fase 2 |
 | [0033](0033-arquitectura-limpia-hexagonal.md) | Clean Architecture y hexagonal: capas en la ficha, dependencias hacia adentro, exigidas por defecto | Propuesto (2026-12-08) |
