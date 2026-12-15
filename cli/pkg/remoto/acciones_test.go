@@ -2,6 +2,7 @@ package remoto
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"github.com/qdd-framework/qdd/pkg/aislar"
 	"os"
@@ -103,9 +104,13 @@ func mandarAccion(tr *transporteFalso, a AccionFirmada) {
 	tr.eventos <- Evento{Tipo: TipoBroadcast, Evento: "accion", Payload: p}
 }
 
+// plazoMinimoDeEstado: estadoDe espera lo que tiene que llegar, y llega antes en una prueba que pasa; el mínimo solo
+// cuenta en un runner lento (FND-402).
+const plazoMinimoDeEstado = 30 * time.Second
+
 func estadoDe(t *testing.T, tr *transporteFalso, plazo time.Duration) AccionEstado {
 	t.Helper()
-	e := tr.esperar(t, plazo, "accion_estado")
+	e := tr.esperar(t, max(plazo, plazoMinimoDeEstado), "accion_estado")
 	var ae AccionEstado
 	json.Unmarshal(e.Payload, &ae)
 	return ae
@@ -415,5 +420,19 @@ func TestAccion_AlVolverElTelefonoUnSyncReenviaComoTerminaron_FND111(t *testing.
 		if e.Evento == "accion_estado" && strings.Contains(string(e.Payload), "sol-vieja") {
 			t.Fatal("una de hace horas no se reenvía")
 		}
+	}
+}
+
+// FND-402: en CI, con muchos paquetes probándose a la vez, un paso de una acción tardó más de los 5 s que esperaba la
+// prueba y la rc.24 no pudo integrarse (TestAccion_QuienAproboQuedaEnElLogLocalYNuncaSaleAlRelay). estadoDe espera
+// algo que tiene que llegar: con un plazo mínimo amplio, un runner lento no la rompe y una prueba que pasa no tarda más.
+func TestEstadoDe_EsperaAunqueElRunnerVayaLento_FND402(t *testing.T) {
+	tr := nuevoTransporte()
+	go func() {
+		time.Sleep(1500 * time.Millisecond)
+		tr.Broadcast(context.Background(), "accion_estado", AccionEstado{Estado: EstadoHecha})
+	}()
+	if got := estadoDe(t, tr, time.Second); got.Estado != EstadoHecha {
+		t.Fatalf("el estado que llegó tarde: %+v", got)
 	}
 }

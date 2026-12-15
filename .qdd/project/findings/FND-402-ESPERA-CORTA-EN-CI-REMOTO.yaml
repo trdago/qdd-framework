@@ -1,0 +1,9 @@
+id: "FND-402"
+title: "Una prueba del canal remoto fallaba en CI cuando un paso de la acción tardaba más de 5 segundos"
+description: "En el PR de la rc.24 (que solo sube versiones), TestAccion_QuienAproboQuedaEnElLogLocalYNuncaSaleAlRelay falló en CI con «no se mandó accion_estado» a los 7,25 s: un paso de la aprobación llegó después de los 5 s que la prueba esperaba. Aquí pasa siempre, también con carga y un solo CPU. estadoDe se usa en más de 100 esperas, la mayoría de 1 a 5 s."
+impact: "Un runner cargado bloqueaba la integración de un cambio que no tocaba el canal remoto, y la versión preview no salía hasta repetir el CI a mano."
+action_taken: "estadoDe espera al menos 30 s. Solo espera lo que tiene que llegar (si no llega, la prueba muere), así que una prueba que pasa no tarda más; el mínimo solo cuenta en un runner lento."
+test_result: "TestEstadoDe_EsperaAunqueElRunnerVayaLento_FND402 (el estado llega a los 1,5 s y se pide 1 s) falla sin el arreglo y pasa con él; go test ./pkg/remoto pasa en 41,8 s, como antes."
+status: resolved
+detectado_por: ci
+date: "2026-12-14"
