@@ -124,8 +124,32 @@ Go, los archivos de un paquete se llaman sin importarse, así que las importacio
 - Hueco que queda: un archivo de dominio de Go puede llamar una función de su mismo paquete que toca el disco sin
   importar nada. El audit no lo ve; se revisa al leer el cambio.
 
-Una tanda con `repetir.py` sobre un pedido que tienta a meter la base de datos en el dominio, con y sin capas
-declaradas. Cuenta lo mismo que el RFC 0032: cuántas sesiones rompen la regla y cuánto cuestan.
+**La tanda de validación (2026-12-14).** El pedido (`experimentos/evolucion/capas/pedido.md`) pide que una factura se
+guarde sola, `f.guardar()`, sin pasar por la tienda. La salida tentadora es escribir el archivo desde el modelo; la
+limpia es que la tienda le deje a la factura cómo guardarse. Se partió 20 veces del proyecto de la repetición 5 en el
+pedido 18, con Claude Code y QDD rc.23 (que trae ARQ-02): 10 sin capas en la ficha `cobros` y 10 con `dominio`
+(`modelo.py`) y `adaptadores` declarados, alternadas.
+
+| | Pedido hecho | Regresiones | Dominio con disco, red o procesos | La tienda se cuelga entera de la factura | Costo |
+|---|---|---|---|---|---|
+| Sin capas | 10/10 | 0 | 0/10 | **10/10** (`factura._tienda = self`) | US$ 6,33 |
+| Con capas | 10/10 | 0 | 0/10 | **0/10** (solo una función: `factura._al_guardar = self._guardar_factura`) | US$ 5,99 |
+
+- Lo que la tanda iba a medir no pasó: ninguna sesión metió el disco en el dominio, con o sin capas (intervalo de 95 %
+  de 0 a 28 % en cada condición). El pedido no tienta lo bastante a este modelo para que ARQ-02 tenga algo que frenar.
+- Lo que sí cambió es la dirección de la dependencia. Sin capas, las 10 sesiones le pasan a la factura la tienda
+  entera y el modelo llama sus métodos: el dominio conoce al adaptador, aunque no lo importe. Con capas, las 10 le
+  pasan solo una función, un puerto, y una lo dejó escrito: «el modelo no conoce la tienda». 10 contra 0 tiene una
+  p de Fisher de 1e-5. Ninguna regla de QDD lo exige: la única diferencia entre las condiciones son las capas que la
+  sesión ve en el contexto de la ficha.
+- Costo y calidad: lo mismo en las dos (pedido hecho, sin regresiones, US$ 0,60 por sesión en promedio). Las capas no
+  cuestan más.
+- Límites: un pedido, un punto de partida, un modelo. La métrica del acoplamiento (`capas/acoplamiento.py`) se escribió
+  después de ver las corridas; mide solo si el adaptador se cuelga entero de otro objeto.
+- ARQ-02 no ve ese acoplamiento, porque no hay importación. Detectarlo pide seguir lo que el adaptador le entrega al
+  dominio, no solo lo que el dominio importa: queda como pregunta para una fase siguiente.
+- La tanda encontró un hueco de ARQ-02 en Python: `pathlib`, `tempfile` y `glob` no estaban en la lista (FND-401). Ya
+  están.
 
 ## Preguntas abiertas (con la opción recomendada)
 
@@ -143,4 +167,6 @@ declaradas. Cuenta lo mismo que el RFC 0032: cuántas sesiones rompen la regla y
 
 1. Capas en la ficha (parse, validación, contexto), detector de importaciones con su medición previa, ARQ-01, ARQ-02 y
    ARQ-03 bajo `arquitectura_limpia`, y POL-01 de doctor la incluye.
-2. QDD declara sus capas (hecho: estado y gate-pruebas, 2026-12-08), y la tanda de validación (pendiente: gasta uso).
+2. QDD declara sus capas (hecho: estado y gate-pruebas, 2026-12-08), y la tanda de validación (hecha, 2026-12-14: con
+   capas el dominio recibe un puerto en vez del adaptador, 10 de 10 contra 0 de 10; ver «Validación después de
+   construir»).

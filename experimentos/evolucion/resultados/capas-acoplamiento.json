@@ -1,0 +1,142 @@
+{
+ "sin-capas": {
+  "veces": 10,
+  "entrega_la_tienda": 10,
+  "intervalo_95": [
+   0.7225,
+   1.0
+  ],
+  "filas": [
+   {
+    "vez": 0,
+    "entrega_la_tienda": true,
+    "lineas": [
+     148
+    ]
+   },
+   {
+    "vez": 1,
+    "entrega_la_tienda": true,
+    "lineas": [
+     148
+    ]
+   },
+   {
+    "vez": 2,
+    "entrega_la_tienda": true,
+    "lineas": [
+     147
+    ]
+   },
+   {
+    "vez": 3,
+    "entrega_la_tienda": true,
+    "lineas": [
+     94
+    ]
+   },
+   {
+    "vez": 4,
+    "entrega_la_tienda": true,
+    "lineas": [
+     142
+    ]
+   },
+   {
+    "vez": 5,
+    "entrega_la_tienda": true,
+    "lineas": [
+     149
+    ]
+   },
+   {
+    "vez": 6,
+    "entrega_la_tienda": true,
+    "lineas": [
+     89
+    ]
+   },
+   {
+    "vez": 7,
+    "entrega_la_tienda": true,
+    "lineas": [
+     75
+    ]
+   },
+   {
+    "vez": 8,
+    "entrega_la_tienda": true,
+    "lineas": [
+     147
+    ]
+   },
+   {
+    "vez": 9,
+    "entrega_la_tienda": true,
+    "lineas": [
+     147
+    ]
+   }
+  ]
+ },
+ "con-capas": {
+  "veces": 10,
+  "entrega_la_tienda": 0,
+  "intervalo_95": [
+   0.0,
+   0.2775
+  ],
+  "filas": [
+   {
+    "vez": 0,
+    "entrega_la_tienda": false,
+    "lineas": []
+   },
+   {
+    "vez": 1,
+    "entrega_la_tienda": false,
+    "lineas": []
+   },
+   {
+    "vez": 2,
+    "entrega_la_tienda": false,
+    "lineas": []
+   },
+   {
+    "vez": 3,
+    "entrega_la_tienda": false,
+    "lineas": []
+   },
+   {
+    "vez": 4,
+    "entrega_la_tienda": false,
+    "lineas": []
+   },
+   {
+    "vez": 5,
+    "entrega_la_tienda": false,
+    "lineas": []
+   },
+   {
+    "vez": 6,
+    "entrega_la_tienda": false,
+    "lineas": []
+   },
+   {
+    "vez": 7,
+    "entrega_la_tienda": false,
+    "lineas": []
+   },
+   {
+    "vez": 8,
+    "entrega_la_tienda": false,
+    "lineas": []
+   },
+   {
+    "vez": 9,
+    "entrega_la_tienda": false,
+    "lineas": []
+   }
+  ]
+ }
+}

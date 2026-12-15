@@ -22,6 +22,7 @@ objetivo_tecnologico:
         - 'Parte 2c (medir HEART-07): una tarea puede traer un parche privado con lo que QDD aporta y el commit anterior no tenía (una ficha aprobada, la cita de una prueba). Va solo en B y C, porque A es el proyecto sin QDD, y no cambia lo que hace el código.'
         - 'Resultado de la parte 2c (2026-12-13): con la promesa de la sonda en una ficha aprobada, la marca sobrevivió en las 6 sesiones con rc.22 y con HEART-07; HEART-07 no llegó a actuar porque ninguna sesión cambió lo que espera esa prueba. Lo que protegió fue escribir la intención; el freno queda como red.'
         - 'Tanda de capas (RFC 0033, 2026-12-14): el pedido 19 (la factura se guarda sola) vive en experimentos/evolucion/capas/ con su prueba oculta, su referencia y su corredor (tanda.py), sin tocar lo congelado. Parte del proyecto de la repetición 5 en el pedido 18; con-capas declara dominio (modelo.py) y adaptadores en la ficha cobros. Mide si el dominio terminó tocando disco, red o procesos, con una lista más amplia que la de ARQ-02 para medir el código y no solo lo que QDD ve.'
+        - 'Resultado de la tanda de capas (2026-12-14): 10/10 hechas en las dos condiciones, sin regresiones y sin disco en el dominio. Sin capas, la tienda se entrega entera a la factura 10/10; con capas, solo una función 0/10 (p 1e-5). Lo mide capas/acoplamiento.py, escrito después de ver las corridas; detalle en el RFC 0033.'
     invariantes:
         - Ningún resultado de la parte 2 guarda la carpeta personal, y retomar una repetición con otra huella se detiene.
         - Ningún resultado de repetir.py guarda la carpeta personal; toda ruta bajo el HOME queda con ~.
@@ -31,6 +32,7 @@ objetivo_tecnologico:
         - En C, el servidor qdd del .mcp.json usa el qdd del PATH, el mismo binario que la terminal y el plugin de la sesión.
         - 'La tanda de capas (RFC 0033) no toca lo congelado del experimento: su pedido, su prueba oculta y su referencia viven en capas/, y retomarla con otra huella se detiene.'
         - La tanda de capas se detiene sola, guardando el motivo en el informe, cuando el uso semanal sube el tope de puntos desde que empezó.
+        - capas/acoplamiento.py solo lee los proyectos de las corridas y dice, por condición, cuántas veces la tienda se cuelga entera de la factura; su informe no guarda la carpeta personal.
     contratos:
         - superficie: declarar_capas
           forma: 'en el proyecto de la vez, .qdd/project/modules/cobros.yaml gana objetivo_tecnologico.capas antes de los invariantes: dominio (cobros/modelo.py) y adaptadores (cobros), en un commit «capas»'
@@ -94,4 +96,4 @@ fuentes:
     - rfcs/0030-medir-la-evolucion.md
     - rfcs/0032-contratos-de-datos.md
 ultima_revision: "2026-12-14"
-revisado_en_commit: c5c655ec209d
+revisado_en_commit: 08ae11fa4aed
