@@ -71,7 +71,10 @@ El mapa no copia nada de las fichas: lo que muestra de cada nodo se calcula al l
 ### Lo que se calcula de cada nodo
 
 - **Estado:** ✅ si todas sus promesas tienen prueba y la última vez que corrieron pasaron; ❌ si alguna falló;
-  «sin medir» si falta prueba o resultado. Nunca se inventa un ✅.
+  «sin medir» si falta prueba o resultado. Nunca se inventa un ✅. QDD hoy no guarda el resultado de cada prueba,
+  solo qué suites enteras pasaron con qué archivos (RFC 0020). Por eso la fase 1 dice «con prueba», «sin prueba»,
+  «sin promesas» o «desfasado» (cita una promesa que ya no existe), y el ✅ / ❌ llega cuando se guarde el
+  resultado por prueba.
 - **Dónde vive:** las fichas de sus promesas, con sus rutas.
 - **Desde cuándo:** la primera versión que trajo cada promesa y la última que la cambió, de git.
 
@@ -128,7 +131,11 @@ avisos: las reglas empiezan cuando existe `mapa.yaml`. Con `false` no corren.
 
 ## Fases
 
-1. El campo `promesas` en los nodos, el estado, dónde vive y desde cuándo calculados al leer, MAP-01 y MAP-02 como
-   aviso, y `qdd mapa proponer`. Se prueba en QDD mismo y se mide cuántos nodos salen y cuántas promesas quedan sin nodo.
-2. MAP-01 bloquea bajo `mapa_de_funcionalidades` si la medición lo justifica, y `doctor --fix` arregla las citas.
+1. Por partes:
+   - 1a (construida, 2026-12-15): el campo `promesas` en los nodos; `qdd mapa [--json]` con el estado (con o sin
+     prueba, sin promesas, desfasado), las fichas y las rutas de cada nodo; `qdd mapa revisar`; y MAP-01 y MAP-02 como
+     aviso en `qdd audit` bajo `mapa_de_funcionalidades`.
+   - 1b: desde cuándo (de git), `qdd mapa proponer`, y el mapa de QDD mismo, midiendo cuántos nodos salen y cuántas
+     promesas quedan sin nodo.
+2. El resultado de cada prueba guardado al correr, para pasar de «con prueba» a ✅ / ❌. MAP-01 bloquea bajo `mapa_de_funcionalidades` si la medición lo justifica, y `doctor --fix` arregla las citas.
 3. `qdd mapa cambios` y el mapa en las notas de cada versión.

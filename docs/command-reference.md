@@ -191,6 +191,8 @@ Un flujo dibuja cómo funciona algo, para que la persona y la IA vean lo mismo (
 | `qdd flujo propuestas ciclo [--si-toca] [--json]` | Lee las propuestas nuevas del relay, rechaza solas las que no cumplen el esquema o el rol, deja cada una como pedido 📝 de la persona en el panel (tres a la vez) y avisa al relay lo resuelto. El panel lo llama en su latido. |
 | `qdd flujo propuestas aprobar <PRO-n>` | Integra la propuesta a nombre de quien la hizo y sube la foto nueva al relay. Corre desde el pedido 📝 que la persona confirmó o en su terminal; nunca desde una IA ni el modo goal. |
 | `qdd flujo propuestas rechazar <PRO-n> [--motivo M]` | La deja fuera sin tocar el flujo; quien la propuso ve el motivo. Lo decide la persona en su terminal (descartar el pedido 📝 también la rechaza). |
+| `qdd mapa [--json]` | El mapa de funcionalidades: cada nodo del flujo `mapa` con su estado (con prueba, sin prueba, sin promesas o desfasado), las fichas donde vive y sus promesas. Sin mapa, dice cómo crearlo. **Solo lee.** (RFC 0035) |
+| `qdd mapa revisar [--json]` | Los avisos del mapa: `MAP-01` (una promesa aprobada que llegó después del mapa y ningún nodo cita) y `MAP-02` (un nodo que cita una promesa que ya no existe). Sale con 0: en la fase 1 avisan sin bloquear. (RFC 0035) |
 
 ### Herramientas
 
@@ -432,6 +434,8 @@ El ciclo es siempre el mismo: la IA propone (`qdd_module_save`, en borrador), un
 | `HEART-07-PROMESA-CAMBIADA` | Una prueba que cita un invariante de una ficha aprobada («contrato: ficha#id») ahora espera otra cosa: cambia una intención ya prometida. Bloquea hasta que la persona aprueba ese cambio exacto en «▶ Para ti». Sin la política, es el aviso `HEART-06`. | `promesas_aprobadas` (encendida por defecto) |
 | `MED-01-SIN-DECLARAR` | Código cambiado dentro de una ficha aprobada, sin finding, y la ficha no dice qué fue: una promesa nueva (funcionalidad nueva) o un registro en `mejoras` (mejora medida). | `mejora_medida` (encendida por defecto); recomendación si se apaga |
 | `MED-02-MEJORA-SIN-MEDIR` | Un registro de mejora nuevo sin alguno de sus campos (`fecha`, `que`, `metrica`, `antes`, `despues`, `como`, `calidad`, `significa`) o con `antes` o `despues` que no son números. | `mejora_medida` (encendida por defecto); recomendación si se apaga |
+| `MAP-01-PROMESA-SIN-MAPA` | El proyecto tiene mapa de funcionalidades y una promesa de una ficha aprobada, agregada después de crear el mapa, no está citada por ningún nodo. | `mapa_de_funcionalidades` (encendida por defecto); recomendación en la fase 1 |
+| `MAP-02-MAPA-DESFASADO` | Un nodo del mapa cita una promesa (`ficha#id`) que ya no existe en ninguna ficha. | `mapa_de_funcionalidades` (encendida por defecto); recomendación en la fase 1 |
 | `DATA-03-CONTRATO-SIN-ANOTAR` | La función que toca datos tiene prueba, pero su contrato (forma y clave) no está en la ficha o ninguna prueba lo cita. | `contratos_de_datos` (encendida por defecto); recomendación si se apaga |
 | `DB-PERF-01` | Un `SELECT COUNT(*)` sin filtros. | siempre |
 | `TRC-01-CONVENTIONAL-COMMITS` | El último commit no sigue Conventional Commits. | `traceability`; recomendación en adopción gradual |
@@ -466,6 +470,7 @@ permiso, y `module_heart`, que se enciende en un segundo paso.
 | `module_heart` | `HEART-02` y `HEART-03` |
 | `promesas_aprobadas` | `HEART-07`: cambiar la prueba de una promesa aprobada espera a la persona (encendida si no se nombra; `false` la deja como el aviso `HEART-06`) |
 | `mejora_medida` | `MED-01` y `MED-02`: el cambio dice si fue funcionalidad nueva o una mejora, y la mejora viene medida (encendida si no se nombra; `false` las deja como recomendación) |
+| `mapa_de_funcionalidades` | `MAP-01` y `MAP-02`: el mapa de funcionalidades sigue a las promesas de las fichas; solo corren si existe `.qdd/project/flujos/mapa.yaml` (encendida si no se nombra; `false` no las corre) |
 | `uso_minimo_horas` | Horas de uso que pide `VER-05` (necesita `versioning`) |
 | `adopcion` | `gradual` (proyecto nuevo) o `estricta` |
 | `puertas` | Activa las puertas; `publicar: ia` deja publicar a la IA |

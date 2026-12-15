@@ -51,7 +51,12 @@ type Nodo struct {
 	Items       []Item       `yaml:"items,omitempty" json:"items,omitempty"`
 	// Imagen es el archivo de su imagen en CarpetaImagenes/<flujo>/ (imagenes.go); vacío si no tiene.
 	Imagen string `yaml:"imagen,omitempty" json:"imagen,omitempty"`
+	// Promesas son los invariantes de las fichas que la funcionalidad cumple, citados como en una prueba (ficha#id). Los
+	// usa el mapa de funcionalidades (RFC 0035, pkg/mapa); en otro flujo no cambian nada.
+	Promesas []string `yaml:"promesas,omitempty" json:"promesas,omitempty"`
 }
+
+var promesaValida = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}#[0-9a-f]{8}$`)
 
 // Flujo empieza en su primer nodo; todos los demás tienen que poder alcanzarse desde ahí.
 type Flujo struct {
@@ -169,6 +174,11 @@ func problemasDeNodo(n Nodo, plantilla Plantilla, vistos map[string]bool) []stri
 	}
 	problemas = append(problemas, problemasDeItems(n.ID, n.Items)...)
 	problemas = append(problemas, problemasDeImagen(n)...)
+	for _, p := range n.Promesas {
+		if !promesaValida.MatchString(p) {
+			problemas = append(problemas, fmt.Sprintf("el nodo %q cita la promesa %q: se cita ficha#id, como en una prueba («contrato: ficha#id»)", n.ID, p))
+		}
+	}
 	return problemas
 }
 

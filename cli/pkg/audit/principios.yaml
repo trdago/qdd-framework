@@ -191,6 +191,17 @@
     externa, la lógica de negocio queda amarrada a la infraestructura y no se
     puede probar ni cambiar una sin la otra (RFC 0033).
 
+- id: P-FEATURE-MAP
+  nombre: El mapa de funcionalidades está al día
+  categoria: auditabilidad
+  alcance: repositorio
+  politicas: [mapa_de_funcionalidades]
+  reglas: [MAP-01-PROMESA-SIN-MAPA, MAP-02-MAPA-DESFASADO]
+  por_que: >-
+    Quien llega al proyecto necesita ver qué hace el producto visto por el
+    usuario y qué parte está rota hoy. Si el mapa no sigue a las promesas de
+    las fichas, queda viejo y deja de servir (RFC 0035).
+
 - id: P-DOMAIN-ISOLATION
   nombre: El dominio no depende de la infraestructura
   categoria: madurez

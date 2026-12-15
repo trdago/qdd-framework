@@ -39,6 +39,7 @@ objetivo_tecnologico:
         - Un qdd:ignore de otra regla en la misma línea o en las 5 anteriores no cubre la violación, pero su mensaje lo dice, para que no parezca que el ignore falló (FND-394).
         - 'Capas (RFC 0033 fase 2, 2026-12-08): medido por archivo, con sus importaciones y las funciones del mismo paquete que usa, casi nada es puro: 1 de los 9 archivos de Go (adopcion.go, que decide qué bloquea). Esos van en dominio y el resto en adaptadores, tal como está hoy, sin mover código que tocan varias consolas. Una función nueva sin disco, procesos ni entorno va a un archivo de dominio; ARQ-01 y ARQ-02 lo cuidan por sus importaciones. En Go, un archivo de dominio puede llamar una función de su mismo paquete que toca el disco sin importar nada: eso el audit no lo ve y se revisa al leer el cambio.'
     invariantes:
+        - qdd audit trae los avisos del mapa de funcionalidades (MAP-01 y MAP-02) cuando el proyecto tiene mapa (RFC 0035).
         - En adopción gradual, HEART-02, HEART-03, ARQ-03 y DATA-03 se recomiendan si policies.yaml no nombra su política, y bloquean si la nombra en true; en adopción estricta bloquean siempre.
         - Con --panel, qdd audit termina con exactamente 4 líneas, la primera con el veredicto, y ningún id de regla cortado.
         - 'Un módulo Go sin ningún _test.go (en la raíz, en cli/ o en una subcarpeta; sin vendor ni carpetas ocultas) es QA-00 y no corre go test en vacío: bloquea con go_sin_pruebas: bloquea, que qdd init pone en los proyectos nuevos, y sin la clave solo avisa; con test_commands declarados no se mira (FND-309).'
@@ -70,5 +71,5 @@ pruebas:
     comandos:
         - cd cli && go test ./pkg/audit/ -run 'Coverage|TestCommand|SinMedir|MarcarRecomendaciones|Suite|VerificarRutas|InformeDeRutas|ParandoAlBloquear|RunAll|LogDeFallo'
         - cd cli && go test ./pkg/audit/ -run CambiosDesde && go test -count=1 ./cmd/ -run 'AreasDelPR|CambiosDesde'
-ultima_revision: "2026-12-12"
-revisado_en_commit: d48f9bc8fe07
+ultima_revision: "2026-12-15"
+revisado_en_commit: e1a40275485e

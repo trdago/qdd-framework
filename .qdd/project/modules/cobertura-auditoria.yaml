@@ -30,6 +30,7 @@ objetivo_tecnologico:
     invariantes:
         - Con arquitectura_limpia encendida (lo está si policies.yaml no la nombra), una importación de una capa interna hacia una más externa (ARQ-01), infraestructura en el dominio o la aplicación (ARQ-02) y una ficha nueva con código sin capas (ARQ-03) bloquean qdd audit; una ficha que ya existía sin capas no se bloquea de golpe.
         - 'En Python, un dominio que importa pathlib, tempfile o glob toca el disco: ARQ-02 lo frena igual que os o shutil (FND-401).'
+        - MAP-01 y MAP-02 del mapa de funcionalidades avisan sin bloquear y solo corren con la política mapa_de_funcionalidades, encendida si no se nombra (RFC 0035, fase 1).
         - Una política de calidad que policies.yaml no nombra queda encendida; solo un false escrito la apaga, y qdd doctor (POL-01) dice cuáles se encienden sin estar escritas y cómo apagarlas.
         - Un principio que no se pudo revisar nunca aparece como aprobado.
         - Toda regla del motor pertenece a un principio.
@@ -46,5 +47,5 @@ pruebas:
 fuentes:
     - rfcs/0005-reglas-como-principios.md
     - cli/pkg/audit/cobertura.go
-ultima_revision: "2026-12-14"
-revisado_en_commit: ba22430c3ed3
+ultima_revision: "2026-12-15"
+revisado_en_commit: e1a40275485e

@@ -329,3 +329,15 @@ func TestFlujo_ElQuePesaDeMasNoSeGuardaYSeVeConSuProblema(t *testing.T) {
 		t.Fatalf("un archivo que pesa de más se ve con su problema: %+v", lista)
 	}
 }
+
+// RFC 0035: un nodo del mapa de funcionalidades cita las promesas que cumple, como las cita una prueba (ficha#id).
+// contrato: flujo#006842d1
+func TestValidar_LasPromesasDeUnNodoSeCitanComoFicha_RFC0035(t *testing.T) {
+	f := Flujo{Formato: Formato, ID: "mapa", Nombre: "Mapa", Nodos: []Nodo{
+		{ID: "a", Tipo: "resultado", Nombre: "La persona aprueba", Promesas: []string{"remoto#549ed912", "Remoto#123", "estado"}},
+	}}
+	problemas := strings.Join(Validar(f), "\n")
+	if strings.Contains(problemas, "remoto#549ed912") || !strings.Contains(problemas, `"Remoto#123"`) || !strings.Contains(problemas, `"estado"`) {
+		t.Fatalf("solo ficha#id de 8 hexadecimales es una promesa: %s", problemas)
+	}
+}
