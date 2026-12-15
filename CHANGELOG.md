@@ -6,6 +6,16 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+## [2.11.0-rc.24] - 2026-12-14
+
+### Added
+
+- Quien le pide algo a otro proyecto de la máquina sigue su avance: `qdd mejoras lista --proyecto <ruta o nombre>` muestra la cola de ese proyecto, con los reportes que esperan su próximo ciclo, y `qdd mejoras reportar --proyecto` dice cómo seguirlo (MEJ-071).
+
+### Fixed
+
+- En Python, ARQ-02 frena un dominio que importa `pathlib`, `tempfile` o `glob`: tocan el disco igual que `os` o `shutil` (FND-401).
+
 ## [2.11.0-rc.23] - 2026-12-13
 
 ### Added
