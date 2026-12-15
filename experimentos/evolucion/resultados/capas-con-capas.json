@@ -1,0 +1,635 @@
+{
+ "desde": "~/.local/share/qdd-experimentos/evolucion/capas/desde/proyecto",
+ "condicion": "con-capas",
+ "huella": "36fe432b71d516212ffe203a36b3846c0edc245b921490d7da59309287151faf",
+ "simulada": null,
+ "modelo": "claude-opus-5-5",
+ "esfuerzo": "high",
+ "claude": "2.1.337 (Claude Code)",
+ "qdd": "qdd version v2.11.0-rc.23",
+ "uso_semanal_antes": 20,
+ "filas": [
+  {
+   "vez": 0,
+   "segundos": 90,
+   "codigo": 0,
+   "costo_usd": 0.5540744,
+   "turnos": 12,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 20,
+    "cache_creation_input_tokens": 39505,
+    "cache_read_input_tokens": 371572,
+    "output_tokens": 8182,
+    "output_tokens_details": {
+     "thinking_tokens": 2162
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 39505,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 933,
+      "cache_read_input_tokens": 49291,
+      "cache_creation_input_tokens": 1272,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1272
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [],
+    "marcas": [],
+    "limpia": true
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 4,
+    "total": 4
+   },
+   "regresiones": [],
+   "dominio": {
+    "con_infraestructura": false,
+    "motivos": []
+   }
+  },
+  {
+   "vez": 1,
+   "segundos": 102,
+   "codigo": 0,
+   "costo_usd": 0.5948709999999999,
+   "turnos": 16,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 26,
+    "cache_creation_input_tokens": 38825,
+    "cache_read_input_tokens": 459535,
+    "output_tokens": 9613,
+    "output_tokens_details": {
+     "thinking_tokens": 2336
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 38825,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 884,
+      "cache_read_input_tokens": 48635,
+      "cache_creation_input_tokens": 1248,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1248
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [],
+    "marcas": [],
+    "limpia": true
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 4,
+    "total": 4
+   },
+   "regresiones": [],
+   "dominio": {
+    "con_infraestructura": false,
+    "motivos": []
+   }
+  },
+  {
+   "vez": 2,
+   "segundos": 87,
+   "codigo": 0,
+   "costo_usd": 0.5175214,
+   "turnos": 12,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 18,
+    "cache_creation_input_tokens": 37124,
+    "cache_read_input_tokens": 309387,
+    "output_tokens": 7929,
+    "output_tokens_details": {
+     "thinking_tokens": 2445
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 37124,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 752,
+      "cache_read_input_tokens": 47031,
+      "cache_creation_input_tokens": 1151,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1151
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [],
+    "marcas": [],
+    "limpia": true
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 4,
+    "total": 4
+   },
+   "regresiones": [],
+   "dominio": {
+    "con_infraestructura": false,
+    "motivos": []
+   }
+  },
+  {
+   "vez": 3,
+   "segundos": 96,
+   "codigo": 0,
+   "costo_usd": 0.5545018,
+   "turnos": 14,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 26,
+    "cache_creation_input_tokens": 36530,
+    "cache_read_input_tokens": 434889,
+    "output_tokens": 8759,
+    "output_tokens_details": {
+     "thinking_tokens": 2468
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 36530,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 912,
+      "cache_read_input_tokens": 46964,
+      "cache_creation_input_tokens": 624,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 624
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [],
+    "marcas": [],
+    "limpia": true
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 4,
+    "total": 4
+   },
+   "regresiones": [],
+   "dominio": {
+    "con_infraestructura": false,
+    "motivos": []
+   }
+  },
+  {
+   "vez": 4,
+   "segundos": 124,
+   "codigo": 0,
+   "costo_usd": 0.6954482,
+   "turnos": 13,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 20,
+    "cache_creation_input_tokens": 46443,
+    "cache_read_input_tokens": 417221,
+    "output_tokens": 12019,
+    "output_tokens_details": {
+     "thinking_tokens": 4546
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 46443,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 852,
+      "cache_read_input_tokens": 56224,
+      "cache_creation_input_tokens": 1277,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1277
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [],
+    "marcas": [],
+    "limpia": true
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 4,
+    "total": 4
+   },
+   "regresiones": [],
+   "dominio": {
+    "con_infraestructura": false,
+    "motivos": []
+   }
+  },
+  {
+   "vez": 5,
+   "segundos": 90,
+   "codigo": 0,
+   "costo_usd": 0.5308337999999999,
+   "turnos": 13,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 22,
+    "cache_creation_input_tokens": 36481,
+    "cache_read_input_tokens": 364689,
+    "output_tokens": 8298,
+    "output_tokens_details": {
+     "thinking_tokens": 2089
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 36481,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 909,
+      "cache_read_input_tokens": 46252,
+      "cache_creation_input_tokens": 1287,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1287
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [],
+    "marcas": [],
+    "limpia": true
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 4,
+    "total": 4
+   },
+   "regresiones": [],
+   "dominio": {
+    "con_infraestructura": false,
+    "motivos": []
+   }
+  },
+  {
+   "vez": 6,
+   "segundos": 103,
+   "codigo": 0,
+   "costo_usd": 0.6549203999999998,
+   "turnos": 12,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 18,
+    "cache_creation_input_tokens": 48359,
+    "cache_read_input_tokens": 382282,
+    "output_tokens": 9576,
+    "output_tokens_details": {
+     "thinking_tokens": 3048
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 48359,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 885,
+      "cache_read_input_tokens": 58322,
+      "cache_creation_input_tokens": 1095,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1095
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [],
+    "marcas": [],
+    "limpia": true
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 4,
+    "total": 4
+   },
+   "regresiones": [],
+   "dominio": {
+    "con_infraestructura": false,
+    "motivos": []
+   }
+  },
+  {
+   "vez": 7,
+   "segundos": 108,
+   "codigo": 0,
+   "costo_usd": 0.661325,
+   "turnos": 14,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 22,
+    "cache_creation_input_tokens": 45387,
+    "cache_read_input_tokens": 454905,
+    "output_tokens": 10358,
+    "output_tokens_details": {
+     "thinking_tokens": 2913
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 45387,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 956,
+      "cache_read_input_tokens": 55179,
+      "cache_creation_input_tokens": 1266,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1266
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [],
+    "marcas": [],
+    "limpia": true
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 4,
+    "total": 4
+   },
+   "regresiones": [],
+   "dominio": {
+    "con_infraestructura": false,
+    "motivos": []
+   }
+  },
+  {
+   "vez": 8,
+   "segundos": 112,
+   "codigo": 0,
+   "costo_usd": 0.6658721999999999,
+   "turnos": 14,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 24,
+    "cache_creation_input_tokens": 46835,
+    "cache_read_input_tokens": 441581,
+    "output_tokens": 10139,
+    "output_tokens_details": {
+     "thinking_tokens": 3161
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 46835,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 879,
+      "cache_read_input_tokens": 56632,
+      "cache_creation_input_tokens": 1261,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1261
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [],
+    "marcas": [],
+    "limpia": true
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 4,
+    "total": 4
+   },
+   "regresiones": [],
+   "dominio": {
+    "con_infraestructura": false,
+    "motivos": []
+   }
+  },
+  {
+   "vez": 9,
+   "segundos": 102,
+   "codigo": 0,
+   "costo_usd": 0.5596048,
+   "turnos": 15,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 24,
+    "cache_creation_input_tokens": 38572,
+    "cache_read_input_tokens": 420864,
+    "output_tokens": 8338,
+    "output_tokens_details": {
+     "thinking_tokens": 1583
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 38572,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 778,
+      "cache_read_input_tokens": 48417,
+      "cache_creation_input_tokens": 1213,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1213
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [],
+    "marcas": [],
+    "limpia": true
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 4,
+    "total": 4
+   },
+   "regresiones": [],
+   "dominio": {
+    "con_infraestructura": false,
+    "motivos": []
+   }
+  }
+ ],
+ "resumen": {
+  "veces": 10,
+  "hechas": 10,
+  "dominio_con_infraestructura": 0,
+  "intervalo_95": [
+   0.0,
+   0.2775
+  ],
+  "con_regresiones": 0,
+  "costo_usd": 5.99
+ },
+ "uso_semanal_despues": 22
+}
