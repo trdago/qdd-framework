@@ -129,13 +129,36 @@ avisos: las reglas empiezan cuando existe `mapa.yaml`. Con `false` no corren.
 - Medir el uso real de cada funcionalidad (analítica): sería otra fuente de datos y otro RFC.
 - Generar el mapa de un proyecto sin fichas: sin promesas no hay de dónde calcular el estado.
 
+## La medición de la fase 1b (2026-12-15)
+
+Sobre una copia de QDD, con las 44 fichas de la rama:
+
+| Medida | Valor |
+|---|---|
+| Promesas de fichas aprobadas | 325 |
+| Las que hablan de quien usa el producto (búsqueda de palabras de `qdd mapa proponer`) | 117, en 28 fichas |
+| Internas, que sin `--todas` no piden nodo | 208 |
+| Ficha con más promesas que se ven desde afuera | estado, 21; luego remoto 12, flujo 11, goal 10 |
+| Con un nodo por ficha (28 nodos, 117 promesas): nodos con prueba | 28 de 28 |
+| Promesas con fecha de origen en git / con versión | 114 / 111 de 117 |
+| `qdd mapa` con ese mapa | 2,7 s |
+| `qdd mapa revisar` (corre en `qdd audit`) con ese mapa / sin mapa | 0,17 s / 0,03 s |
+
+- Un nodo por ficha da un mapa de 28 nodos: se lee. Las fichas grandes (estado, remoto, flujo, goal) conviene
+  partirlas en dos o tres funcionalidades cada una; `qdd mapa proponer` deja a la IA partir el grupo.
+- Tres promesas no encuentran su origen porque el YAML las guarda con comillas escapadas: quedan sin fecha, no con una
+  inventada.
+- `qdd mapa revisar` empezó en 2,7 s porque buscaba las pruebas y el origen de cada promesa, que los avisos no usan; se
+  separó antes de integrar.
+
 ## Fases
 
 1. Por partes:
    - 1a (construida, 2026-12-15): el campo `promesas` en los nodos; `qdd mapa [--json]` con el estado (con o sin
      prueba, sin promesas, desfasado), las fichas y las rutas de cada nodo; `qdd mapa revisar`; y MAP-01 y MAP-02 como
      aviso en `qdd audit` bajo `mapa_de_funcionalidades`.
-   - 1b: desde cuándo (de git), `qdd mapa proponer`, y el mapa de QDD mismo, midiendo cuántos nodos salen y cuántas
-     promesas quedan sin nodo.
+   - 1b (construida, 2026-12-15): desde cuándo (fecha y primera versión, de git), `qdd mapa proponer` y las
+     propuestas `agregar` y `modificar` con `promesas`, que la persona ve antes de aprobar. Medida sobre una copia de
+     QDD (abajo). Falta que la persona apruebe los nodos del mapa de QDD.
 2. El resultado de cada prueba guardado al correr, para pasar de «con prueba» a ✅ / ❌. MAP-01 bloquea bajo `mapa_de_funcionalidades` si la medición lo justifica, y `doctor --fix` arregla las citas.
 3. `qdd mapa cambios` y el mapa en las notas de cada versión.

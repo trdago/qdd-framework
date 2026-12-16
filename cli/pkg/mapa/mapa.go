@@ -6,6 +6,7 @@ package mapa
 // Rule: Prohibido usar 'else'
 
 import (
+	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
@@ -25,9 +26,19 @@ const (
 	SinPromesas = "sin promesas"
 	Desfasado   = "desfasado"
 
+	// Inicio es el nodo con que nace el mapa: las funcionalidades cuelgan de él hasta que la persona las ordena.
+	Inicio = "inicio"
+
 	ReglaSinMapa   = "MAP-01-PROMESA-SIN-MAPA"
 	ReglaDesfasado = "MAP-02-MAPA-DESFASADO"
 )
+
+// Origen es desde cuándo existe una promesa: la fecha del commit que la trajo y la primera versión que la publicó
+// (vacía si todavía no sale en ninguna). Sin git, vacío: nunca se inventa una fecha.
+type Origen struct {
+	Fecha   string `json:"fecha,omitempty"`
+	Version string `json:"version,omitempty"`
+}
 
 // Promesa es una cita de un nodo, resuelta contra las fichas de hoy.
 type Promesa struct {
@@ -36,6 +47,7 @@ type Promesa struct {
 	Texto   string   `json:"texto,omitempty"`
 	Pruebas []string `json:"pruebas"`
 	Existe  bool     `json:"existe"`
+	Desde   Origen   `json:"desde,omitzero"`
 }
 
 // Nodo es una funcionalidad del mapa con lo calculado de sus promesas.
@@ -47,6 +59,17 @@ type Nodo struct {
 	Promesas []Promesa `json:"promesas"`
 	Fichas   []string  `json:"fichas"`
 	Rutas    []string  `json:"rutas"`
+	// Desde es el de su promesa más antigua.
+	Desde Origen `json:"desde,omitzero"`
+}
+
+// Grupo son las promesas de una ficha que ningún nodo cita, con la operación lista para proponerlas como un nodo
+// (qdd flujo proponer mapa '<operación>'); la IA cambia el nombre por lo que hace, dicho por quien lo usa.
+type Grupo struct {
+	Ficha     string    `json:"ficha"`
+	Nombre    string    `json:"nombre"`
+	Promesas  []Promesa `json:"promesas"`
+	Operacion string    `json:"operacion"`
 }
 
 // Aviso es lo que MAP-01 o MAP-02 encontró.
@@ -65,12 +88,97 @@ type conocida struct {
 
 // Calcular resuelve cada nodo del flujo contra las fichas y las pruebas que citan sus invariantes (ruta:línea por cita).
 func Calcular(f flujo.Flujo, mods []modules.Module, citas map[string][]string) []Nodo {
+	return CalcularConOrigen(f, mods, citas, nil)
+}
+
+// CalcularConOrigen es Calcular con desde cuándo existe cada promesa; origen nil no lo calcula.
+func CalcularConOrigen(f flujo.Flujo, mods []modules.Module, citas map[string][]string, origen func(ficha, texto string) Origen) []Nodo {
 	promesas := conocidas(mods)
 	out := make([]Nodo, 0, len(f.Nodos))
 	for _, n := range f.Nodos {
-		out = append(out, calcular(n, promesas, citas))
+		out = append(out, conOrigen(calcular(n, promesas, citas), origen))
 	}
 	return out
+}
+
+func conOrigen(n Nodo, origen func(ficha, texto string) Origen) Nodo {
+	if origen == nil {
+		return n
+	}
+	for i, p := range n.Promesas {
+		if !p.Existe {
+			continue
+		}
+		n.Promesas[i].Desde = origen(p.Ficha, p.Texto)
+		if masAntiguo(n.Promesas[i].Desde, n.Desde) {
+			n.Desde = n.Promesas[i].Desde
+		}
+	}
+	return n
+}
+
+func masAntiguo(a, b Origen) bool {
+	return a.Fecha != "" && (b.Fecha == "" || a.Fecha < b.Fecha)
+}
+
+// Candidatas junta por ficha aprobada las promesas que ningún nodo cita. Sin todas, solo las que se ven desde afuera
+// (hablan de la persona, el panel, el teléfono o un comando): las internas no necesitan nodo.
+func Candidatas(nodos []Nodo, mods []modules.Module, todas bool) []Grupo {
+	ya := citadas(nodos)
+	ordenadas := append([]modules.Module{}, mods...)
+	sort.SliceStable(ordenadas, func(i, j int) bool { return ordenadas[i].ID < ordenadas[j].ID })
+	var grupos []Grupo
+	for _, m := range ordenadas {
+		g := grupoDe(m, ya, todas)
+		if len(g.Promesas) > 0 {
+			grupos = append(grupos, g)
+		}
+	}
+	return grupos
+}
+
+func grupoDe(m modules.Module, ya map[string]bool, todas bool) Grupo {
+	g := Grupo{Ficha: m.ID, Nombre: m.Nombre, Promesas: []Promesa{}}
+	if m.Estado != modules.EstadoAprobado {
+		return g
+	}
+	var citas []string
+	for _, texto := range m.ObjetivoTecnologico.Invariantes {
+		c := m.ID + "#" + modules.IDInvariante(texto)
+		if ya[c] || (!todas && !SeVeDesdeAfuera(texto)) {
+			continue
+		}
+		g.Promesas = append(g.Promesas, Promesa{Cita: c, Ficha: m.ID, Texto: texto, Pruebas: []string{}, Existe: true})
+		citas = append(citas, c)
+	}
+	g.Operacion = operacionDe(m.Nombre, citas)
+	return g
+}
+
+func operacionDe(nombre string, citas []string) string {
+	op := struct {
+		Op       string   `json:"op"`
+		Nodo     string   `json:"nodo"`
+		Rama     bool     `json:"rama"`
+		Nombre   string   `json:"nombre"`
+		Promesas []string `json:"promesas"`
+	}{"agregar", Inicio, true, nombre, citas}
+	datos, _ := json.Marshal(op)
+	return string(datos)
+}
+
+// palabrasDeAfuera marcan una promesa que se ve desde afuera. Es una búsqueda de palabras: con --todas entra el resto.
+var palabrasDeAfuera = []string{"la persona", "el usuario", "quien ", "cliente", "panel", "teléfono", "pantalla", "botón", "qdd "}
+
+// SeVeDesdeAfuera dice si la promesa habla de quien usa el producto.
+func SeVeDesdeAfuera(texto string) bool {
+	bajo := strings.ToLower(texto)
+	for _, p := range palabrasDeAfuera {
+		if strings.Contains(bajo, p) {
+			return true
+		}
+	}
+	return false
 }
 
 // Avisos devuelve, en este orden, las promesas aprobadas que no estaban en base y ningún nodo cita (MAP-01) y las citas a

@@ -1,9 +1,11 @@
 package mapa
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/qdd-framework/qdd/pkg/modules"
@@ -130,5 +132,28 @@ func TestRevisar_PromesaNuevaSinMapaYNodoDesfasado(t *testing.T) {
 	want := []string{ReglaSinMapa + " " + cita(despues), ReglaDesfasado + " pedidos#00000000"}
 	if len(reglas) != 2 || reglas[0] != want[0] || reglas[1] != want[1] {
 		t.Fatalf("solo la promesa agregada después del mapa pide nodo («formato» ya estaba): %v", reglas)
+	}
+}
+
+// contrato: mapa#354e5228
+// contrato: mapa#45b1c5fb
+func TestNodos_DesdeCuandoSaleDeGit(t *testing.T) {
+	root := proyecto(t)
+	git(t, root, "tag", "v1.0.0")
+	nodos, _, err := Nodos(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := nodos[0].Desde
+	if len(d.Fecha) != len("2006-01-02") || d.Version != "v1.0.0" {
+		t.Fatalf("la promesa llegó en el commit del tag v1.0.0: %+v", d)
+	}
+	datos, _ := json.Marshal(nodos[0])
+	if !strings.Contains(string(datos), `"desde":{"fecha":"`+d.Fecha+`","version":"v1.0.0"}`) {
+		t.Fatalf("el JSON del nodo trae desde con fecha y versión: %s", datos)
+	}
+	sinFecha, _ := json.Marshal(Nodo{ID: "n"})
+	if strings.Contains(string(sinFecha), "desde") {
+		t.Fatalf("sin origen, desde no sale: %s", sinFecha)
 	}
 }

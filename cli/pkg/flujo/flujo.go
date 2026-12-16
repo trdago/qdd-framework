@@ -56,6 +56,9 @@ type Nodo struct {
 	Promesas []string `yaml:"promesas,omitempty" json:"promesas,omitempty"`
 }
 
+// maxPromesas es el tope de promesas de un nodo: una funcionalidad que cumple más conviene partirla.
+const maxPromesas = 40
+
 var promesaValida = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}#[0-9a-f]{8}$`)
 
 // Flujo empieza en su primer nodo; todos los demás tienen que poder alcanzarse desde ahí.

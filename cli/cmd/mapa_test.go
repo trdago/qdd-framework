@@ -57,3 +57,30 @@ func TestMapa_MuestraLasFuncionalidadesYSusAvisos_RFC0035(t *testing.T) {
 		t.Fatalf("sin mapa lo dice y cómo crearlo: %s", salida.String())
 	}
 }
+
+// RFC 0035, fase 1b: qdd mapa proponer crea el mapa si falta y deja por ficha la operación para proponer cada nodo.
+// contrato: mapa#0baa9a4d
+// contrato: mapa#45b1c5fb
+// contrato: mapa#facbe8f5
+func TestMapaProponer_CreaElMapaYDejaLasOperaciones_RFC0035(t *testing.T) {
+	root := t.TempDir()
+	promesa := "La persona aprueba un pedido."
+	ruta := filepath.Join(root, ".qdd/project/modules/pedidos.yaml")
+	os.MkdirAll(filepath.Dir(ruta), 0o755)
+	os.WriteFile(ruta, []byte("id: pedidos\nnombre: Pedidos\nestado: aprobado\nrutas: [src]\nobjetivo_operativo:\n    problema: p\n    usuarios: u\n    criterio_de_exito: c\nobjetivo_tecnologico:\n    arquitectura: a\n    invariantes:\n        - "+promesa+"\n"), 0o644)
+	var salida, errores bytes.Buffer
+	if c := mapaProponer(root, false, false, &salida, &errores); c != 0 {
+		t.Fatal(errores.String())
+	}
+	if _, err := os.Stat(mapa.Ruta(root)); err != nil || !strings.Contains(salida.String(), "qdd flujo proponer mapa '") || !strings.Contains(salida.String(), "pedidos#"+modules.IDInvariante(promesa)) {
+		t.Fatalf("crea el mapa y deja la operación: %v %s", err, salida.String())
+	}
+	salida.Reset()
+	var grupos []mapa.Grupo
+	if c := mapaProponer(root, false, true, &salida, &errores); c != 0 || json.Unmarshal(salida.Bytes(), &grupos) != nil || len(grupos) != 1 || grupos[0].Ficha != "pedidos" {
+		t.Fatalf("la segunda vez no lo vuelve a crear y da lo mismo en JSON: %s", salida.String())
+	}
+	if !strings.Contains(grupos[0].Operacion, `"op":"agregar"`) || grupos[0].Promesas[0].Cita != "pedidos#"+modules.IDInvariante(promesa) {
+		t.Fatalf("cada grupo trae su ficha, sus promesas y la operación: %+v", grupos[0])
+	}
+}

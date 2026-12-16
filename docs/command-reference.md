@@ -191,8 +191,9 @@ Un flujo dibuja cómo funciona algo, para que la persona y la IA vean lo mismo (
 | `qdd flujo propuestas ciclo [--si-toca] [--json]` | Lee las propuestas nuevas del relay, rechaza solas las que no cumplen el esquema o el rol, deja cada una como pedido 📝 de la persona en el panel (tres a la vez) y avisa al relay lo resuelto. El panel lo llama en su latido. |
 | `qdd flujo propuestas aprobar <PRO-n>` | Integra la propuesta a nombre de quien la hizo y sube la foto nueva al relay. Corre desde el pedido 📝 que la persona confirmó o en su terminal; nunca desde una IA ni el modo goal. |
 | `qdd flujo propuestas rechazar <PRO-n> [--motivo M]` | La deja fuera sin tocar el flujo; quien la propuso ve el motivo. Lo decide la persona en su terminal (descartar el pedido 📝 también la rechaza). |
-| `qdd mapa [--json]` | El mapa de funcionalidades: cada nodo del flujo `mapa` con su estado (con prueba, sin prueba, sin promesas o desfasado), las fichas donde vive y sus promesas. Sin mapa, dice cómo crearlo. **Solo lee.** (RFC 0035) |
+| `qdd mapa [--json]` | El mapa de funcionalidades: cada nodo del flujo `mapa` con su estado (con prueba, sin prueba, sin promesas o desfasado), las fichas donde vive, sus promesas y desde cuándo existe (fecha y primera versión que la trajo, de git). Sin mapa, dice cómo crearlo. **Solo lee.** (RFC 0035) |
 | `qdd mapa revisar [--json]` | Los avisos del mapa: `MAP-01` (una promesa aprobada que llegó después del mapa y ningún nodo cita) y `MAP-02` (un nodo que cita una promesa que ya no existe). Sale con 0: en la fase 1 avisan sin bloquear. (RFC 0035) |
+| `qdd mapa proponer [--todas] [--json]` | Crea el mapa si falta (solo con el nodo `inicio`) y da, por ficha aprobada, las promesas que ningún nodo cita, con la operación para proponer cada nodo con `qdd flujo proponer mapa '…'`: la IA le pone el nombre que entiende quien usa el producto y la persona lo aprueba en «Para ti». Sin `--todas`, solo las promesas que hablan de la persona, el panel, el teléfono o un comando. (RFC 0035) |
 
 ### Herramientas
 

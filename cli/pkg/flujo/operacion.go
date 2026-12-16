@@ -63,6 +63,8 @@ type Operacion struct {
 	Quiero     string   `json:"quiero"`
 	Para       string   `json:"para"`
 	Criterios  []string `json:"criterios"`
+	// Promesas son las del mapa de funcionalidades (RFC 0035): nil es «no viene»; en modificar, una lista vacía las quita.
+	Promesas []string `json:"promesas"`
 }
 
 // camposDe dice qué exige y qué admite cada operación, además de op y flujo.
@@ -73,8 +75,8 @@ var camposDe = map[string]struct{ exige, admite []string }{
 	OpItemAgregar:  {exige: []string{"nodo", "tipo", "texto"}},
 	OpItemMarcar:   {exige: []string{"nodo", "item", "estado"}, admite: []string{"evidencia"}},
 	OpItemQuitar:   {exige: []string{"nodo", "item"}},
-	OpAgregar:      {exige: []string{"nodo", "nombre"}, admite: []string{"descripcion", "tipo", "rama"}},
-	OpModificar:    {exige: []string{"nodo"}, admite: []string{"nombre", "descripcion", "tipo", "grupo", "nivel"}},
+	OpAgregar:      {exige: []string{"nodo", "nombre"}, admite: []string{"descripcion", "tipo", "rama", "promesas"}},
+	OpModificar:    {exige: []string{"nodo"}, admite: []string{"nombre", "descripcion", "tipo", "grupo", "nivel", "promesas"}},
 	OpMover:        {exige: []string{"nodo", "despues_de"}},
 	OpQuitar:       {exige: []string{"nodo"}},
 	OpConectar:     {exige: []string{"nodo", "con"}},
@@ -131,7 +133,15 @@ func (o Operacion) validar() error {
 		return fmt.Errorf("«%s» trae %d criterios: el tope es %d", o.Op, len(o.Criterios), maxCriterios)
 	}
 	if o.Op == OpModificar && len(presentes) == 1 {
-		return errors.New("«modificar» necesita nombre, descripcion, tipo, grupo o nivel")
+		return errors.New("«modificar» necesita nombre, descripcion, tipo, grupo, nivel o promesas")
+	}
+	for _, p := range o.Promesas {
+		if !promesaValida.MatchString(p) {
+			return fmt.Errorf("la promesa %q: se cita ficha#id, como en una prueba («contrato: ficha#id»)", p)
+		}
+	}
+	if len(o.Promesas) > maxPromesas {
+		return fmt.Errorf("«%s» trae %d promesas: el tope es %d", o.Op, len(o.Promesas), maxPromesas)
 	}
 	for _, id := range []string{o.Nodo, o.DespuesDe, o.Con, o.Item} {
 		if id != "" && !idValido.MatchString(id) {
@@ -172,6 +182,7 @@ func (o Operacion) presentes() []string {
 		{"quiero", limpiar(o.Quiero) != ""},
 		{"para", limpiar(o.Para) != ""},
 		{"criterios", len(o.Criterios) > 0},
+		{"promesas", o.Promesas != nil},
 	} {
 		if c.viene {
 			lista = append(lista, c.campo)
@@ -205,9 +216,9 @@ func (o Operacion) Aplicar(root string, ahora time.Time) (string, error) {
 func (o Operacion) cambio(ahora time.Time) Cambio {
 	switch o.Op {
 	case OpAgregar:
-		return Agregar(o.Nodo, *o.Nombre, valorDe(o.Tipo), valorDe(o.Descripcion), o.Rama)
+		return agregarCon(o.Nodo, *o.Nombre, valorDe(o.Tipo), valorDe(o.Descripcion), o.Rama, o.Promesas)
 	case OpModificar:
-		return ModificarNodo(o.Nodo, Campos{Nombre: o.Nombre, Descripcion: o.Descripcion, Tipo: o.Tipo, Grupo: o.Grupo, Nivel: o.Nivel})
+		return ModificarNodo(o.Nodo, Campos{Nombre: o.Nombre, Descripcion: o.Descripcion, Tipo: o.Tipo, Grupo: o.Grupo, Nivel: o.Nivel, Promesas: o.Promesas})
 	case OpMover:
 		return Mover(o.Nodo, o.DespuesDe)
 	case OpQuitar:
