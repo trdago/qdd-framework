@@ -1,0 +1,45 @@
+id: mapa
+nombre: Mapa de funcionalidades (qdd mapa)
+estado: aprobado
+rutas:
+    - cli/pkg/mapa
+    - cli/cmd/mapa.go
+objetivo_operativo:
+    problema: Quien llega a un proyecto (una persona o una sesión nueva de la IA) no tiene dónde ver qué hace el producto visto por el usuario, qué parte no tiene prueba y qué quedó viejo. Las fichas lo dicen repartido en decenas de módulos y en el idioma del código.
+    usuarios: La persona, que lee el mapa en la pestaña Flujos y aprueba sus nodos; la IA, que lo consulta antes de tocar una funcionalidad y lo mantiene al día cuando MAP-01 o MAP-02 avisan.
+    criterio_de_exito: qdd mapa muestra cada funcionalidad del flujo mapa con su estado, sus fichas y sus promesas, calculados de las fichas de hoy, y qdd mapa revisar y qdd audit avisan de una promesa nueva sin nodo o de una cita a una promesa que ya no existe.
+    caso_real: 'La persona, 2026-12-15: «para que tenga un mapa actualizado de cómo funciona desde el punto de vista del usuario; quizás usando flujos los podemos generar» (RFC 0035).'
+objetivo_tecnologico:
+    arquitectura: pkg/mapa/fuentes.go lee el flujo .qdd/project/flujos/mapa.yaml con pkg/flujo y las fichas, y pregunta a git qué promesas había al crear el mapa; pkg/mapa/mapa.go, puro, resuelve las citas de cada nodo contra las fichas (pkg/modules) y las pruebas que las citan; no guarda nada propio. cmd/mapa.go lo imprime y pkg/audit trae sus avisos.
+    decisiones:
+        - 'El mapa es un flujo más (RFC 0035): se crea, edita, comenta y dibuja con lo que ya existe; solo suma el campo promesas en los nodos.'
+        - 'El mapa no copia nada de las fichas: el texto de cada promesa, sus pruebas, las fichas y las rutas se calculan al leerlo.'
+        - 'En la fase 1 el estado es con prueba o sin prueba, no pasa o falla: el resultado de cada prueba todavía no se guarda.'
+        - 'MAP-01 cuenta solo las promesas que llegaron después del commit que agregó el mapa: un mapa nuevo no amanece con cientos de avisos.'
+        - 'qdd mapa revisar, que corre en qdd audit, no busca las pruebas ni el origen de cada promesa: los avisos no los usan, y con el mapa de QDD (28 nodos, 117 promesas) baja de 2,7 s a 0,17 s.'
+    invariantes:
+        - 'qdd mapa calcula cada nodo del mapa: desfasado si cita una promesa que no existe, sin prueba si alguna promesa no tiene una prueba que la cite, con prueba si todas la tienen; con las fichas y las rutas donde vive.'
+        - 'Sin mapa no hay nada que revisar: qdd mapa dice cómo crearlo y ni qdd mapa revisar ni qdd audit avisan.'
+        - MAP-01 avisa de una promesa de una ficha aprobada que no estaba en el commit que agregó el mapa y que ningún nodo cita; MAP-02, de un nodo que cita una promesa que ya no existe.
+        - qdd mapa proponer crea el mapa si falta, solo con el nodo inicio, y junta por ficha aprobada las promesas que ningún nodo cita, con la operación lista para qdd flujo proponer; sin --todas, solo las que hablan de quien usa el producto.
+        - 'Cada nodo dice desde cuándo existe: la fecha del commit que trajo su promesa más antigua y la primera versión que la publicó, de git; sin ese dato queda vacío, nunca inventado.'
+    contratos:
+        - superficie: cli/cmd/mapa.go
+          forma: 'qdd mapa --json: lista de nodos {id, nombre, grupo?, estado (con prueba|sin prueba|sin promesas|desfasado), promesas [{cita, ficha, texto?, pruebas [ruta:línea], existe}], fichas [id], rutas [ruta]}; qdd mapa revisar --json: lista de avisos {regla, cita, nodo?, mensaje}'
+          clave: el id del nodo en el mapa; en los avisos, regla y cita
+        - superficie: cli/pkg/mapa/mapa.go
+          forma: 'se suma a lo de cli/cmd/mapa.go sin cambiarlo: cada nodo y cada promesa de qdd mapa --json traen desde? {fecha? (AAAA-MM-DD), version? (tag)}; qdd mapa proponer --json es una lista de grupos {ficha, nombre, promesas [como en qdd mapa, sin desde], operacion}; operacion es el JSON de qdd flujo proponer {op: agregar, nodo: inicio, rama: true, nombre, promesas [ficha#id]}'
+          clave: en los grupos, la ficha (uno por ficha, en orden de id); en la operación, las citas de sus promesas
+    capas:
+        - nombre: aplicacion
+          rutas:
+            - cli/pkg/mapa/mapa.go
+        - nombre: adaptadores
+          rutas:
+            - cli/pkg/mapa/fuentes.go
+            - cli/cmd/mapa.go
+pruebas:
+    comandos:
+        - cd cli && go test ./pkg/mapa ./pkg/audit -run Mapa && go test ./cmd -run TestMapa
+ultima_revision: "2026-12-15"
+revisado_en_commit: 74089c01dbae

@@ -63,6 +63,8 @@ objetivo_tecnologico:
         - "El tramo es de la marca, como la evidencia (MEJ-041, pedido de la persona 2026-11-07; la IA lo decidió): una marca sin tramo borra el anterior y volver a probar lo conserva como la última corrida. El nodo más lento lleva \U0001F422 solo si al menos dos tienen tramo, para que haya con qué comparar. No hay un archivo aparte de corridas: el historial del flujo ya guarda cada marca con su duración."
         - 'Ver en vivo la corrida (fase 2 de MEJ-039, 2026-12-07): mientras corre una prueba de qdd-human, la IA anota cada paso con qdd flujo item avance. El avance vive en .qdd/working/flujos/<id>.vivo.json, fuera del YAML versionado, porque un paso no es un cambio del flujo: no pasa por Editar ni por el historial. Entra en la huella de la lista, para que el panel redibuje sin tocar el mod, y el nodo lo dibuja «▶ <item> <paso>» con rol estado (lo dibuja qdd). La marca final de la prueba lo borra; sin noticias por 10 minutos se dibuja «⏸ … sin noticias desde HH:MM». Un nodo muestra una corrida a la vez.'
     invariantes:
+        - 'Una propuesta agregar o modificar puede traer promesas (ficha#id): quedan en el nodo, y la persona las ve en la descripción antes de aprobarla (RFC 0035).'
+        - Un nodo puede citar en promesas los invariantes que cumple, como ficha#id de 8 hexadecimales; una cita con otra forma no pasa la validación del flujo (RFC 0035).
         - "La evidencia de una prueba solo se abre si es una ruta relativa que existe dentro del proyecto, tampoco por un enlace (MEJ-040): «a mano», un commit, una ruta absoluta o con .. no se abren. El panel muestra \U0001F4F7 solo en una prueba cuya evidencia parece una ruta."
         - Un flujo inválido no se escribe.
         - Un archivo roto se ve con su problema en el panel y en qdd flujo lista; no desaparece.
@@ -97,5 +99,5 @@ fuentes:
     - cli/cmd/flujo_editar.go
     - cli/pkg/flujo/dibujo.go
     - cli/pkg/consola/mod/qdd-tareas/hooks/register.js
-ultima_revision: "2026-12-08"
-revisado_en_commit: 37478140f042
+ultima_revision: "2026-12-15"
+revisado_en_commit: 74089c01dbae

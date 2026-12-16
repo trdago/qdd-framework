@@ -38,6 +38,9 @@ type QDDPolicies struct {
 	PromesasAprobadas *bool `yaml:"promesas_aprobadas,omitempty" json:"promesas_aprobadas,omitempty"`
 	// ArquitecturaLimpia (RFC 0033) hace bloquear ARQ-01, ARQ-02 y ARQ-03. Puntero: encendida aunque no se nombre.
 	ArquitecturaLimpia *bool `yaml:"arquitectura_limpia,omitempty" json:"arquitectura_limpia,omitempty"`
+	// MapaDeFuncionalidades (RFC 0035) hace correr MAP-01 y MAP-02 cuando el proyecto tiene mapa; en la fase 1 avisan sin
+	// bloquear. Puntero: encendida aunque no se nombre; con false no corren.
+	MapaDeFuncionalidades *bool `yaml:"mapa_de_funcionalidades,omitempty" json:"mapa_de_funcionalidades,omitempty"`
 	// ModuleHeart exige ficha vigente para cada zona de código (HEART-02, HEART-03). Encendida aunque no se nombre
 	// (segundo paso, ver politicasDeCalidad); se apaga con module_heart: false.
 	ModuleHeart bool `yaml:"module_heart,omitempty" json:"module_heart,omitempty"`
@@ -76,6 +79,11 @@ func (p QDDPolicies) VersioningEnabled() bool {
 // ContratosDeDatosEnabled indica si un contrato de datos sin anotar bloquea (DATA-03).
 func (p QDDPolicies) ContratosDeDatosEnabled() bool {
 	return p.ContratosDeDatos == nil || *p.ContratosDeDatos
+}
+
+// MapaDeFuncionalidadesEnabled indica si MAP-01 y MAP-02 corren (RFC 0035).
+func (p QDDPolicies) MapaDeFuncionalidadesEnabled() bool {
+	return p.MapaDeFuncionalidades == nil || *p.MapaDeFuncionalidades
 }
 
 // MejoraMedidaEnabled indica si MED-01 y MED-02 frenan (RFC 0034).

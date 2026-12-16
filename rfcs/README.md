@@ -38,6 +38,7 @@ cada comando está en la [Command Reference](../docs/command-reference.md). No e
 | [0032](0032-contratos-de-datos.md) | Contratos de datos: forma y clave declaradas, cambiarlas lo aprueba la persona | Fase 1 construida (2026-12-08): DATA-01, DATA-02, `qdd consola contrato` y la tarjeta en «▶ Para ti»; falta medir la fase 2 |
 | [0033](0033-arquitectura-limpia-hexagonal.md) | Clean Architecture y hexagonal: capas en la ficha, dependencias hacia adentro, exigidas por defecto | Propuesto (2026-12-08); validado con una tanda (2026-12-14) |
 | [0034](0034-mejora-medida.md) | Lo nuevo y la mejora: la ficha dice cuál fue, y una mejora siempre medida y documentada | Fases 2 y 3 construidas (2026-12-12): `mejoras` en la ficha, MED-01, MED-02 y `qdd_sprint` pregunta nueva o mejora; falta medir una semana de uso |
+| [0035](0035-mapa-de-funcionalidades.md) | El mapa de funcionalidades: un flujo con lo que el producto hace visto por el usuario, enlazado a las promesas de las fichas y siempre al día | Propuesto (2026-12-15) |
 
 ## Proponer uno
 

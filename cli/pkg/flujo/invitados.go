@@ -150,7 +150,11 @@ func describirAgregar(o Operacion, en string) string {
 	if o.Rama {
 		donde = " como rama de "
 	}
-	return "agregar «" + limpiar(*o.Nombre) + "»" + donde + en
+	texto := "agregar «" + limpiar(*o.Nombre) + "»" + donde + en
+	if len(o.Promesas) == 0 {
+		return texto
+	}
+	return texto + " · cumple " + listaDePromesas(o.Promesas)
 }
 
 func cambiosEnPalabras(o Operacion) []string {
@@ -169,6 +173,9 @@ func cambiosEnPalabras(o Operacion) []string {
 	}
 	if o.Nivel != nil {
 		partes = append(partes, fmt.Sprintf("nivel %d", *o.Nivel))
+	}
+	if o.Promesas != nil {
+		partes = append(partes, "promesas: "+listaDePromesas(o.Promesas))
 	}
 	return partes
 }

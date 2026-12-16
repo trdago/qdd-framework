@@ -113,6 +113,11 @@ func indiceDe(f *Flujo, id string) (int, error) {
 
 // Agregar pone un nodo después de en: entre él y lo que seguía o, con rama, como una salida más.
 func Agregar(en, nombre, tipo, descripcion string, rama bool) Cambio {
+	return agregarCon(en, nombre, tipo, descripcion, rama, nil)
+}
+
+// agregarCon es Agregar con las promesas del nodo nuevo (RFC 0035).
+func agregarCon(en, nombre, tipo, descripcion string, rama bool, promesas []string) Cambio {
 	return func(f *Flujo) (hecho, error) {
 		i, err := indiceDe(f, en)
 		if err != nil {
@@ -122,7 +127,7 @@ func Agregar(en, nombre, tipo, descripcion string, rama bool) Cambio {
 		if tipo == "" {
 			tipo = TipoPaso
 		}
-		nuevo := Nodo{ID: idLibre(f, nombre), Tipo: tipo, Nombre: nombre, Descripcion: limpiar(descripcion)}
+		nuevo := Nodo{ID: idLibre(f, nombre), Tipo: tipo, Nombre: nombre, Descripcion: limpiar(descripcion), Promesas: promesas}
 		donde := "después de " + en
 		if rama {
 			donde = "como rama de " + en
@@ -142,10 +147,12 @@ func Modificar(nodo string, nombre, descripcion, tipo *string) Cambio {
 	return ModificarNodo(nodo, Campos{Nombre: nombre, Descripcion: descripcion, Tipo: tipo})
 }
 
-// Campos son los que modificar cambia; nil es «no viene». Nivel 0 vuelve al calculado (niveles.go).
+// Campos son los que modificar cambia; nil es «no viene». Nivel 0 vuelve al calculado (niveles.go). Promesas vacía y no
+// nil las quita.
 type Campos struct {
 	Nombre, Descripcion, Tipo, Grupo *string
 	Nivel                            *int
+	Promesas                         []string
 }
 
 // ModificarNodo cambia los campos que vienen.
@@ -167,6 +174,10 @@ func ModificarNodo(nodo string, c Campos) Cambio {
 		if c.Nivel != nil && *c.Nivel != n.Nivel {
 			cambios = append(cambios, fmt.Sprintf("nivel: %d → %d", n.Nivel, *c.Nivel))
 			n.Nivel = *c.Nivel
+		}
+		if c.Promesas != nil && !slices.Equal(c.Promesas, n.Promesas) {
+			cambios = append(cambios, "promesas: "+listaDePromesas(c.Promesas))
+			n.Promesas = append([]string{}, c.Promesas...)
 		}
 		if len(cambios) == 0 {
 			return hecho{}, fmt.Errorf("el nodo %q ya está así: no hay nada que cambiar", nodo)
@@ -597,4 +608,12 @@ func idLibre(f *Flujo, nombre string) string {
 		id = fmt.Sprintf("%s-%d", base, n)
 	}
 	return id
+}
+
+// listaDePromesas las nombra para la persona; ninguna se dice «sin promesas».
+func listaDePromesas(promesas []string) string {
+	if len(promesas) == 0 {
+		return "sin promesas"
+	}
+	return strings.Join(promesas, ", ")
 }
