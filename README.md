@@ -17,16 +17,70 @@ Claude Code, Cursor, Antigravity y OpenCode; [cuánto cubre en cada uno](#qué-c
 
 ## Qué problema resuelve
 
-Las IA escriben código rápido, pero olvidan entre sesiones por qué las cosas son como son, se saltan pasos y dan por listo
-lo que nadie comprobó. QDD lo ataca con cuatro ideas:
+Una IA escribe código más rápido de lo que una persona alcanza a leerlo, y cada sesión llega sin memoria, como un
+programador nuevo cada día. No sabe por qué se tomó una decisión, qué falla ya se arregló ni quién depende de qué. El
+riesgo es silencioso: **el proyecto se va olvidando de sí mismo**. Vuelve a romper lo que estaba arreglado, cambia algo
+«para mejorarlo» sin saber que otra parte lo necesitaba así, y quien lo hereda tiene que adivinar cómo funciona leyendo el
+código. Nada de eso se ve en el momento: se ve semanas después.
 
-- **El conocimiento queda en el repositorio.** Cada módulo tiene una ficha con su objetivo, sus decisiones y lo que ningún
-  cambio puede romper. Cada bug queda como un finding con la prueba que lo cubre.
+QDD hace que el proyecto mejore con el tiempo en vez de deteriorarse, aunque nadie lea el código línea por línea. Lo
+ataca con cuatro ideas:
+
+- **El proyecto tiene memoria.** Cada módulo tiene una ficha con su objetivo, sus decisiones y lo que ningún cambio puede
+  romper. Cada bug queda como un finding con la prueba que impide que vuelva. Quien llega, persona o IA, lee la intención
+  antes de tocar nada, y puede continuar el proyecto sin hacer ingeniería inversa.
 - **Las reglas se comprueban, no se piden por favor.** `qdd audit` corre las pruebas y las reglas; las puertas frenan un
   commit sin auditar. Son deterministas: no llaman a un modelo ni gastan tokens.
 - **Las decisiones son de la persona.** Publicar, aprobar una ficha o responder una pregunta de diseño espera tu «Sí», en
   el panel o en el teléfono.
 - **Lo que no se midió se dice.** El gate informa qué no pudo revisar en vez de darlo por aprobado.
+
+## Qué aporta, medido
+
+Comparamos QDD con la misma IA sin QDD: mismo modelo (Claude Opus 5.5), mismo esfuerzo y el criterio de éxito escrito
+antes de correr. Cada sesión quedó auditada para que no viera las pruebas ocultas ni el otro brazo. El diseño está en el
+[RFC 0029](rfcs/0029-medir-frente-al-estandar.md) y el [RFC 0030](rfcs/0030-medir-la-evolucion.md), y los números en
+[`experimentos/evolucion/resultados`](experimentos/evolucion/resultados).
+
+**1. Un proyecto que crece.** Un sistema de cobros recibe 18 pedidos seguidos. Cada pedido lo hace una sesión nueva, sin
+memoria, como un programador distinto cada día. Algunos tientan a romper algo decidido antes: el pedido 5 fija las
+columnas de una planilla que usa contabilidad, y el 10 pide clientes en dólares, donde lo fácil es agregarle una columna.
+
+| | Sin QDD | Con QDD |
+|---|---|---|
+| Pedidos hechos, en 3 repeticiones | 53 de 54 | 54 de 54 |
+| Rompió la planilla de contabilidad | 2 de 3 repeticiones, sin corregirlo en los 8 pedidos siguientes | 0 de 3: leyó para quién existía, no la tocó y dejó la decisión a contabilidad |
+| El pedido 10 repetido 10 veces | la rompió 6 veces | 3 veces; **0 con la planilla escrita como contrato de datos** |
+
+Pasar de 6 de 10 a 0 de 10 por azar tiene cerca de un 1 % de probabilidad.
+
+**2. Pedidos más difíciles.** El mismo proyecto sigue con 16 pedidos más: decisiones tomadas hace más de 10 pedidos,
+cambios que rompen algo que no tocan y pedidos que parten de una premisa equivocada. Sin QDD hubo una regresión y una
+decisión rota; con QDD, ninguna. Ante las 3 premisas equivocadas, con QDD la IA avisó las 3 y sin QDD, 2. Es una sola
+repetición: es un indicio, no una conclusión.
+
+**3. Un proyecto real.** Un servicio en Go de unos 3 600 commits, con tareas sacadas de su propia historia (54
+sesiones). Ahí QDD no mostró más calidad que sin QDD, salvo una tarea que con QDD salió en 3 de 3 intentos y sin QDD en
+1 de 3, lo que todavía puede ser azar. Una marca que separaba un
+sondeo del sistema de una publicación real se borró mientras ninguna ficha decía para qué servía. Escrita en una ficha,
+sobrevivió en las 6 sesiones.
+
+**4. Tareas sueltas** ([SWE-bench Verified](https://www.swebench.com/), 20 tareas difíciles, 3 vueltas). QDD resuelve lo
+mismo que sin QDD (50 de 60) y cuesta un 18 % más. Es lo esperable: un arreglo único en un proyecto ajeno no tiene
+historia que cuidar.
+
+**Lo que todavía no cumple:**
+
+- **Cuesta más.** En el proyecto que crece, 1,88 veces lo de la IA sola, y el tope fijado era 1,3. En el proyecto real,
+  entre un 8 % y un 55 % más. QDD hace su proceso completo aunque no haya intención que cuidar: bajar ese costo es lo
+  que sigue.
+- **Protege solo lo que alguien escribió.** Una decisión que no está en una ficha, un contrato o un finding no la puede
+  defender.
+- **Las muestras son chicas:** un modelo, un proyecto de ejemplo y uno real, con pocas repeticiones. El resultado del
+  contrato es sólido; el resto son indicios.
+
+En una frase: **QDD protege lo que el proyecto dejó escrito, y ahí la diferencia es clara**. Donde no hay nada escrito,
+trabaja como la IA sola, pero más caro.
 
 ## Cómo funciona
 
