@@ -116,7 +116,7 @@ GitHub la primera vez que lo usas.
 | **Desde el código** | Go 1.25+ y Node 20.19+: `git clone https://github.com/trdago/qdd-framework && cd qdd-framework && make install` (deja `qdd` en `~/.local/bin`) |
 
 Una versión con funciones nuevas sale primero en `preview` y pasa a `latest` después de horas de uso real medido
-([RFC 0010](rfcs/0010-uso-medido-y-preview.md)). Esta página describe la 2.10.
+([RFC 0010](rfcs/0010-uso-medido-y-preview.md)). Esta página describe la 2.11.
 
 ## Empezar
 
@@ -170,8 +170,9 @@ en el CI.
 
 ## Límites que conviene saber
 
-- **Las reglas de código solo leen Go** (cero `else`, inyección, criptografía, pánicos, llamadas sin límite). En los demás
-  lenguajes el gate corre las pruebas, el formato y los despliegues, y dice qué principios no pudo evaluar.
+- **Las reglas de código leen Go y Dart.** En Go: cero `else`, inyección, criptografía, pánicos y llamadas sin límite. En
+  Dart: cero `else`, pruebas en producción, secretos, SQL armado con texto, complejidad y llamadas de red sin plazo. En
+  los demás lenguajes el gate corre las pruebas, el formato y los despliegues, y dice qué principios no pudo evaluar.
 - **Las suites que reconoce solo son** npm, Go, Flutter y pytest; cualquier otra se declara en `test_commands`. Un módulo
   Go sin ningún `_test.go` bloquea en los proyectos creados desde la 2.10.0; en los anteriores solo avisa, hasta que
   agregues `go_sin_pruebas: bloquea` a `.qdd/policies.yaml`.

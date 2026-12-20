@@ -6,6 +6,33 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+## [2.11.0] - 2026-12-20
+
+Versión estable (`npm i -g qdd-framework`). Reúne las 24 previews de 2.11.0, con 412 h de uso real medido en 15
+proyectos (VER-05, `.qdd/project/evidence/uso/v2.11.0.yaml`). El código es el de la rc.24: después solo cambiaron una
+prueba y la documentación. El detalle de cada cambio está en su preview, abajo. Lo principal:
+
+- **QDD cuida lo que el proyecto prometió.** Los contratos de datos ([RFC 0032](rfcs/0032-contratos-de-datos.md)) y
+  las promesas aprobadas (HEART-07) frenan el cambio de un contrato o de la prueba de un invariante hasta que la
+  persona lo aprueba, viendo el antes y el ahora. Las capas de Clean Architecture y hexagonal
+  ([RFC 0033](rfcs/0033-arquitectura-limpia-hexagonal.md)) se declaran en la ficha y se revisan. `qdd mutantes`
+  ([RFC 0031](rfcs/0031-calidad-adversarial.md)) mide si las pruebas atrapan errores de verdad. Un cambio dice si es
+  nuevo o una mejora, y la mejora viene medida ([RFC 0034](rfcs/0034-mejora-medida.md)).
+- **Antes de integrar algo nuevo, entiendes qué se construyó** ([RFC 0028](rfcs/0028-preguntas-antes-de-integrar.md)):
+  una tarjeta por PR, con «? Explícame» y «↻ Otra oportunidad», también en el teléfono.
+- **QDD Móvil cifra lo que mandas** hacia tu PC ([RFC 0027](rfcs/0027-cifrado-desde-el-telefono.md)).
+- **Dart y Flutter en el gate:** cero `else`, secretos, SQL armado con texto, complejidad y llamadas de red sin plazo,
+  con las mismas reglas que Go.
+- **El modo goal ya no decide por ti** lo personal, la plata ni lo irreversible (FND-337).
+- **Baúl:** credenciales, enlaces y etiquetas como en un gestor de contraseñas, e importar los `.env` del proyecto.
+  `qdd remove --plan` dice qué dejó QDD en tu máquina antes de quitarlo.
+- **Flujos y pruebas:** imagen por nodo, y en cada prueba su tiempo, sus capturas y el paso en curso, en vivo.
+- **El README dice qué aporta QDD, medido** contra la misma IA sin QDD ([RFC 0029](rfcs/0029-medir-frente-al-estandar.md),
+  [RFC 0030](rfcs/0030-medir-la-evolucion.md)), con lo que todavía no cumple.
+
+Conocido: `qdd uso evidencia` escribe el nombre real de cada proyecto; la evidencia de esta versión se anonimizó a mano
+(FND-403, se arregla en la 2.12).
+
 ## [2.11.0-rc.24] - 2026-12-14
 
 ### Added
