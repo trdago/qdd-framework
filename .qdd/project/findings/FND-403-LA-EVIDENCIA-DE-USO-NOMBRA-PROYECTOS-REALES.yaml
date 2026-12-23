@@ -1,0 +1,9 @@
+id: "FND-403"
+title: "qdd uso evidencia escribe el nombre real de cada proyecto en un archivo que pide commitear"
+description: "Al preparar la 2.11.0 (2026-12-20), `qdd uso evidencia 2.11.0` dejó en .qdd/project/evidence/uso/v2.11.0.yaml las horas por proyecto con el nombre de la carpeta de cada uno, y su salida dice «commitéala con la release». En un repositorio público eso publica los nombres de los proyectos de la persona. En la 2.10.0 se anonimizaron a mano en el commit de la versión, sin finding."
+impact: "Quien publica una versión con su evidencia expone los nombres de sus otros proyectos (clientes, empresas, cosas personales), salvo que se acuerde de editarlos a mano."
+action_taken: "Para la 2.11.0 se anonimizaron a mano, como en la 2.10.0: qdd y qdd-movile por su nombre (son públicos) y el resto como proyecto-a, proyecto-b… por horas, sin los de 0 h. La versión se congeló sobre la rc.24, así que el arreglo en el comando va en la 2.12: el proyecto donde se corre queda con su nombre y los demás salen anonimizados, con su prueba de regresión."
+test_result: "Pendiente: la prueba de regresión llega con el arreglo en la 2.12."
+status: open
+detectado_por: ia
+date: "2026-12-20"

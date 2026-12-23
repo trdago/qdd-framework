@@ -34,5 +34,5 @@ fuentes:
     - docs/command-reference.md
     - rfcs/0003-blueprints.md
     - CHANGELOG.md
-ultima_revision: "2026-12-19"
-revisado_en_commit: 26fc20b971c8
+ultima_revision: "2026-12-20"
+revisado_en_commit: dc67233ca8d0
