@@ -1,0 +1,9 @@
+id: "FND-383"
+title: "La copia de los plugins en plugins/ quedaba atrás de la que se instala"
+description: "Observado 2026-12-08 al escribir las fichas de las zonas sin dueño. plugins/ y cli/cmd/core_assets/core/plugins/ son el mismo árbol. El 2026-12-07 el SKILL.md de qdd-human-certifier cambió solo en la copia embebida: la de plugins/ quedó sin «muéstralas en vivo» ni --inicio/--fin. Ninguna prueba las comparaba."
+impact: "Quien corre qdd certify human desde el repositorio usa el respaldo de plugins/ y recibe instrucciones viejas. Una IA que lee ese SKILL.md no anota el paso en vivo ni las horas de cada paso."
+action_taken: "plugins/ se igualó a la copia embebida. Una prueba exige que cada archivo de plugins/ sea igual a su copia embebida. La ficha plugins es la dueña de la zona."
+test_result: "TestPlugins_LaCopiaDelRepositorioEsIgualALaEmbebida_FND383 falla sin el arreglo y pasa con él."
+status: resolved
+detectado_por: ia
+date: "2026-12-08"

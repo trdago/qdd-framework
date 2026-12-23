@@ -1,0 +1,9 @@
+id: "FND-395"
+title: "ARQ-02 no contaba syscall ni golang.org/x/sys de Go como infraestructura"
+description: "Al medir qué archivos de QDD son puros para declarar sus capas (RFC 0033 fase 2, 2026-12-08), vivo_unix.go (syscall) y vivo_windows.go (golang.org/x/sys/windows) de pkg/consola salían puros: consultan si un proceso vive, que es tocar el sistema operativo. La lista de infraestructura de Go no los tenía."
+impact: "Un archivo declarado en el dominio o la aplicación podía usar señales, procesos o archivos del sistema operativo por esos paquetes sin que ARQ-02 lo frenara."
+action_taken: "cli/pkg/arquitectura/infraestructura.yaml suma syscall y golang.org/x/sys a la lista de Go (golang.org/x/sync sigue fuera)."
+test_result: "TestEsInfraestructura_GoConElSistemaOperativo_FND395 (syscall, x/sys/windows y x/sys/unix son infraestructura; x/sync no) falla sin el arreglo y pasa con él; go test ./pkg/arquitectura ./pkg/audit pasa."
+status: resolved
+detectado_por: ia
+date: "2026-12-08"

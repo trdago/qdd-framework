@@ -1,0 +1,9 @@
+id: "FND-398"
+title: "En el brazo C de la parte 2, el servidor MCP usaba el qdd instalado aunque la medición eligiera otro por el PATH"
+description: "Visto 2026-12-13 al armar la parte 2c (rc.22 contra HEART-07): el .mcp.json del proyecto apunta al qdd instalado por ruta absoluta y preparar lo copiaba tal cual al brazo C. La terminal y el plugin de la sesión toman `qdd` del PATH; el MCP no."
+impact: "Una medición que elige el binario por el PATH mezclaba dos versiones de QDD en la misma sesión: la auditoría por MCP habría sido la de rc.22 aun en la condición HEART-07. Las corridas anteriores no se vieron afectadas: el PATH y el MCP daban el mismo binario."
+action_taken: "preparar deja el servidor qdd del brazo C apuntando al `qdd` del PATH (qdd_del_path); invariante experimentos#0ce506be."
+test_result: "test_en_c_el_servidor_qdd_usa_el_qdd_del_path_fnd398 falla sin el arreglo y pasa con él; las 57 pruebas del arnés pasan."
+status: resolved
+detectado_por: claude
+date: "2026-12-13"

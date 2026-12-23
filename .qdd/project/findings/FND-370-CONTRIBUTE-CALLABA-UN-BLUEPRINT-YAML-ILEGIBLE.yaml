@@ -1,0 +1,9 @@
+id: "FND-370"
+title: "contribute callaba un blueprint.yaml que no se podía leer"
+description: "MEJ-116 (encuesta a las consolas, 2026-11-28): un «:» dentro de un texto dejó ilegible el blueprint.yaml de un aporte; contribute respondió «Aporte listo» sin la línea de calidad y recién certify mostró «YAML inválido: line 230». Verificado el 2026-12-06: qdd_blueprint_contribute calculaba la calidad solo si ParseDir no fallaba y descartaba el error; qdd blueprint contribute no leía el archivo. Con el binario instalado (rc.10) y un repositorio de prueba, contribute dijo «Aporte listo»."
+impact: "La IA seguía editando y proponía sobre un blueprint que no se podía leer; el error aparecía tarde y lejos de su causa."
+action_taken: "blueprints.ManifiestoIlegible lee el blueprint.yaml del aporte; si existe y no se puede leer, contribute (MCP y CLI) falla con el archivo y la línea, y dice cómo corregir un «:» en un texto. Un aporte nuevo sin blueprint.yaml sigue sin error."
+test_result: "manifiesto_ilegible_mej116_test.go falló antes (no existía) y pasa; binario de la rama con HOME y QDD_HOME temporales y un repositorio de prueba: contribute sale 1 con «yaml: line 4»; el instalado decía «Aporte listo»."
+status: resolved
+detectado_por: ia
+date: "2026-12-06"

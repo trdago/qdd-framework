@@ -96,10 +96,21 @@
   nombre: Cada módulo tiene su ficha vigente
   categoria: auditabilidad
   alcance: repositorio
-  reglas: [HEART-01-INVALID-RECORD, HEART-02-STALE-RECORD, HEART-03-ZONE-WITHOUT-RECORD, HEART-04-INVARIANTE-SIN-PRUEBA]
+  reglas: [HEART-01-INVALID-RECORD, HEART-02-STALE-RECORD, HEART-03-ZONE-WITHOUT-RECORD, HEART-04-INVARIANTE-SIN-PRUEBA, HEART-05-DEFINICION-SIN-FICHA, HEART-06-PRUEBA-ESPERA-OTRA-COSA, HEART-07-PROMESA-CAMBIADA, MED-01-SIN-DECLARAR, MED-02-MEJORA-SIN-MEDIR]
   por_que: >-
     La ficha dice para qué existe el módulo y qué no se puede romper. Sin ella,
     quien lo cambia, una persona o una IA, solo ve el código.
+
+- id: P-DATA-CONTRACTS
+  nombre: Los datos que el código escribe o lee tienen prueba, contrato y clave
+  categoria: correccion
+  alcance: repositorio
+  reglas: [DATA-01-SIN-PRUEBA, DATA-02-CONTRATO-CAMBIADO, DATA-03-CONTRATO-SIN-ANOTAR]
+  por_que: >-
+    Un CSV, un JSON, una tabla o una API es una promesa a quien los usa. Sin
+    contrato, la IA lo cambia sin darse cuenta; sin clave, los datos se
+    duplican. Medido (RFC 0032): sin contrato, la IA rompió un CSV ya
+    entregado 7 de 20 veces al hacer otro pedido.
 
 - id: P-BLUEPRINTS-INTACT
   nombre: Los blueprints de la organización se usan sin alterar y al día
@@ -168,6 +179,17 @@
   por_que: >-
     Sin un registro, la razón de una decisión se pierde con quien la tomó y se
     vuelve a discutir.
+
+- id: P-CLEAN-ARCHITECTURE
+  nombre: Las capas dependen solo hacia adentro
+  categoria: correccion
+  alcance: repositorio
+  reglas: [ARQ-01-DEPENDENCIA-HACIA-AFUERA, ARQ-02-DOMINIO-CON-INFRAESTRUCTURA, ARQ-03-MODULO-SIN-CAPAS]
+  por_que: >-
+    En Clean Architecture y hexagonal, el dominio no conoce la base de datos
+    ni la web: se conectan por puertos. Si una capa interna importa una
+    externa, la lógica de negocio queda amarrada a la infraestructura y no se
+    puede probar ni cambiar una sin la otra (RFC 0033).
 
 - id: P-DOMAIN-ISOLATION
   nombre: El dominio no depende de la infraestructura

@@ -1,0 +1,9 @@
+id: "FND-390"
+title: "El puntaje llegaba a 0/100 con el gate aprobado"
+description: "Reportado 2026-12-08 por otra consola: con la rc.18 y adopción gradual, «Auditoría aprobada» junto a «Puntaje QDD: 0/100»; con la rc.17 daba 94. module_heart quedó encendida por defecto en la rc.18 y en gradual sus reglas son recomendaciones (FND-386): 51 recomendaciones, a 2 puntos cada una, hundían el puntaje."
+impact: "La persona ve 0/100 con el gate aprobado y no sabe si su proyecto está bien; el historial y el panel muestran una caída que no es del código."
+action_taken: "Score: las recomendaciones restan 2 cada una y 20 como mucho entre todas (topeDeRecomendaciones); con el gate aprobado el puntaje no baja de 80. Lo que bloquea sigue restando 10."
+test_result: "TestPuntaje_LasRecomendacionesNoHundenUnGateAprobado_FND390 falla sin el arreglo y pasa con él; go test de pkg y cmd pasa."
+status: resolved
+detectado_por: otro_proyecto
+date: "2026-12-08"

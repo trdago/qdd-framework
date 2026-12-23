@@ -66,7 +66,7 @@ func textoDeEntrevista(c blueprints.Calidad) string {
 }
 
 func runBlueprintCertify(cmd *cobra.Command, args []string) {
-	texto, aprobada, err := certificar(modulesRoot(), args[0], blueprintVerificar)
+	texto, aprobada, err := certificar(modulesRoot(), args[0], blueprintOrigen, blueprintVerificar)
 	if err != nil {
 		salirCon("%v", err)
 	}
@@ -77,8 +77,8 @@ func runBlueprintCertify(cmd *cobra.Command, args []string) {
 }
 
 // certificar prepara las variantes o verifica lo construido, en estilo chat.
-func certificar(root, pedido string, verificar bool) (string, bool, error) {
-	b, err := blueprints.CarpetaDeAporte(root, pedido)
+func certificar(root, pedido, origen string, verificar bool) (string, bool, error) {
+	b, err := blueprints.CarpetaDeAporte(root, pedido, origen)
 	if err != nil {
 		return "", false, err
 	}

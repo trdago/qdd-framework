@@ -37,6 +37,10 @@ type ObjetivoTecnologico struct {
 	Arquitectura string   `yaml:"arquitectura"`
 	Decisiones   []string `yaml:"decisiones,omitempty"`
 	Invariantes  []string `yaml:"invariantes,omitempty"`
+	// Contratos de datos (RFC 0032): lo que el módulo escribe o lee fuera del programa, con su forma y su clave.
+	Contratos []ContratoDeDatos `yaml:"contratos,omitempty"`
+	// Capas (RFC 0033): de adentro hacia afuera; una capa depende solo de las de más adentro.
+	Capas []Capa `yaml:"capas,omitempty"`
 }
 
 type Pruebas struct {
@@ -66,6 +70,7 @@ type Module struct {
 	Pruebas             Pruebas             `yaml:"pruebas"`
 	ADRs                []string            `yaml:"adrs,omitempty"`
 	Findings            []string            `yaml:"findings,omitempty"`
+	Mejoras             []Mejora            `yaml:"mejoras,omitempty"` // mejoras medidas (RFC 0034)
 	Fuentes             []string            `yaml:"fuentes,omitempty"`
 	UltimaRevision      string              `yaml:"ultima_revision,omitempty"`
 	RevisadoEnCommit    string              `yaml:"revisado_en_commit,omitempty"`
@@ -116,6 +121,8 @@ func (m Module) validarCampos() []string {
 	if strings.TrimSpace(m.ObjetivoTecnologico.Arquitectura) == "" {
 		problems = append(problems, "objetivo_tecnologico.arquitectura: obligatorio (cómo está construido y por qué)")
 	}
+	problems = append(problems, problemasDeContratos(m.ObjetivoTecnologico.Contratos)...)
+	problems = append(problems, problemasDeCapas(m.ObjetivoTecnologico.Capas)...)
 	if len(m.Pruebas.Comandos) == 0 && len(m.Pruebas.Goldensets) == 0 {
 		problems = append(problems, "pruebas: declara al menos un comando o un goldenset (cómo se verifica el módulo)")
 	}
@@ -218,7 +225,7 @@ func TextoAprobada(m Module) string {
 func Approve(root, id string) (Module, []string) {
 	m, ok := Find(root, id)
 	if !ok {
-		return Module{}, []string{fmt.Sprintf("no existe la ficha '%s' en %s", id, Dir)}
+		return Module{}, []string{noEncontrada(root, id)}
 	}
 	m.Estado = EstadoAprobado
 	m.UltimaRevision = time.Now().Format("2006-01-02")
@@ -230,6 +237,20 @@ func Approve(root, id string) (Module, []string) {
 		return Module{}, problems
 	}
 	return m, nil
+}
+
+// noEncontrada explica por qué no se encontró una ficha: si su archivo existe pero el YAML no se puede leer, dice la
+// línea rota en vez de «no existe» (MEJ-130).
+func noEncontrada(root, id string) string {
+	path := filepath.Join(root, Dir, id+".yaml")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return fmt.Sprintf("no existe la ficha '%s' en %s", id, Dir)
+	}
+	if _, err := Parse(data); err != nil {
+		return fmt.Sprintf("la ficha '%s' existe pero %s no se puede leer: %v. Corrígela (un «:» dentro de un texto va entre comillas) y vuelve a intentarlo", id, filepath.Join(Dir, id+".yaml"), err)
+	}
+	return fmt.Sprintf("no existe la ficha '%s' en %s (el archivo %s.yaml declara otro id)", id, Dir, id)
 }
 
 // Find busca una ficha por id.
@@ -327,18 +348,86 @@ func Drift(root string, m Module) int {
 	if m.RevisadoEnCommit == "" {
 		return -1
 	}
-	args := append([]string{"rev-list", "--count", m.RevisadoEnCommit + "..HEAD", "--"}, m.Rutas...)
-	cmd := exec.Command("git", args...)
-	cmd.Dir = root
-	out, err := cmd.Output()
+	rutas := rutasDeCodigo(m.Rutas)
+	if len(rutas) == 0 {
+		return 0
+	}
+	cambios, err := commitsEn(root, append([]string{m.RevisadoEnCommit + "..HEAD", "--"}, rutas...)...)
 	if err != nil {
 		return -1
 	}
-	var n int
-	if _, err := fmt.Sscanf(strings.TrimSpace(string(out)), "%d", &n); err != nil {
-		return -1
+	// FND-381: el commit que trae la aprobación de la ficha (cambia su revisado_en_commit) ya está revisado.
+	aprobados, _ := commitsEn(root, "-G^revisado_en_commit:", m.RevisadoEnCommit+"..HEAD", "--", rutaDeFicha(root, m))
+	n := 0
+	for c := range cambios {
+		if !aprobados[c] {
+			n++
+		}
+	}
+	// FND-392: el audit corre antes del commit; lo que falta commitear cuenta, salvo que la ficha se haya aprobado
+	// sobre el HEAD actual (entonces ya revisó ese cambio).
+	if faltaCommitear(root, rutas) && !aprobadaEnHEAD(root, m.RevisadoEnCommit) {
+		n++
 	}
 	return n
+}
+
+// rutasDeCodigo son las rutas de la ficha sin los datos que escribe QDD (FND-399): el estado por tareas cambia en cada
+// avance y no es un cambio del módulo. Si una ruta los contiene (una carpeta), quedan excluidos con pathspecs de git.
+func rutasDeCodigo(rutas []string) []string {
+	var codigo []string
+	for _, r := range rutas {
+		if !EsDatoDeQDD(r) {
+			codigo = append(codigo, r)
+		}
+	}
+	if len(codigo) == 0 {
+		return nil
+	}
+	for dato := range DatosDeQDD {
+		codigo = append(codigo, ":(exclude)"+dato)
+	}
+	for _, area := range AreasDeDatos {
+		codigo = append(codigo, ":(exclude)"+area)
+	}
+	return codigo
+}
+
+func faltaCommitear(root string, rutas []string) bool {
+	cmd := exec.Command("git", append([]string{"status", "--porcelain", "--"}, rutas...)...)
+	cmd.Dir = root
+	out, err := cmd.Output()
+	return err == nil && strings.TrimSpace(string(out)) != ""
+}
+
+func aprobadaEnHEAD(root, revisado string) bool {
+	cmd := exec.Command("git", "rev-parse", "HEAD")
+	cmd.Dir = root
+	out, err := cmd.Output()
+	return err == nil && strings.HasPrefix(strings.TrimSpace(string(out)), revisado)
+}
+
+// commitsEn son los commits de git log con esos argumentos.
+func commitsEn(root string, args ...string) (map[string]bool, error) {
+	cmd := exec.Command("git", append([]string{"log", "--format=%H"}, args...)...)
+	cmd.Dir = root
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, err
+	}
+	commits := map[string]bool{}
+	for _, c := range strings.Fields(string(out)) {
+		commits[c] = true
+	}
+	return commits, nil
+}
+
+func rutaDeFicha(root string, m Module) string {
+	rel, err := filepath.Rel(root, m.File)
+	if err != nil || m.File == "" {
+		return filepath.Join(Dir, m.ID+".yaml")
+	}
+	return rel
 }
 
 func headCommit(root string) string {

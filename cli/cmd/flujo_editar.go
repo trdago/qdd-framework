@@ -145,6 +145,9 @@ var flujoResponderCmd = &cobra.Command{
 
 var flujoEvidencia string
 
+// flujoInicio y flujoFin son el tramo de la corrida de una prueba (MEJ-041).
+var flujoInicio, flujoFin string
+
 var flujoItemCmd = &cobra.Command{
 	Use:   "item",
 	Short: "Ítems de un nodo: pruebas (pendiente, pasa, falla), notas, características y funciones",
@@ -162,9 +165,13 @@ var flujoItemAgregarCmd = &cobra.Command{
 var flujoItemMarcarCmd = &cobra.Command{
 	Use:   "marcar <flujo> <nodo> <item> <pendiente|pasa|falla>",
 	Short: "Marca una prueba de un nodo, con --evidencia (la carpeta del run de qdd-human, un commit…)",
-	Args:  cobra.ExactArgs(4),
+	Long: "Marca una prueba de un nodo, con --evidencia (la carpeta del run de qdd-human, un commit…). Con --inicio y --fin " +
+		"(RFC 3339) deja cuándo la corrida entró y salió de ese paso: el panel muestra cuánto tardó y cuál es el paso más lento.",
+	Args: cobra.ExactArgs(4),
 	Run: func(cmd *cobra.Command, args []string) {
-		editarFlujo(cmd, args[0], flujoDe, flujo.MarcarItem(args[1], args[2], args[3], flujoEvidencia, time.Now()))
+		corrida := flujo.Corrida{Inicio: flujoInicio, Fin: flujoFin}
+		editarFlujo(cmd, args[0], flujoDe, flujo.MarcarItemConCorrida(args[1], args[2], args[3], flujoEvidencia, corrida, time.Now()))
+		flujo.TerminarAvance(estadoRaiz(), args[0], args[1], args[2])
 	},
 }
 
@@ -175,6 +182,23 @@ var flujoItemQuitarCmd = &cobra.Command{
 	Run: func(cmd *cobra.Command, args []string) {
 		editarFlujo(cmd, args[0], flujoDe, flujo.QuitarItem(args[1], args[2]))
 	},
+}
+
+var flujoItemProbarCmd = &cobra.Command{
+	Use:   "probar <flujo> <nodo> [item]",
+	Short: "Vuelve a pendiente una prueba del nodo (o todas, sin item) para que la IA la corra de nuevo; la última corrida queda a la vista",
+	Args:  cobra.RangeArgs(2, 3),
+	Run: func(cmd *cobra.Command, args []string) {
+		editarFlujo(cmd, args[0], flujoDe, flujo.VolverAProbar(args[1], itemOpcional(args)))
+	},
+}
+
+// itemOpcional es el tercer argumento de item probar, o vacío para todas las pruebas del nodo.
+func itemOpcional(args []string) string {
+	if len(args) < 3 {
+		return ""
+	}
+	return args[2]
 }
 
 func editarFlujo(cmd *cobra.Command, id, de string, cambio flujo.Cambio) {
@@ -280,10 +304,12 @@ func init() {
 	flujoEnviarCmd.Flags().BoolVar(&flujoJSON, "json", false, "Salida JSON, para el panel")
 	flujoNuevoCmd.Flags().BoolVar(&flujoJSON, "json", false, "Salida JSON, para el panel")
 	flujoDevolverCmd.Flags().IntVar(&flujoN, "n", 0, "Cuántas líneas")
-	for _, c := range []*cobra.Command{flujoItemAgregarCmd, flujoItemMarcarCmd, flujoItemQuitarCmd} {
+	for _, c := range []*cobra.Command{flujoItemAgregarCmd, flujoItemMarcarCmd, flujoItemQuitarCmd, flujoItemProbarCmd} {
 		c.Flags().StringVar(&flujoDe, "de", flujo.DeIA, "Quién la hace: ia o persona, que la deja por enviar")
 	}
 	flujoItemMarcarCmd.Flags().StringVar(&flujoEvidencia, "evidencia", "", "De dónde sale la marca: la carpeta del run, un commit, «a mano»")
-	flujoItemCmd.AddCommand(flujoItemAgregarCmd, flujoItemMarcarCmd, flujoItemQuitarCmd)
+	flujoItemMarcarCmd.Flags().StringVar(&flujoInicio, "inicio", "", "Cuándo la corrida entró a este paso (RFC 3339); va con --fin")
+	flujoItemMarcarCmd.Flags().StringVar(&flujoFin, "fin", "", "Cuándo la corrida salió de este paso (RFC 3339); va con --inicio")
+	flujoItemCmd.AddCommand(flujoItemAgregarCmd, flujoItemMarcarCmd, flujoItemQuitarCmd, flujoItemProbarCmd)
 	flujoCmd.AddCommand(append(ediciones, flujoItemCmd, flujoPreguntarCmd, flujoResponderCmd, flujoPedirDetalleCmd, flujoDeshacerCmd, flujoEnviarCmd, flujoDevolverCmd, flujoNuevoCmd)...)
 }

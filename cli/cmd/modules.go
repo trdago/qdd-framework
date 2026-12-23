@@ -108,6 +108,7 @@ func runModulesContext(cmd *cobra.Command, args []string) {
 		Estandares:   blueprints.Estandares(root),
 		Modo:         modo,
 		ModoVisto:    visto,
+		SinPersona:   modules.SinPersona(os.Getenv),
 
 		TareasPorRevisar: estado.LineasPorRevisar(root),
 		Completo:         contextoCompleto,

@@ -92,30 +92,34 @@ type detector struct {
 
 var (
 	soloGo         = []string{contexto.Go}
-	lenguajesDeIA  = []string{contexto.Go, contexto.Node, contexto.Python, contexto.JVM}
-	limiteDeIA     = "lee archivos .go, .js, .ts, .py y .java"
+	goYDart        = []string{contexto.Go, contexto.Dart}
+	lenguajesDeIA  = []string{contexto.Go, contexto.Node, contexto.Python, contexto.JVM, contexto.Dart}
+	limiteDeIA     = "lee archivos .go, .js, .ts, .py, .java, .kt y .dart"
 	limiteDeExiste = "solo revisa que exista, no su contenido"
+	limiteDeDart   = "en Dart lee línea por línea sin comentarios ni textos, sin el SDK de Dart"
 )
 
 var detectores = map[string]detector{
-	"P-NO-INJECTION":          {stacks: soloGo},
-	"P-NO-PLAIN-SECRETS":      {stacks: soloGo},
+	"P-NO-INJECTION":          {stacks: goYDart, limite: limiteDeDart},
+	"P-NO-PLAIN-SECRETS":      {stacks: goYDart, limite: limiteDeDart},
 	"P-TESTS-PER-UNIT":        {},
 	"P-E2E-EVIDENCE":          {limite: "solo revisa que exista e2e/, tests/e2e/, cypress/ o playwright/ en la raíz, no su contenido"},
-	"P-READABLE-FLOW":         {stacks: soloGo},
-	"P-NO-TEST-CODE-IN-PROD":  {stacks: soloGo},
+	"P-READABLE-FLOW":         {stacks: goYDart, limite: limiteDeDart},
+	"P-NO-TEST-CODE-IN-PROD":  {stacks: goYDart, limite: limiteDeDart},
 	"P-VERSION-CONTROL":       {},
 	"P-DEPLOY-GATED":          {limite: "revisa GitHub Actions, Azure Pipelines, GitLab CI y Bitbucket Pipelines", evaluable: pipelinesReconocidos},
 	"P-MODULE-RECORDS":        {},
 	"P-BLUEPRINTS-INTACT":     {},
 	"P-DB-QUERY-COST":         {stacks: soloGo, limite: "lee archivos .go y .sql"},
+	"P-CLEAN-ARCHITECTURE":    {limite: "lee las capas que declara cada ficha; importaciones de Go, Python, JS/TS, Java/Kotlin, Dart, Rust y PHP"},
+	"P-DATA-CONTRACTS":        {limite: "mira el cambio sin commitear: archivos, CSV/JSON/YAML, SQL y rutas HTTP por sus marcas comunes"},
 	"P-DATA-UNIQUENESS":       {limite: "lee esquemas .sql y .ddl y modelos Go (*_schema.go, *_models.go)"},
 	"P-TRACEABLE-COMMITS":     {limite: "revisa el último commit", evaluable: esRepositorioGit},
 	"P-NO-PANIC":              {stacks: soloGo},
-	"P-BOUNDED-CALLS":         {stacks: soloGo},
+	"P-BOUNDED-CALLS":         {stacks: goYDart, limite: "en Dart: package:http, Dio y HttpClient, sin el SDK de Dart"},
 	"P-DECISIONS-RECORDED":    {limite: "solo revisa que exista docs/adr/, no su contenido"},
 	"P-DOMAIN-ISOLATION":      {stacks: soloGo},
-	"P-SMALL-FUNCTIONS":       {stacks: soloGo},
+	"P-SMALL-FUNCTIONS":       {stacks: goYDart, limite: limiteDeDart},
 	"P-AI-POLICY":             {limite: limiteDeExiste},
 	"P-AI-GOLDEN-SETS":        {limite: limiteDeExiste},
 	"P-NO-PROMPT-INJECTION":   {stacks: lenguajesDeIA, limite: limiteDeIA},

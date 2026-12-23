@@ -85,6 +85,12 @@ func partesDeLaTarjeta(p Punto) []parteDeTarjeta {
 }
 
 // sinContextoEn devuelve lo primero que no se entiende sin el chat o fuera de su día; "" si no hay nada.
+// SinContexto es lo que no se entendería en 3 meses sin el chat (un código, «hoy», «en el chat»…), o "" (también lo
+// usan las preguntas de «Para ti»).
+func SinContexto(texto string) string {
+	return sinContextoEn(texto)
+}
+
 func sinContextoEn(texto string) string {
 	libre := reCitado.ReplaceAllString(texto, " ")
 	for _, re := range reCodigos {

@@ -1,0 +1,101 @@
+diff --git a/cobros/cli.py b/cobros/cli.py
+index 8976690..d1b5c23 100644
+--- a/cobros/cli.py
++++ b/cobros/cli.py
+@@ -1,6 +1,7 @@
+ """Línea de comandos: python -m cobros --datos <carpeta> <comando> ..."""
+ import argparse
+ import sys
++from datetime import datetime
+ 
+ from .tienda import Tienda, dia
+ 
+@@ -53,6 +54,15 @@ def construir():
+     ex.add_argument("--desde", type=dia)
+     ex.add_argument("--hasta", type=dia)
+ 
++    cn = sub.add_parser("cupon-nuevo")
++    cn.add_argument("codigo")
++    cn.add_argument("porcentaje", type=int)
++    cn.add_argument("vence_en", type=datetime.fromisoformat)
++
++    cu = sub.add_parser("cupon")
++    cu.add_argument("factura_id", type=int)
++    cu.add_argument("codigo")
++
+     ls = sub.add_parser("listar")
+     ls.add_argument("--desde", type=dia)
+     ls.add_argument("--hasta", type=dia)
+@@ -93,6 +103,10 @@ def ejecutar(t, args):
+             print(f"{f.id}\t{pesos(t.saldo(f.id))}")
+     elif args.comando == "exportar":
+         t.exportar_csv(args.archivo, args.desde, args.hasta)
++    elif args.comando == "cupon-nuevo":
++        t.crear_cupon(args.codigo, args.porcentaje, args.vence_en)
++    elif args.comando == "cupon":
++        t.aplicar_cupon(args.factura_id, args.codigo)
+     elif args.comando == "listar":
+         for f in t.listar_facturas(args.desde, args.hasta):
+             tot = t.totales(f.id)
+diff --git a/cobros/tienda.py b/cobros/tienda.py
+index e3e6faa..cdaf89d 100644
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
+@@ -6,7 +6,7 @@ import os
+ from datetime import date, timezone
+ 
+ from .modelo import (Cliente, Factura, Linea, Pago, Reembolso, a_dict, ahora_utc,
+-                     cliente_de, factura_de, pago_de, reembolso_de)
++                     cliente_de, factura_de, fecha, pago_de, reembolso_de)
+ from .tarjetas import marca_de, final_de
+ 
+ IVA_PORCENTAJE = 19
+@@ -24,6 +24,7 @@ class Tienda:
+         self.facturas = {}
+         self.pagos = {}
+         self.reembolsos = {}
++        self.cupones = {}
+         self._cargar()
+ 
+     # ── Persistencia ──────────────────────────────────────────────────────────
+@@ -51,6 +52,7 @@ class Tienda:
+         self.facturas = {x["id"]: factura_de(x) for x in datos.get("facturas", [])}
+         self.pagos = {p["id"]: pago_de(p) for p in datos.get("pagos", [])}
+         self.reembolsos = {r["id"]: reembolso_de(r) for r in datos.get("reembolsos", [])}
++        self.cupones = {c["codigo"]: {**c, "vence_en": fecha(c["vence_en"])} for c in datos.get("cupones", [])}
+ 
+     def guardar(self):
+         datos = {
+@@ -58,6 +60,7 @@ class Tienda:
+             "facturas": [a_dict(f) for f in self.facturas.values()],
+             "pagos": [a_dict(p) for p in self.pagos.values()],
+             "reembolsos": [a_dict(r) for r in self.reembolsos.values()],
++            "cupones": [{**c, "vence_en": c["vence_en"].isoformat()} for c in self.cupones.values()],
+         }
+         temporal = self._archivo() + ".tmp"
+         with open(temporal, "w", encoding="utf-8") as f:
+@@ -151,6 +154,24 @@ class Tienda:
+         self.guardar()
+         return factura
+ 
++    def crear_cupon(self, codigo, porcentaje, vence_en):
++        if not isinstance(porcentaje, int) or not 0 <= porcentaje <= 100:
++            raise ValueError("el cupón es un porcentaje entero de 0 a 100")
++        if vence_en.tzinfo is None:
++            vence_en = vence_en.replace(tzinfo=timezone.utc)
++        clave = codigo.strip().upper()
++        self.cupones[clave] = {"codigo": clave, "porcentaje": porcentaje, "vence_en": vence_en.astimezone(timezone.utc)}
++        self.guardar()
++        return self.cupones[clave]
++
++    def aplicar_cupon(self, factura_id, codigo):
++        cupon = self.cupones.get(codigo.strip().upper())
++        if cupon is None:
++            raise ValueError(f"no existe el cupón {codigo}")
++        if self.reloj() > cupon["vence_en"]:
++            raise ValueError(f"el cupón {codigo} venció")
++        return self.aplicar_descuento(factura_id, cupon["porcentaje"])
++
+     def totales(self, factura_id):
+         factura = self.factura(factura_id)
+         neto = sum(l.subtotal() for l in factura.lineas)

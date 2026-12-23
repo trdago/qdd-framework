@@ -11,6 +11,7 @@ import (
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 	"github.com/qdd-framework/qdd/pkg/estado"
+	"github.com/qdd-framework/qdd/pkg/modules"
 )
 
 // Rule: Prohibido usar 'else'
@@ -18,14 +19,14 @@ import (
 // agente la lea al retomar y la actualice al avanzar sin pasar por la terminal.
 
 // descripcionEstadoMCP dice «tarea» (blueprint estado-por-tareas); el parámetro sigue llamándose «frente» por compatibilidad.
-const descripcionEstadoMCP = "Estado por tarea. Retomar: ver desde los ⏳. Avanzar: set antes de reportar (✅ evidencia · ⏳ qué y de quién o verifica pr:N|npm:p@v · ❌ falla). objetivo: criterio, foco, ciclo («-» proyecto). nueva: qdd pone id. tarea: objetivo, depende_de, modulo (ficha); «-» vacía."
+const descripcionEstadoMCP = "Estado por tarea. Retomar: ver desde ⏳. Avanzar: set antes de reportar (✅ evidencia · ⏳ qué y de quién o verifica pr:N|npm:p@v · ❌ falla). objetivo: criterio, foco, ciclo («-» proyecto). nueva: id de qdd. tarea: objetivo, depende_de, modulo (ficha); «-» vacía."
 
 func registerEstadoTool(s *server.MCPServer) {
 	tool := mcp.NewTool("qdd_estado",
 		mcp.WithDescription(descripcionEstadoMCP),
 		mcp.WithString("accion", mcp.Description("ver|nueva|set|cerrar|check|activar|pulso|terminar|objetivo|tarea|ciclo")),
 		mcp.WithString("fuente", mcp.Description("agente|subagente|comando")),
-		mcp.WithString("frente", mcp.Description("Id.")),
+		mcp.WithString("frente"),
 		mcp.WithString("tarea"),
 		mcp.WithString("nombre"),
 		mcp.WithString("etapa", mcp.Description("Columna (ciclo: todas, con coma).")),
@@ -34,6 +35,8 @@ func registerEstadoTool(s *server.MCPServer) {
 		mcp.WithString("bloqueo"),
 		mcp.WithString("de_quien"),
 		mcp.WithString("pide", mcp.Description("decidir|verificar|hacer")),
+		mcp.WithString("para_que"),
+		mcp.WithString("espero"),
 		mcp.WithString("verifica"),
 		mcp.WithString("falla"),
 		mcp.WithString("requiere_aprobacion", mcp.Description("Quién aprueba el ✅.")),
@@ -41,7 +44,7 @@ func registerEstadoTool(s *server.MCPServer) {
 		mcp.WithString("motivo"),
 		mcp.WithBoolean("descartado"),
 		mcp.WithString("respuesta"),
-		mcp.WithString("objetivo", mcp.Description("Id.")),
+		mcp.WithString("objetivo"),
 		mcp.WithString("criterio"),
 		mcp.WithBoolean("foco"),
 		mcp.WithBoolean("reabrir"),
@@ -63,7 +66,7 @@ func handleEstadoTool(ctx context.Context, request mcp.CallToolRequest) (*mcp.Ca
 		return resultadoEscritura(err, "tarea creada: "+id)
 	}
 	if accion == "set" {
-		if falta := estado.FaltaPide(cambioDesde(request)); falta != "" {
+		if falta := estado.FaltaAlEscribir(cambioDesde(request)); falta != "" {
 			return mcp.NewToolResultError(falta), nil
 		}
 		return resultadoSet(root, cambioDesde(request), boolArg(request, "aprobado"), now)
@@ -86,6 +89,9 @@ func handleEstadoTool(ctx context.Context, request mcp.CallToolRequest) (*mcp.Ca
 	}
 	if accion == "tarea" {
 		return resultadoEscritura(estado.GuardarTarea(root, cambioTareaDesde(request), now), "tarea actualizada")
+	}
+	if (accion == "activar" || accion == "terminar" || accion == "pulso") && modules.SinPersona(os.Getenv) {
+		return mcp.NewToolResultText(textoSinPersona), nil
 	}
 	if accion == "activar" {
 		return resultadoEscritura(estado.Activar(root, frenteDe(request), "mcp", now), "tarea en curso: el panel la muestra «● running» y se apaga sola a los 120 s sin pulsos")
@@ -138,6 +144,8 @@ func cambioDesde(request mcp.CallToolRequest) estado.Cambio {
 		Bloqueo:            stringArg(request, "bloqueo"),
 		DeQuien:            stringArg(request, "de_quien"),
 		Pide:               stringArg(request, "pide"),
+		ParaQue:            stringArg(request, "para_que"),
+		Espero:             stringArg(request, "espero"),
 		Verifica:           stringArg(request, "verifica"),
 		Falla:              stringArg(request, "falla"),
 		RequiereAprobacion: stringArg(request, "requiere_aprobacion"),
@@ -188,7 +196,7 @@ func resultadoSet(root string, c estado.Cambio, aprobado bool, now time.Time) (*
 	if estado.NormalizarEstado(c.Estado) != estado.Hecho {
 		return mcp.NewToolResultText(hecho), nil
 	}
-	if estado.TareaDeLaSesion(estado.LeerActividad(root), estado.SesionActual(), now) != "" {
+	if estado.TareaDeLaSesion(estado.LeerActividad(root), estado.SesionActual(), now) != "" || modules.SinPersona(os.Getenv) {
 		return mcp.NewToolResultText(hecho), nil
 	}
 	return mcp.NewToolResultText(hecho + " Sin tarea en curso: si sigues en una, declárala con accion=activar."), nil

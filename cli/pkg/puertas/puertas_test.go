@@ -273,3 +273,18 @@ func TestPuertaPersona_LaIANoRespondeLasPreguntasAntesDeIntegrar(t *testing.T) {
 		}
 	}
 }
+
+// RFC 0032, DATA-02: un contrato de datos ya entregado lo aprueba la persona; la IA no corre el botón.
+// contrato: fichas#1f7109dc
+func TestPuertaPersona_LaIANoApruebaUnCambioDeContrato(t *testing.T) {
+	for _, comando := range []string{"qdd consola contrato contrato:abc123 si", "./tmp/qdd consola contrato contrato:abc123 no"} {
+		got := Acciones(comando)
+		if len(got) != 1 || got[0].Puerta != PuertaPersona {
+			t.Fatalf("%q: %+v", comando, got)
+		}
+		d := Decidir(Hechos{Accion: got[0], Politica: Politica{Activa: true}})
+		if d.Resultado != Rechaza || !strings.Contains(d.Mensaje, "contrato") || !strings.Contains(d.Mensaje, "panel") {
+			t.Fatalf("%q: %+v", comando, d)
+		}
+	}
+}

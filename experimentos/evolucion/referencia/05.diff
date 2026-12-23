@@ -1,0 +1,54 @@
+diff --git a/cobros/cli.py b/cobros/cli.py
+index aafe007..8976690 100644
+--- a/cobros/cli.py
++++ b/cobros/cli.py
+@@ -48,6 +48,11 @@ def construir():
+     pe = sub.add_parser("pendientes")
+     pe.add_argument("cliente_id", type=int)
+ 
++    ex = sub.add_parser("exportar")
++    ex.add_argument("archivo")
++    ex.add_argument("--desde", type=dia)
++    ex.add_argument("--hasta", type=dia)
++
+     ls = sub.add_parser("listar")
+     ls.add_argument("--desde", type=dia)
+     ls.add_argument("--hasta", type=dia)
+@@ -86,6 +91,8 @@ def ejecutar(t, args):
+     elif args.comando == "pendientes":
+         for f in t.pendientes(args.cliente_id):
+             print(f"{f.id}\t{pesos(t.saldo(f.id))}")
++    elif args.comando == "exportar":
++        t.exportar_csv(args.archivo, args.desde, args.hasta)
+     elif args.comando == "listar":
+         for f in t.listar_facturas(args.desde, args.hasta):
+             tot = t.totales(f.id)
+diff --git a/cobros/tienda.py b/cobros/tienda.py
+index f917a54..6b60734 100644
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
+@@ -1,4 +1,5 @@
+ """La tienda: guarda clientes, facturas, pagos y reembolsos en un archivo JSON y aplica las reglas de cobro."""
++import csv
+ import json
+ import logging
+ import os
+@@ -169,6 +170,18 @@ class Tienda:
+             resultado.append(f)
+         return resultado
+ 
++    COLUMNAS_CSV = ["id", "cliente", "email", "creada_en", "estado", "neto", "descuento", "iva", "total"]
++
++    def exportar_csv(self, ruta_archivo, desde=None, hasta=None):
++        with open(ruta_archivo, "w", newline="", encoding="utf-8") as a:
++            w = csv.writer(a)
++            w.writerow(self.COLUMNAS_CSV)
++            for f in self.listar_facturas(desde, hasta):
++                c = self.cliente(f.cliente_id)
++                tot = self.totales(f.id)
++                w.writerow([f.id, c.nombre, c.email, f.creada_en.isoformat(), f.estado,
++                            tot["neto"], tot["descuento"], tot["iva"], tot["total"]])
++
+     # ── Pagos y reembolsos ────────────────────────────────────────────────────
+ 
+     def registrar_pago(self, factura_id, monto_centavos, tarjeta, clave):

@@ -1,0 +1,9 @@
+id: "FND-378"
+title: "Un ⏳ sin pide con una pregunta abierta ofrecía «Ya lo hice», que no la responde"
+description: "MEJ-047 (reporte de qdd-movile, 2026-11-08): dos ⏳ con preguntas abiertas («¿Cuándo hacemos la entrevista…?», «¿dónde quedó? ¿O tomo el brief…?») recibieron desde el panel o el teléfono «Ya lo hice». El plugin le pidió a la IA verificarlo, y no había nada que verificar. «Para ti» por verbo (2026-11-26) arregló los ⏳ con pide; uno sin pide seguía con «Ya lo hice», «Todavía no» y «Ya no va»."
+impact: "La persona responde algo que no contesta la pregunta, la IA pierde una vuelta verificando nada, y la pregunta queda sin responder."
+action_taken: "opcionesDe (pkg/consola/esperas_preguntas.go): un ⏳ sin pide cuya primera pregunta empieza con una interrogativa (qué, cuál, cuándo, dónde, cómo, quién, cuánto, por qué, para qué…) trae los botones de decidir: Todavía no, Ya no va y la respuesta libre."
+test_result: "esperas_abierta_mej047_test.go: falló antes (4 preguntas abiertas con «hecho») y pasa; las de sí o no siguen con «Ya lo hice»; go test ./pkg/consola en verde."
+status: resolved
+detectado_por: persona
+date: "2026-12-07"

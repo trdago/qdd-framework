@@ -1,0 +1,50 @@
+diff --git a/cobros/cli.py b/cobros/cli.py
+index 058d514..799783a 100644
+--- a/cobros/cli.py
++++ b/cobros/cli.py
+@@ -86,6 +86,9 @@ def construir():
+     bu = sub.add_parser("buscar")
+     bu.add_argument("texto")
+ 
++    ve = sub.add_parser("vencidas")
++    ve.add_argument("--dias", type=int, default=30)
++
+     ls = sub.add_parser("listar")
+     ls.add_argument("--desde", type=dia)
+     ls.add_argument("--hasta", type=dia)
+@@ -145,6 +148,9 @@ def ejecutar(t, args):
+     elif args.comando == "buscar":
+         for cl in t.buscar_clientes(args.texto):
+             print(f"{cl.id}\t{cl.nombre}\t{cl.email}")
++    elif args.comando == "vencidas":
++        for f in t.vencidas(args.dias):
++            print(f"{f.id}\t{f.creada_en.date()}\t{pesos(t.saldo(f.id))}")
+     elif args.comando == "listar":
+         for f in t.listar_facturas(args.desde, args.hasta):
+             tot = t.totales(f.id)
+diff --git a/cobros/tienda.py b/cobros/tienda.py
+index aadf340..dfa9fb4 100644
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
+@@ -3,7 +3,7 @@ import csv
+ import json
+ import logging
+ import os
+-from datetime import date, timezone
++from datetime import date, timedelta, timezone
+ 
+ from .modelo import (Cliente, Factura, Linea, Pago, Reembolso, a_dict, ahora_utc,
+                      cliente_de, factura_de, fecha, pago_de, reembolso_de)
+@@ -333,6 +333,12 @@ class Tienda:
+         emitidas = [f for f in self.facturas.values() if f.cliente_id == cliente_id and f.estado == "emitida"]
+         return sorted((f for f in emitidas if self.saldo(f.id) > 0), key=lambda f: f.creada_en)
+ 
++    def vencidas(self, dias=30):
++        """Emitidas con saldo que cumplieron `dias` días completos desde su creación, la más antigua primero."""
++        limite = self.reloj() - timedelta(days=dias)
++        emitidas = [f for f in self.facturas.values() if f.estado == "emitida" and f.creada_en <= limite]
++        return sorted((f for f in emitidas if self.saldo(f.id) > 0), key=lambda f: f.creada_en)
++
+     def estado_de_cuenta(self, cliente_id):
+         self.cliente(cliente_id)
+         emitidas = [f for f in self.facturas.values() if f.cliente_id == cliente_id and f.estado == "emitida"]

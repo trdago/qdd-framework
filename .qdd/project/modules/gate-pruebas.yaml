@@ -2,16 +2,21 @@ id: gate-pruebas
 nombre: Pruebas del gate (QA)
 estado: aprobado
 rutas:
+    - .github/workflows/quality.yml
     - cli/pkg/audit/coverage.go
     - cli/pkg/audit/adopcion.go
+    - cli/pkg/audit/filter.go
     - cli/pkg/audit/suites_recordadas.go
     - cli/pkg/audit/verificar_rutas.go
     - cli/pkg/audit/engine.go
     - cli/cmd/audit.go
+    - cli/cmd/audit_panel.go
+    - cli/pkg/audit/cambios_desde.go
+    - .github/areas-del-pr.sh
 objetivo_operativo:
     problema: 'El gate (qdd audit) es la única puerta antes de un commit o un despliegue: si una suite del proyecto no corre ahí, nadie sabe si pasa. Algunas suites necesitan una herramienta que no está en todas las máquinas (p. ej. la CLI de Claude para probar un mod de consola): sin ella, el gate no puede fingir que pasaron ni romper el CI que no la tiene.'
     usuarios: Las personas y las IAs que corren qdd audit, localmente y en el CI.
-    criterio_de_exito: Cada suite del proyecto corre en el gate, salvo la que declara sus rutas y ya pasó con esos mismos archivos (RFC 0020), que lo dice; la que no se puede correr en esta máquina queda «sin medir» y lo dice, nunca como aprobada.
+    criterio_de_exito: Cada suite del proyecto corre en el gate, salvo la que declara sus rutas y ya pasó con esos mismos archivos (RFC 0020) o, en el CI de un PR, la que el PR no toca; las dos lo dicen; la que no se puede correr en esta máquina queda «sin medir» y lo dice, nunca como aprobada.
     caso_real: '2026-10-31: las 41 pruebas del panel de Claude Code y las 9 del panel de OpenCode no estaban en el gate ni en el CI; solo pasaban cuando alguien se acordaba de correrlas.'
 objetivo_tecnologico:
     arquitectura: 'RunCoverageCheck corre los test_commands de .qdd/config.yaml (o los que detecta: npm, go, flutter, pytest) y cada falla es QA-01-ALL-TESTS-PASS. Un test_command es un texto o {comando, requiere: [programas], rutas: [carpetas]}. suites_recordadas.go guarda en la carpeta común de git las huellas de lo que pasó. adopcion.go decide qué bloquea: en adopción gradual, las reglas de madurez pasan a recomendación.'
@@ -26,7 +31,16 @@ objetivo_tecnologico:
         - 'El TEST FAILURE LOG de una suite que falla trae las últimas 60 líneas y, antes, hasta 40 líneas anteriores que marcan una falla (FND-162, FND-211, MEJ-030): «fail» (go, bun, pytest, vitest), «✕» y «●» de jest y «[E]» de dart y flutter. «● Console» de jest es salida, no falla. Así el gate nombra la prueba aunque quede lejos del final.'
         - 'Con puertas en la política (ficha puertas), qdd audit toma la huella del árbol antes de auditar y, si aprueba, la deja como marca en la carpeta de git del worktree: lo que el propio audit genere no queda aprobado.'
         - 'Go sin pruebas (FND-309; el modo goal eligió la recomendada, no la persona, 2026-11-26): bloquea en los proyectos nuevos y avisa en los que ya usaban QDD, para no dejar sin commitear de un día a otro a quien hoy tiene uno así.'
+        - 'En el CI de un PR corre lo estructural y lo que el PR toca (la persona lo pidió el 2026-12-07; publicar sigue corriendo todo, opción recomendada que eligió el modo goal): qdd audit --cambios-desde <rama> salta las suites con rutas en las que nada cambió desde esa rama, contando commits, árbol, archivos nuevos y .qdd/config.yaml; --verificar-rutas hace lo mismo. Lo saltado ya pasó en la máquina de quien hizo el cambio (el hook de antes del push corre make test). En este repositorio, .github/areas-del-pr.sh decide además qué trabajos pesados del CI corren (herméticas, Windows, rendimiento, certificar desde cero).'
+        - 'El rendimiento en macOS sale del CI de los PR y mide en main, al publicar (tag) y cada lunes (2026-12-07, opción recomendada que eligió el modo goal): GitHub no le dio máquina en 15 minutos a cuatro PR en un día, sin que el código fallara, y pasarse de un presupuesto de rendimiento solo avisa.'
+        - 'qdd audit --panel (pedido de la persona por otra consola, 2026-12-08): «Auditar» del panel se leía como que la auditoría no funcionaba, porque el panel muestra las últimas 4 líneas y eran la cola de lo no revisado. --panel imprime todo igual y cierra con 4 líneas cortas: el veredicto con el puntaje, qué bloquea (ids cortos como ARQ-01, hasta 3 y «y N más»), las recomendaciones con sus ids y lo no evaluado en una línea.'
+        - 'Adopción gradual y reglas encendidas por omisión (FND-386, 2026-12-08): HEART-02, HEART-03, ARQ-03 y DATA-03 llegaron con políticas que se encienden sin nombrarlas, y habrían frenado al actualizar 13 de 15 proyectos de la persona. En gradual se recomiendan mientras el proyecto no nombre su política (module_heart, arquitectura_limpia, contratos_de_datos); nombrada en true, exigen. DATA-01, DATA-02, ARQ-01 y ARQ-02 son problemas del código y bloquean igual. Medido de nuevo: bloquean 2 de 15 (uno por DATA-01, otro en adopción estricta).'
+        - 'qdd:ignore y puntaje (reportes de otra consola, 2026-12-08). «qdd:ignore <REGLA>» exceptúa una línea si está en la misma línea o en las 5 anteriores, en el comentario de cualquier lenguaje (FND-389). Las recomendaciones restan 2 cada una y 20 como mucho entre todas: con el gate aprobado el puntaje no baja de 80 (FND-390). «PRUEBAS PENDIENTES» nombra hasta 3 reglas que bloquean, con archivo y línea (FND-391).'
+        - Un qdd:ignore de otra regla en la misma línea o en las 5 anteriores no cubre la violación, pero su mensaje lo dice, para que no parezca que el ignore falló (FND-394).
+        - 'Capas (RFC 0033 fase 2, 2026-12-08): medido por archivo, con sus importaciones y las funciones del mismo paquete que usa, casi nada es puro: 1 de los 9 archivos de Go (adopcion.go, que decide qué bloquea). Esos van en dominio y el resto en adaptadores, tal como está hoy, sin mover código que tocan varias consolas. Una función nueva sin disco, procesos ni entorno va a un archivo de dominio; ARQ-01 y ARQ-02 lo cuidan por sus importaciones. En Go, un archivo de dominio puede llamar una función de su mismo paquete que toca el disco sin importar nada: eso el audit no lo ve y se revisa al leer el cambio.'
     invariantes:
+        - En adopción gradual, HEART-02, HEART-03, ARQ-03 y DATA-03 se recomiendan si policies.yaml no nombra su política, y bloquean si la nombra en true; en adopción estricta bloquean siempre.
+        - Con --panel, qdd audit termina con exactamente 4 líneas, la primera con el veredicto, y ningún id de regla cortado.
         - 'Un módulo Go sin ningún _test.go (en la raíz, en cli/ o en una subcarpeta; sin vendor ni carpetas ocultas) es QA-00 y no corre go test en vacío: bloquea con go_sin_pruebas: bloquea, que qdd init pone en los proyectos nuevos, y sin la clave solo avisa; con test_commands declarados no se mira (FND-309).'
         - 'Una suite solo se salta si pasó con la misma huella en las últimas 24 h. Lo que no se puede asegurar corre: sin rutas, una ruta sin archivos, fuera de git, en el CI, con qdd audit --completo y al certificar.'
         - Una suite que falla nunca se recuerda.
@@ -35,8 +49,26 @@ objetivo_tecnologico:
         - Una suite que corre y falla siempre bloquea el gate (QA-01).
         - Una suite que no se pudo correr nunca se informa como aprobada.
         - Una prueba que lee fuera del módulo de Go corre sin caché en el gate (FND-173), porque Go no vigila esos archivos.
+        - --cambios-desde nunca salta una suite sin rutas, una con una ruta sin archivos, una con una base que git no conoce ni nada con --completo; al publicar una versión y en main corre todo.
+        - Con el gate aprobado el puntaje nunca baja de 80 por recomendaciones, y qdd:ignore exceptúa solo la regla que nombra, en la misma línea o en las 5 anteriores.
+        - qdd audit revisa al final que el cambio declare si fue funcionalidad nueva o una mejora medida (MED-01, MED-02); en adopción gradual las recomienda mientras el proyecto no nombre mejora_medida (RFC 0034).
+    capas:
+        - nombre: dominio
+          rutas:
+            - cli/pkg/audit/adopcion.go
+        - nombre: adaptadores
+          rutas:
+            - cli/pkg/audit/coverage.go
+            - cli/pkg/audit/filter.go
+            - cli/pkg/audit/suites_recordadas.go
+            - cli/pkg/audit/verificar_rutas.go
+            - cli/pkg/audit/engine.go
+            - cli/pkg/audit/cambios_desde.go
+            - cli/cmd/audit.go
+            - cli/cmd/audit_panel.go
 pruebas:
     comandos:
         - cd cli && go test ./pkg/audit/ -run 'Coverage|TestCommand|SinMedir|MarcarRecomendaciones|Suite|VerificarRutas|InformeDeRutas|ParandoAlBloquear|RunAll|LogDeFallo'
-ultima_revision: "2026-11-26"
-revisado_en_commit: d0ddfc22c262
+        - cd cli && go test ./pkg/audit/ -run CambiosDesde && go test -count=1 ./cmd/ -run 'AreasDelPR|CambiosDesde'
+ultima_revision: "2026-12-12"
+revisado_en_commit: d48f9bc8fe07

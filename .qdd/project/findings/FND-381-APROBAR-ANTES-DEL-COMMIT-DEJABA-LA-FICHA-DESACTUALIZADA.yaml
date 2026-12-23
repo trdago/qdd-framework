@@ -1,0 +1,9 @@
+id: "FND-381"
+title: "Aprobar la ficha antes del commit, como pide el método, la dejaba «cambiada en 1 commit»"
+description: "Observado 2026-12-08 al encender module_heart en QDD: el audit marcó 38 fichas desactualizadas (HEART-02). El método pide aprobar la ficha y después commitear el código junto con ella, pero Drift contaba los commits desde revisado_en_commit que tocan las rutas del módulo, incluido el que traía la aprobación. Toda ficha aprobada así quedaba un commit atrás desde el primer momento."
+impact: "HEART-02 marcaba fichas recién revisadas como desactualizadas: 19 de las 38 de QDD. Encender module_heart por defecto habría bloqueado cada commit hecho como pide el método."
+action_taken: "Drift no cuenta el commit que cambia el revisado_en_commit de la ficha: ese commit trae su aprobación. Los demás commits que tocan las rutas siguen contando."
+test_result: "TestDrift_ElCommitQueTraeLaAprobacionNoCuenta_FND381 falla sin el arreglo y pasa con él; go test ./pkg/modules ./pkg/audit pasan. En QDD, con module_heart encendida, las fichas desactualizadas bajan de 38 a 19."
+status: resolved
+detectado_por: ia
+date: "2026-12-08"

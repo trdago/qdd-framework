@@ -35,6 +35,10 @@ type Registro struct {
 	Preparado   time.Time   `json:"preparado"`
 	RelatoLeido *time.Time  `json:"relato_leido,omitempty"`
 	Respuestas  []Respuesta `json:"respuestas,omitempty"`
+	// Intento cuenta las tarjetas de este PR desde que un punto quedó sin entender: 0 o 1 es la primera.
+	Intento int `json:"intento,omitempty"`
+	// OtraPedida es cuándo la persona pidió otra oportunidad con un punto sin entender.
+	OtraPedida *time.Time `json:"otra_pedida,omitempty"`
 }
 
 // ErrSinPreguntas: el PR no tiene preguntas preparadas.
@@ -52,7 +56,11 @@ func Preparar(raiz, proyecto string, b Banco, n Novedad, r *rand.Rand, ahora tim
 	if motivos := Revisar(b, n); len(motivos) > 0 {
 		return "", &Rechazo{Motivos: motivos}
 	}
-	reg := Registro{Proyecto: proyecto, Banco: Barajar(b, r), Preparado: ahora}
+	intento, repetidas := intentoDe(raiz, proyecto, b)
+	if len(repetidas) > 0 {
+		return "", &Rechazo{Motivos: repetidas}
+	}
+	reg := Registro{Proyecto: proyecto, Banco: Barajar(b, r), Preparado: ahora, Intento: intento}
 	return rutaDe(raiz, proyecto, b.PR), Guardar(raiz, reg)
 }
 
@@ -144,4 +152,29 @@ func plural(n int, uno, varios string) string {
 func ClaveProyecto(dirAbs string) string {
 	suma := sha256.Sum256([]byte(filepath.Clean(dirAbs)))
 	return filepath.Base(dirAbs) + "-" + hex.EncodeToString(suma[:4])
+}
+
+// intentoDe: si el registro anterior del PR quedó sin entender, la tarjeta nueva es el intento siguiente y no puede
+// repetir una pregunta que la persona ya respondió, porque ya vio su respuesta. Si no, sigue en el mismo intento.
+func intentoDe(raiz, proyecto string, b Banco) (int, []string) {
+	previo, err := Cargar(raiz, proyecto, b.PR)
+	if err != nil {
+		return 0, nil
+	}
+	if previo.Paso().Tipo != PasoSinEntender {
+		return previo.Intento, nil
+	}
+	vistas := map[string]bool{}
+	for _, p := range previo.Banco.Puntos {
+		vistas[normalizar(p.Principal.Texto)], vistas[normalizar(p.Reserva.Texto)] = true, true
+	}
+	var repetidas []string
+	for _, p := range b.Puntos {
+		for _, q := range []Pregunta{p.Principal, p.Reserva} {
+			if vistas[normalizar(q.Texto)] {
+				repetidas = append(repetidas, fmt.Sprintf("la pregunta «%s» ya la respondió la persona y vio su respuesta: escribe una distinta", q.Texto))
+			}
+		}
+	}
+	return max(previo.Intento, 1) + 1, repetidas
 }

@@ -52,5 +52,5 @@ fuentes:
     - rfcs/0004-blueprints-centrales.md
     - rfcs/0005-reglas-como-principios.md
     - rfcs/0006-estado-por-frente-en-consola.md
-ultima_revision: "2026-12-04"
-revisado_en_commit: 28c4f6faef33
+ultima_revision: "2026-12-08"
+revisado_en_commit: 37478140f042

@@ -1,0 +1,9 @@
+id: "FND-374"
+title: "qdd flujo crear prometía que el panel abre el flujo, y un panel recargado no lo abre"
+description: "MEJ-033 (issue #184, 2026-11-06): tras qdd flujo crear se actualizó qdd y se recargó el plugin; la pestaña no se abrió y nada avisó, y la persona tuvo que preguntar. Verificado el 2026-12-07: el panel no abre nada con la primera lista que lee (decisión aprobada de la ficha: lo que ya estaba no le quita lugar a la conversación), pero la salida de qdd flujo crear decía «El panel lo muestra en la pestaña Flujos» y la ayuda «El panel lo abre en su propia pestaña» (de cuando había una pestaña por flujo)."
+impact: "La IA le promete a la persona una pestaña que no aparece."
+action_taken: "La salida dice que un panel abierto abre la pestaña Flujos y que uno abierto o recargado después lo deja en su botón Flujos; la ayuda y docs/command-reference.md dicen lo mismo. La decisión de la ficha no cambia."
+test_result: "flujo_crear_aviso_mej033_test.go falló antes (no decía dónde encontrarlo y la ayuda prometía una pestaña propia) y pasa; go test ./cmd -run TestFlujo en verde."
+status: resolved
+detectado_por: ia
+date: "2026-12-07"

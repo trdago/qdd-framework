@@ -148,3 +148,27 @@ test('con un qdd anterior a --sesion, el pedido corre igual (sin aviso)', async 
   await ui.press({ key: 'si' })
   expect(r.llamadas).toContainEqual(['qdd', 'consola', 'accion', 'pedido:1', '--confirmado'])
 })
+
+// MEJ-108 (encuesta a las consolas, 2026-11-28): el resultado de un pedido que el panel le envía a la IA entraba como un
+// mensaje de la persona. Marcaba su ciclo: qdd anotaba otra huella y olvidaba que el pedido acababa de terminar, y la
+// nota de avance que la IA escribía en reacción retiraba el pedido que esperaba a ese («su tarea siguió cambiando»).
+// Lo que el panel manda solo no marca el ciclo; lo que escribe la persona sí.
+test('el resultado que el panel le envía a la IA no cuenta como mensaje de la persona', async ($, on) => {
+  const r = nuevo({ ...PUBLICAR, tecla: undefined, estado: 'hecho', sesion: 'sesion-1', avisar: true, mensaje: MENSAJE, resultado: 'publicado' })
+  preparar(on, r)
+  on('classic.UserPromptSubmit', () => ({}))
+  await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  await ui.advance(1000)
+  await ui.advance(5000)
+  expect(r.enviados).toEqual([MENSAJE])
+  const ciclos = () => r.llamadas.filter((l) => l[2] === 'ciclo').length
+
+  await $.classic.UserPromptSubmit({ prompt: MENSAJE, permission_mode: 'auto' })
+  expect(ciclos()).toBe(0)
+
+  await $.classic.UserPromptSubmit({ prompt: 'sigue', permission_mode: 'auto' })
+  expect(ciclos()).toBe(1)
+  await $.classic.UserPromptSubmit({ prompt: MENSAJE, permission_mode: 'auto' })
+  expect(ciclos()).toBe(2)
+})

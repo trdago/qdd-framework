@@ -541,9 +541,14 @@ func Medir(root string, pedidos []string) ([]Calidad, string, error) {
 	return append(out, publicados...), fuente, err
 }
 
+// blueprintPedido: una carpeta se lee tal cual; un id, su aporte en curso si hay uno (lo que se está editando,
+// MEJ-117) y si no, el importado.
 func blueprintPedido(root, pedido string) (Blueprint, error) {
 	if exists(filepath.Join(pedido, ManifestName)) {
 		return ParseDir(pedido)
+	}
+	if b, err := CarpetaDeAporte(root, pedido, ""); err == nil {
+		return b, nil
 	}
 	return Find(root, pedido)
 }
@@ -580,7 +585,7 @@ func publicados(root string, ids []string) ([]Blueprint, string, error) {
 		return nil, "", err
 	}
 	if reg.Origen == "" {
-		return nil, "", fmt.Errorf("el proyecto no tiene blueprints importados ni un repositorio de la organización: impórtalos con 'qdd blueprint add'")
+		return nil, "", fmt.Errorf("el proyecto no tiene blueprints importados ni un repositorio de la organización: impórtalos con 'qdd blueprint add', o mide un aporte en curso con la carpeta del aporte en vez del id")
 	}
 	base, _, entry, cleanup, err := fetch(reg.Origen, "")
 	defer cleanup()

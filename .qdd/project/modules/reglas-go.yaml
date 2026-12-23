@@ -7,17 +7,20 @@ objetivo_operativo:
     problema: Un panic o una consulta a la base sin contexto en código Go pueden botar o colgar un servicio, y hay que detectarlos antes del commit sin bloquear código correcto.
     usuarios: Las personas y las IAs que corren qdd audit en un proyecto con Go.
     criterio_de_exito: qdd audit marca panic() y las consultas sin contexto, y no bloquea una llamada que no toca la base.
-    caso_real: '2026-11-03: en proyecto-a el gate bloqueó r.URL.Query() de un handler HTTP como si fuera una consulta sin contexto (FND-134).'
+    caso_real: '2026-11-03: en proyecto-a el gate bloqueó r.URL.Query() de un handler HTTP como si fuera una consulta sin contexto (FND-134). 2026-11-28: bloqueó un método de dominio Query(after time.Time) que no tocaba la base y hubo que renombrarlo (MEJ-118).'
 objetivo_tecnologico:
     arquitectura: RunBeyondLimitsCheck recorre los .go del proyecto, los lee con go/parser y revisa cada llamada. Se activa con beyond_limits en las políticas.
     decisiones:
         - 'La regla mira la forma de la llamada, sin tipos: go/parser no resuelve de qué tipo es el receptor y compilar el proyecto ajeno no es viable en el gate.'
         - 'Query() sin argumentos no se marca (FND-134): una consulta a la base lleva su SQL. Límite aceptado: un stmt.Query() sin parámetros tampoco se marca; un stmt.Exec() sí.'
+        - 'Sin tipos, la evidencia de que una llamada va a la base es el paquete: CERT-021 solo revisa los paquetes (carpetas) donde algún .go importa una biblioteca de base de datos (database/sql, sqlx, pgx, pq, gorm, bun, go-pg, ent, xorm y los drivers comunes). En los demás, Query, QueryRow y Exec son métodos de dominio (MEJ-118). Límite aceptado: un paquete que consulta con un tipo de otro paquete sin importar ninguna biblioteca no se revisa.'
+        - Si el primer argumento ya es un contexto (ctx, context.X() o x.Context()), la llamada lo lleva aunque se llame Query, como en pgx (MEJ-118).
     invariantes:
-        - Query, QueryRow y Exec con argumentos se marcan como CERT-021 si no usan su variante con Context.
+        - En un paquete que importa una biblioteca de base de datos, Query, QueryRow y Exec con argumentos se marcan como CERT-021 si no usan su variante con Context ni reciben el contexto como primer argumento.
+        - Un método llamado Query, QueryRow o Exec en un paquete sin biblioteca de base de datos nunca bloquea el gate.
         - Leer la query string de una URL nunca bloquea el gate.
 pruebas:
     comandos:
         - cd cli && go test ./pkg/audit/ -run 'Cert021'
-ultima_revision: "2026-11-04"
-revisado_en_commit: 0886b9a2b169
+ultima_revision: "2026-12-07"
+revisado_en_commit: dde5c92af489

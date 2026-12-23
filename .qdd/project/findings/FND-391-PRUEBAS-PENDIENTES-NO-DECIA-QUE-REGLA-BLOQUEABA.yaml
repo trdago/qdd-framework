@@ -1,0 +1,9 @@
+id: "FND-391"
+title: "«PRUEBAS PENDIENTES» no decía qué regla bloqueaba"
+description: "Reportado 2026-12-08 por otra consola: el aviso decía «1 regla(s) ya bloquean el gate» sin nombrarla, y para saber cuál había que correr qdd audit --completo, con sus 4 minutos de pruebas."
+impact: "Quien corrige tiene que adivinar o pagar la auditoría completa para saber qué arreglar."
+action_taken: "avisoDePruebasPendientes nombra hasta 3 reglas que bloquean, con archivo y línea, y cuántas más."
+test_result: "TestPruebasPendientes_NombraLasReglasQueBloquean_FND391 falla sin el arreglo y pasa con él; go test de pkg y cmd pasa."
+status: resolved
+detectado_por: otro_proyecto
+date: "2026-12-08"

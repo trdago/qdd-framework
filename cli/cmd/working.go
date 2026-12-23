@@ -3,6 +3,8 @@ package cmd
 import (
 	"os"
 	"path/filepath"
+
+	"github.com/qdd-framework/qdd/pkg/qcl/benchmark"
 )
 
 // Rule: Prohibido usar 'else'
@@ -21,7 +23,7 @@ func marcarComando(root, nombre string) {
 	if info, err := os.Stat(carpeta); err == nil && !info.IsDir() {
 		_ = os.Remove(carpeta)
 	}
-	if err := os.MkdirAll(carpeta, 0o755); err != nil {
+	if err := benchmark.IgnorarCarpetaDeTrabajo(root); err != nil {
 		return
 	}
 	_ = os.WriteFile(rutaComando(root), []byte(nombre), 0o644)

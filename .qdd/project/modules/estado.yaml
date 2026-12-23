@@ -138,7 +138,8 @@ objetivo_tecnologico:
         - 'Reemplazar un pedido (FND-301, MEJ-072): qdd consola pedir --reemplaza <tecla> (reemplaza en qdd_consola_pedir) declara que el nuevo toma el lugar de uno que falló o sigue pendiente: hereda su tecla y lo que esperaba, y lo que lo esperaba pasa a esperar al nuevo; lo armado sigue armado. No se reemplaza uno armado o en curso. antes=<tecla> acepta un pedido armado: sigue armado y espera también al nuevo.'
         - 'Preguntas antes de integrar (RFC 0028, fase 2, ficha comprension): un pedido que integra un PR con preguntas preparadas trae «comprension» (el relato y el paso, sin la correcta) y, mientras no queden entendidas, no tiene tecla, tiene bloqueo y aceptar lo rechaza; goal salta un pedido con bloqueo. El panel dibuja el relato con «Leído» y cada pregunta con un botón por alternativa, sin teclas, y responde con qdd consola comprension.'
         - 'Aprobaciones entendibles por sí solas (elegida con la opción recomendada, 2026-11-26; hecha 2026-12-05): qdd consola pedir y qdd_consola_pedir rechazan un motivo con menos de tres palabras simples (tres letras o más, sin números y fuera de una jerga corta: rc, npm, tag, merge, pr…), porque la persona lo aprueba desde el panel o el teléfono sin el chat. Se revisa donde la IA lo escribe: los motivos que arma qdd mismo (mejoras, flujos, reportes, fichas) no pasan por ahí. Las fichas ya llevan su problema en prosa y las preguntas ⏳ siguen la regla del blueprint, así que no se tocaron.'
-        - '«Para ti» por verbo (elegido con la opción recomendada, 2026-11-26; hecho 2026-12-05): un ⏳ que le pregunta algo a la persona lleva pide (decidir, verificar o hacer), y qdd estado set y qdd_estado lo rechazan sin él. Verificar trae Funciona y No funciona; hacer, Listo y No puedo; decidir, Todavía no y Ya no va, más la respuesta libre de siempre. No funciona y No puedo pasan el ⏳ a la IA con lo que pasó. Uno anterior, sin pide, sigue con Ya lo hice, Todavía no y Ya no va. En el panel cada verbo es una sección plegable (◆ Decidir, ✓ Por verificar, ✋ Hacer) que reemplaza al «? N»; los pedidos y las fichas siguen arriba, como antes, en vez de mover las fichas a Decidir: tienen tecla y su turno no cambia.'
+        - '«Para ti» por verbo (elegido con la opción recomendada, 2026-11-26; hecho 2026-12-05): un ⏳ que le pregunta algo a la persona lleva pide (decidir, verificar o hacer), y qdd estado set y qdd_estado lo rechazan sin él. Verificar trae Funciona y No funciona; hacer, Listo y No puedo; decidir, Todavía no y Ya no va, más la respuesta libre de siempre. No funciona y No puedo pasan el ⏳ a la IA con lo que pasó. Uno anterior, sin pide, sigue con Ya lo hice, Todavía no y Ya no va, salvo si su pregunta es abierta (cuándo, dónde, qué, cuál, cómo, quién, cuánto, por qué): esa trae los de decidir, porque «Ya lo hice» no la responde (MEJ-047). En el panel cada verbo es una sección plegable (◆ Decidir, ✓ Por verificar, ✋ Hacer) que reemplaza al «? N»; los pedidos y las fichas siguen arriba, como antes, en vez de mover las fichas a Decidir: tienen tecla y su turno no cambia.'
+        - 'Formato de las preguntas de «Para ti» (pedido de la persona, 2026-12-06: «auto explicativas con un formato definido … el objetivo, cuál es la pregunta y qué esperas de mí … que entienda cualquier persona si lo ve hoy o en 3 meses más»): el de la tarjeta antes de integrar. Un ⏳ que le pregunta algo a la persona trae para_que y espero (qdd estado set --para-que --espero, qdd_estado para_que y espero), que se guardan solo mientras la celda espera; qdd estado set y qdd_estado lo rechazan sin ellos, y si «Para qué», «Qué espero de ti» o la pregunta nombran el día, el chat o un código (el mismo detector de las tarjetas). El panel lo dibuja en secciones: «Qué espero de ti», «Para qué» y «La pregunta» entera, sin cortarla, con sus botones. Una pregunta anterior, sin secciones, sigue en una línea. Al teléfono viajan como campos nuevos, pasadas por el ocultador; cómo las muestra la app se acuerda con qdd-movile.'
         - 'Esperas por sesión (FND-339, 2026-12-04): qdd consola ciclo --contexto le dice a cada sesión solo las esperas de la persona que todavía no le dijo, y cuenta las que ya conoce. Mandar la lista entera con cada cambio repetía un ⏳ viejo decenas de veces (60 veces el mismo bloque en una consola).'
         - 'Fin de turno sin falsos positivos (FND-341, 2026-12-04): un «comando» entre comillas invertidas que es un hash de commit o el nombre de una variable (MAYÚSCULAS) no cuenta, y una pregunta en una línea citada con «>» es de otro, no de la IA.'
         - 'La tarea por su nombre y la etapa sin tildes (FND-343, MEJ-110, MEJ-121, 2026-12-04): activa, pulso y terminar aceptan el nombre de una tarea abierta si calza con una sola, sin tildes ni mayúsculas, porque la IA ve el nombre en el tablero. set acepta la etapa escrita así («validacion-real» es «Validación real») si calza con una sola; si no, el error lista las etapas. qdd_estado acepta «tarea» como «frente», como el CLI.'
@@ -148,6 +149,9 @@ objetivo_tecnologico:
         - 'El rechazo de un dato personal dice qué y dónde (FND-347, MEJ-124, 2026-12-04): cada forma de EPF-C07 (pkg/estado/secretos.go) dice qué es («un correo», «un RUT», «un token»…) y el rechazo nombra el campo («bloqueo», «evidencia»), sin repetir el dato. La lista de la decisión del blueprint no cambia, pero algunas formas se confirman para no rechazar textos sin datos: el valor de nombre=valor no es una referencia ($VAR, <…>), algo de menos de 4 caracteres ni una palabra; antes del nombre no va una letra (TestToken=ok); el correo no es git@ ni noreply@; el RUT calza con su dígito verificador (módulo 11).'
         - "Pedir una aprobación no termina en un callejón (FND-348, MEJ-124, 2026-12-04): EPF-C06 dice cómo seguir (dejar la etapa en ⏳, pedirla con --aprobado y pasarla a ✅ cuando la persona apruebe). Pedir la aprobación sin decir quién la da deja la celda esperando a la persona; aprobar entiende la tarea y la etapa como set. El \U0001F511 lleva la tarea y la etapa como las escribe el archivo (estado.CeldaDe) y extiende solo esa celda: su huella es la de la celda (Pedido.Etapa), así que anotar otra celda de la tarea no lo retira."
         - 'Consolas sin transcripción (FND-349, 2026-12-04): consola.ConsolasSinTranscripcion recibe la tabla de procesos (Proceso: pid, padre, nombre, carpeta, marca) y devuelve los claude con CLAUDE_CODE_CHILD_SESSION=1 sin otro claude arriba, ordenados por carpeta; TablaProcesos la lee de /proc solo en Linux (la marca exacta, en environ). Una subsesión de verdad corre bajo otro claude y no se lista.'
+        - 'Sin persona (claude -p, MEJ-133; 2026-12-07): qdd estado activa y qdd_estado activar, terminar y pulso no hacen nada y lo dicen, y el set no recuerda declarar la tarea: nadie mira el panel y cada llamada era una vuelta más de la sesión.'
+        - 'Cambio de contrato en «▶ Para ti» (RFC 0032, 2026-12-08): ResponderContrato registra el sí o el no de la persona sobre un cambio a un contrato de datos que frenó el audit (DATA-02). La acción tipo contrato lleva turno como una ficha, llega igual al teléfono y nunca la responde el modo goal. tarjetaDeContrato la dibuja con el antes y el ahora y dos botones sin tecla; responderContrato corre qdd consola contrato y le pasa a la IA el mensaje que devuelve.'
+        - 'Capas (RFC 0033 fase 2, 2026-12-08): medido por archivo, con sus importaciones y las funciones del mismo paquete que usa, casi nada es puro: 9 de los 93 archivos de sus paquetes (secretos.go de estado; argv, binario_version, consolas_sin_transcripcion, motivo y pedido_json de consola; ancho.go de materializar; listas). pkg/estado lee y escribe su archivo: «puro» en la arquitectura quiere decir sin terminal, no sin disco. Esos van en dominio y el resto en adaptadores, tal como está hoy, sin mover código que tocan varias consolas. Una función nueva sin disco, procesos ni entorno va a un archivo de dominio; ARQ-01 y ARQ-02 lo cuidan por sus importaciones. En Go, un archivo de dominio puede llamar una función de su mismo paquete que toca el disco sin importar nada: eso el audit no lo ve y se revisa al leer el cambio.'
     invariantes:
         - 'Lo que qdd le entrega al panel nunca trae una lista ni un mapa null (FND-189, MEJ-045, MEJ-050): las salidas JSON que lee el panel pasan por listas.Marshal, y una prueba de contrato (listas.Nulas) las revisa en un proyecto vacío y en uno con datos. Un elemento null dentro de una lista sí se conserva, porque dice «esta fila no tiene» (los segmentos de una línea del dibujo).'
         - 'Pedir a propósito (qdd consola pedir, qdd_consola_pedir) el mismo comando que falló lo deja pendiente otra vez, sin su resultado ni su «s  Sí» y con su id, su tecla, su marca de persona y lo que espera por él (FND-317). Un ciclo automático que vuelve a pedir lo suyo no lo reactiva: con el modo goal repetiría el fallo sin fin.'
@@ -163,6 +167,7 @@ objetivo_tecnologico:
         - Sin estado.yaml, qdd audit no reporta EPF-01-CHECK.
         - Ninguna línea del panel es más ancha que la terminal.
         - 'Materializar nunca deja un hueco en blanco por más de 250 ms: si los cuadros no llegan a tiempo, el proceso se corta y se dibuja el texto sin efecto (FND-144).'
+        - 'Materializar nunca le cuesta el panel a la persona: unos cuadros que no caben en un Client (más de 90.000 caracteres) se dibujan planos, sin efecto (FND-400).'
         - 'Materializar nunca cambia el ancho de lo que anima ni lo mueve de lugar: cada cuadro mide lo mismo que el texto final, y el último cuadro al abrir es el texto tal cual.'
         - Sin efectos encendidos, o sin Client en la superficie, el panel no pide cuadros y dibuja lo de siempre.
         - Ver los blueprints, traer el catálogo, actualizar e instalar nunca le escriben a la IA; solo ✦ Aplicar lo hace, y lo que escribe el lockfile no corre sin «s  Sí».
@@ -195,6 +200,43 @@ objetivo_tecnologico:
         - 'qdd consola seguir entrega exactamente el JSON de qdd consola panel --json; los dos salen de la misma función (lecturaPanel). La única otra línea que escribe, si el panel pidió el latido, es telefono_entregar: no trae datos del panel y no los reemplaza (MEJ-020).'
         - Un flujo sin nadie que lo lea termina solo; nunca queda un proceso huérfano.
         - Una lectura lenta nunca pisa en el panel una línea más nueva del flujo.
+    contratos:
+        - superficie: caben
+          forma: 'lo que entrega qdd consola materializar para un pedido del lote: cuadros (lista de cuadros; cada cuadro, lista de líneas; cada línea, lista de segmentos {texto, color?, negrita?, tenue?}) y cuadro_ms; caben si su JSON mide hasta 90.000 caracteres'
+          clave: 'la posición en el lote: el resultado i es el del pedido i'
+    capas:
+        - nombre: dominio
+          rutas:
+            - cli/pkg/estado/secretos.go
+            - cli/pkg/consola/argv.go
+            - cli/pkg/consola/binario_version.go
+            - cli/pkg/consola/consolas_sin_transcripcion.go
+            - cli/pkg/consola/motivo.go
+            - cli/pkg/consola/pedido_json.go
+            - cli/pkg/materializar/ancho.go
+            - cli/pkg/listas
+        - nombre: adaptadores
+          rutas:
+            - cli/pkg/estado
+            - cli/pkg/candado
+            - cli/pkg/consola
+            - cli/pkg/materializar
+            - cli/pkg/audit/estado_check.go
+            - cli/cmd/estado.go
+            - cli/cmd/estado_watch.go
+            - cli/cmd/estado_vt_windows.go
+            - cli/cmd/estado_vt_other.go
+            - cli/cmd/mcp_estado.go
+            - cli/cmd/estado_aprobar.go
+            - cli/cmd/consola.go
+            - cli/cmd/consola_ciclo.go
+            - cli/cmd/consola_materializar.go
+            - cli/cmd/consola_blueprints.go
+            - cli/cmd/consola_seguir.go
+            - cli/cmd/consola_preguntas.go
+            - cli/cmd/consola_telefono.go
+            - cli/cmd/consola_fin_de_turno.go
+            - cli/cmd/mcp_consola.go
 pruebas:
     comandos:
         - cd cli && go test ./pkg/estado/...
@@ -213,6 +255,7 @@ pruebas:
         - cd cli && go test ./pkg/consola/ -run FinDeTurno && go test ./cmd/ -run 'MEJ024|MEJ026'
         - cd cli && GOOS=windows go vet ./cmd ./pkg/estado ./pkg/consola && GOOS=darwin go vet ./cmd ./pkg/estado ./pkg/consola
         - cd cli && go test ./pkg/estado/ -run 'CommitsDesde|TareasPorRevisar|TocoLaTarea|DeclaraSuModulo|SinModulo' && go test ./pkg/modules/ -run PideRevisar && go test ./cmd/ -run 'AvisarCommits|ModuloDelMCP'
+        - cd cli && go test ./cmd/ -run 'MEJ133'
 fuentes:
     - rfcs/0006-estado-por-frente-en-consola.md
     - cli/pkg/estado/estado.go
@@ -222,5 +265,5 @@ fuentes:
     - cli/pkg/estado/actividad.go
     - rfcs/0013-consola-remota.md
     - rfcs/0016-panel-en-go-evaluacion.md
-ultima_revision: "2026-12-05"
-revisado_en_commit: 041732af9880
+ultima_revision: "2026-12-13"
+revisado_en_commit: b75e327f04bf

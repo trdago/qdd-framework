@@ -125,6 +125,8 @@ func init() {
 	f.StringVar(&estadoCambio.Bloqueo, "bloqueo", "", "qué espera el ⏳")
 	f.StringVar(&estadoCambio.DeQuien, "de-quien", "", "de quién lo espera el ⏳")
 	f.StringVar(&estadoCambio.Pide, "pide", "", "un ⏳ que le pregunta algo a la persona: decidir | verificar | hacer")
+	f.StringVar(&estadoCambio.ParaQue, "para-que", "", "una pregunta a la persona: «Para qué», el objetivo, sin códigos ni el chat")
+	f.StringVar(&estadoCambio.Espero, "espero", "", "una pregunta a la persona: «Qué espero de ti», qué hace o responde")
 	f.StringVar(&estadoCambio.Falla, "falla", "", "la falla del ❌, nombrada")
 	f.StringVar(&estadoCambio.RequiereAprobacion, "requiere-aprobacion", "", "quién debe aprobar antes de pasar a ✅")
 	f.BoolVar(&estadoAprobado, "aprobado", false, "pide la aprobación a la persona: deja un pedido 🔑 con qdd estado aprobar (la IA nunca aprueba)")
@@ -266,7 +268,7 @@ func runEstadoSet(cmd *cobra.Command, args []string) {
 	c := estadoCambio
 	c.Frente, c.Etapa, c.Estado = args[0], args[1], args[2]
 	c.PideAprobacion = estadoAprobado
-	if falta := estado.FaltaPide(c); falta != "" {
+	if falta := estado.FaltaAlEscribir(c); falta != "" {
 		salirCon("%s", falta)
 	}
 	if err := estado.Set(estadoRaiz(), c, time.Now()); err != nil {
@@ -290,7 +292,14 @@ func runEstadoCerrar(cmd *cobra.Command, args []string) {
 	fmt.Printf("[+] %s cerrado: %s\n", args[0], estadoMotivo)
 }
 
+// textoSinPersona: en claude -p nadie mira el panel; declarar la tarea solo sumaría vueltas a la sesión (MEJ-133).
+const textoSinPersona = "sin persona (claude -p): nadie mira el panel, así que no hace falta declarar la tarea; sigue con el trabajo"
+
 func runEstadoActiva(cmd *cobra.Command, args []string) {
+	if modules.SinPersona(os.Getenv) {
+		fmt.Println("[i] " + textoSinPersona)
+		return
+	}
 	root := estadoRaiz()
 	if estadoFin {
 		if err := estado.Terminar(root, args[0]); err != nil {

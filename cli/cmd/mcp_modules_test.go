@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"context"
+	"github.com/qdd-framework/qdd/pkg/modules"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -98,5 +99,58 @@ pruebas:
 		if !strings.Contains(text, want) {
 			t.Errorf("qdd_project_context no incluye %q:\n%s", want, text)
 		}
+	}
+}
+
+// RFC 0030: para sumar una decisión basta id y lo nuevo; la IA ya no reescribe la ficha entera.
+func TestModuleSaveTool_AgregaPorPartes(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git no disponible")
+	}
+	root := chdirToTempRepo(t)
+	ficha := "id: crm\nnombre: CRM\nrutas: [internal/crm]\nobjetivo_operativo: {problema: embudo, criterio_de_exito: nada vencido}\n" +
+		"objetivo_tecnologico: {arquitectura: Go, decisiones: [usa PostgreSQL]}\npruebas: {comandos: [go test ./internal/crm/...]}\n"
+	if res, _ := handleModuleSaveTool(context.Background(), toolRequest(map[string]interface{}{"ficha_yaml": ficha})); res.IsError {
+		t.Fatal(resultText(t, res))
+	}
+	res, err := handleModuleSaveTool(context.Background(), toolRequest(map[string]interface{}{
+		"agregar": "id: crm\ndecision: el CSV va en UTF-8\ndecision: fechas en ISO 8601\ninvariante: el total cuadra",
+	}))
+	if err != nil || res.IsError {
+		t.Fatalf("agregar por partes falló: %v %q", err, resultText(t, res))
+	}
+	guardada, _ := os.ReadFile(filepath.Join(root, ".qdd", "project", "modules", "crm.yaml"))
+	for _, want := range []string{"usa PostgreSQL", "el CSV va en UTF-8", "fechas en ISO 8601", "el total cuadra", "estado: borrador"} {
+		if !strings.Contains(string(guardada), want) {
+			t.Errorf("falta %q:\n%s", want, guardada)
+		}
+	}
+	if !strings.Contains(resultText(t, res), "▶ Para ti") {
+		t.Fatalf("la respuesta dice dónde la aprueba la persona: %q", resultText(t, res))
+	}
+	if res, _ := handleModuleSaveTool(context.Background(), toolRequest(map[string]interface{}{})); !res.IsError || !strings.Contains(resultText(t, res), "agregar") {
+		t.Fatalf("sin nada, el error dice que también se puede agregar por partes: %q", resultText(t, res))
+	}
+}
+
+// Plan 1 de tiempo (2026-12-07): cambiar el texto de una decisión ya no obliga a reescribir la ficha entera.
+func TestModuleSaveTool_CambiaUnaDecisionPorSuId(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git no disponible")
+	}
+	root := chdirToTempRepo(t)
+	ficha := "id: crm\nnombre: CRM\nrutas: [internal/crm]\nobjetivo_operativo: {problema: embudo, criterio_de_exito: nada vencido}\n" +
+		"objetivo_tecnologico: {arquitectura: Go, decisiones: [usa PostgreSQL, fechas en ISO 8601]}\npruebas: {comandos: [go test ./internal/crm/...]}\n"
+	if res, _ := handleModuleSaveTool(context.Background(), toolRequest(map[string]interface{}{"ficha_yaml": ficha})); res.IsError {
+		t.Fatal(resultText(t, res))
+	}
+	id := modules.IDInvariante("usa PostgreSQL")[:4]
+	res, err := handleModuleSaveTool(context.Background(), toolRequest(map[string]interface{}{"agregar": "id: crm\ncambia " + id + ": usa PostgreSQL 16"}))
+	if err != nil || res.IsError {
+		t.Fatalf("cambiar por id falló: %v %q", err, resultText(t, res))
+	}
+	guardada, _ := os.ReadFile(filepath.Join(root, ".qdd", "project", "modules", "crm.yaml"))
+	if !strings.Contains(string(guardada), "usa PostgreSQL 16") || !strings.Contains(string(guardada), "fechas en ISO 8601") {
+		t.Fatalf("cambia esa decisión y conserva la otra:\n%s", guardada)
 	}
 }

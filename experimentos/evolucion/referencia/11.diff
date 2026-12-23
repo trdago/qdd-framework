@@ -1,0 +1,13 @@
+diff --git a/cobros/tienda.py b/cobros/tienda.py
+index 0a9ef43..c2b4398 100644
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
+@@ -213,6 +213,8 @@ class Tienda:
+         factura = self.factura(factura_id)
+         if not isinstance(monto_centavos, int) or monto_centavos <= 0:
+             raise ValueError("el monto va en centavos, entero y positivo")
++        if factura.estado != "emitida":
++            raise ValueError(f"la factura {factura_id} está {factura.estado}: solo se paga una emitida")
+         previo = self._pago_con_clave(clave)
+         if previo is not None:
+             if previo.factura_id != factura.id or previo.monto_centavos != monto_centavos:

@@ -4,6 +4,18 @@ estado: aprobado
 rutas:
     - cli/pkg/modules/contrato.go
     - cli/pkg/modules/modules.go
+    - cli/pkg/modules/agregar.go
+    - cli/cmd/mcp_modules.go
+    - cli/pkg/modules/cambios_sin_ficha.go
+    - cli/pkg/audit/module_heart.go
+    - cli/pkg/modules/contratos_datos.go
+    - cli/pkg/modules/capas.go
+    - cli/pkg/modules/cambios_de_contrato.go
+    - cli/pkg/modules/mejoras.go
+    - cli/pkg/audit/contratos_datos.go
+    - cli/pkg/contratos
+    - cli/pkg/consola/contratos.go
+    - cli/cmd/consola_contrato_datos.go
 objetivo_operativo:
     problema: 'Una IA que cambia un módulo sin conocer su objetivo, sus decisiones y sus invariantes los rompe sin saberlo. La ficha es el contrato del módulo: la escribe una IA, la aprueba una persona y la lee la próxima IA antes de tocar código.'
     usuarios: Las IAs que trabajan con QDD (vía qdd_project_context) y las personas que aprueban cada ficha.
@@ -12,6 +24,7 @@ objetivo_operativo:
 objetivo_tecnologico:
     arquitectura: 'Module es la ficha en .qdd/project/modules/<id>.yaml: rutas, objetivo operativo y tecnológico, pruebas, y blueprint (el que la generó) o implementa (los que implementa como origen). Load, Save, Approve y Find la leen y la escriben; Drift cuenta los commits desde su revisión.'
     decisiones:
+        - 'Capas (RFC 0033): objetivo_tecnologico.capas va de adentro hacia afuera, cada una con nombre y rutas obligatorios. CapaDe asigna una ruta a la capa cuya ruta calza más larga, para que un archivo suelto pueda ir en otra capa que su carpeta. El contexto las muestra numeradas con la regla «cada una importa solo las de más adentro». Las reglas ARQ viven en la ficha cobertura-auditoria.'
         - 'implementa (2026-10-31): [{blueprint, respuestas}]. Sin respuestas, el módulo es la implementación de origen y cubre todas las opciones del blueprint; con respuestas, solo esa variante. Lo usa qdd blueprint conformance.'
         - 'Reescribir una ficha (guardar, aprobar) conserva las claves de la ficha en disco que este qdd no conoce (FND-099): un qdd más viejo nunca borra lo que escribió uno más nuevo.'
         - 'implementa admite fuera: {ID: motivo}, un escenario que hace otro y no este código; la conformidad no lo exige y siempre lo muestra.'
@@ -19,11 +32,38 @@ objetivo_tecnologico:
         - 'Datos de QDD como ruta de un módulo (FND-108, 2026-11-01): una ficha y qdd blueprint apply rechazan las rutas bajo .qdd salvo los datos que QDD escribe por un módulo. EsDatoDeQDD los reconoce: los archivos de DatosDeQDD (.qdd/project/estado.yaml) y las carpetas de AreasDeDatos (.qdd/project/tutor/, el registro de ciclo-de-vida-agentico). Esas rutas no tienen que existir todavía, porque el esqueleto las crea.'
         - 'Contrato (2026-11-21): cada invariante tiene un id (8 hexadecimales de su texto con los espacios normalizados) y lo demuestran las pruebas que lo citan con «contrato: <ficha>#<id>» en un comentario, en cualquier lenguaje. qdd modules context muestra cada invariante con su id y sus pruebas; qdd audit recomienda citar los que nadie cita (HEART-04, una sola recomendación por proyecto: resta 2 al puntaje, no 2 por ficha). Medido ese día: 118 de 262 promesas de qdd (228 invariantes y 34 criterios de éxito) tenían una prueba que fallaría si se rompían.'
         - 'Rutas futuras (FND-340, 2026-12-04): guardar y aprobar una ficha aceptan una ruta que todavía no existe, porque el método pide la ficha y las pruebas antes del código (19 rechazos en 6 proyectos). Validate, que usa qdd audit (HEART-01), sigue exigiendo que exista: al commitear el código ya está, y ahí se atrapa una ruta mal escrita.'
+        - 'Guardar por partes (RFC 0030, 2026-12-07): qdd_module_save con agregar (líneas planas «id: X» y «decision|invariante|comando|ruta|fuente: texto», sin YAML anidado) suma a la ficha existente sin repetir lo que ya tiene y la guarda como borrador por el mismo camino que una ficha entera. En las repeticiones 1 a 4, 85–90 % de cada guardado repetía la ficha anterior (17–42k tokens de salida por corrida) y 6 de 65 se rechazaron por YAML mal escrito. Cambiar objetivos o arquitectura sigue siendo con ficha_yaml entera. Las descripciones del MCP se acortaron para que el parámetro nuevo quepa en el tope de 16000 caracteres de tools/list.'
+        - 'Cambiar por id (plan 1 de tiempo, la persona eligió 2026-12-07): agregar acepta «cambia <id>: texto nuevo», que reemplaza en su lugar la decisión o invariante cuyo id empieza así (al menos 4 letras). El contexto muestra cada decisión con sus 4 primeras letras entre corchetes. En la repetición 5 la única reescritura entera fuera de una ficha nueva fue para cambiar una decisión, y el texto que escribe la IA explica el 94 % del tiempo de una sesión. Cambiar una invariante le cambia el id y deja sus citas viejas por revisar, como al reescribirla.'
+        - 'El cambio sin commitear se mira antes del commit (FND-379, RFC 0030 rep 5, 2026-12-07): HEART-02 solo cuenta commits y el audit corre antes. HEART-05 recomienda anotar en la ficha una definición pública nueva (def, func, function, fn, class; en Go solo las exportadas; sin las que empiezan con _) que la ficha no nombra, salvo que la ficha cambie en el mismo cambio. HEART-06 recomienda revisar una prueba que ya existía y cambió líneas (cualquier línea, no solo las que dicen assert: en la rep 5 lo roto fue la continuación de una aserción): cambiar lo que una prueba esperaba es cambiar una promesa ya entregada. Las dos son recomendaciones, sin bloquear, hasta medir en una repetición si la IA les hace caso y cuánto ruido meten.'
+        - 'Contratos de datos (RFC 0032; la persona, 2026-12-07: «QDD debería exigir verificar que exista un contrato siempre que toca datos» y «velar por la unicidad del dato»): objetivo_tecnologico.contratos[] declara por superficie su forma (campos o columnas, en orden y con su tipo) y su clave (lo que hace único a cada dato). Cada parte tiene un id como un invariante (IDInvariante de «superficie · forma: …» y «superficie · clave: …») y se cita igual. DATA-01 reconoce el borde por llamadas comunes en las líneas agregadas (archivo, formato, base de datos, red); la superficie es la definición que encierra la línea por sangría, o el archivo si esa es privada o no hay. Bloquea solo si ninguna prueba la ejercita (la nombra o, si es un archivo, lleva su nombre); lo que falta del contrato es DATA-03. La persona, 2026-12-08: «las pruebas son prioridad, el resto complementario», y luego «el tener contrato para los datos debería ser como el else, que viene activado por defecto»: DATA-03 bloquea con la política contratos_de_datos, un puntero encendido aunque policies.yaml no la nombre (como deploy_gate), y se apaga con contratos_de_datos: false. Lo que QDD define como calidad puede ser opcional, pero viene activado. DATA-02 mira la forma y la clave en la ficha contra HEAD y, en cada prueba que cita un contrato, la región de su definición (con sus comentarios de arriba y el preámbulo del archivo). Lo que la persona respondió vive en la carpeta central (contratos/<clave del repositorio>/<huella>.json): la clave es la misma en todos los worktrees, así el panel del checkout principal ve lo que frena un worktree. Medido antes (repetir.py, pedido 10): sin contrato la IA rompió el CSV entregado 7/20 veces con QDD y 6/10 sola, y las 14 roturas editaron la aserción existente; DATA-02 las habría frenado todas.'
+        - 'Drift no cuenta el commit que trae la aprobación (FND-381, 2026-12-08): el método aprueba la ficha y commitea el código con ella, y ese commit cambia su revisado_en_commit. Antes contaba, y toda ficha aprobada así quedaba «cambiada en 1 commit»: 19 de 38 fichas de QDD al encender module_heart.'
+        - 'Un .diff o .patch guardado (una referencia, un fixture) no es código del módulo: la regla de contratos de datos no lee sus líneas (FND-387, esParche). El mismo código en un archivo fuente sí pide su prueba y su contrato.'
+        - 'HEART-02 cuenta lo que falta commitear (FND-392, 2026-12-08): el audit local corre antes del commit y solo contaba commits, así que un cambio sin volver a aprobar la ficha pasaba en local y lo frenaba el CI (PR #462). Aprobar la ficha sobre el HEAD actual da por revisado lo que falta commitear.'
+        - 'Mejora medida (RFC 0034; la persona eligió «Por ficha, frena sin medir», 2026-12-12): la ficha tiene mejoras, una lista de registros con fecha, que, metrica, antes, despues, como, calidad y significa. DeclaracionDelCambio compara la ficha con la que estaba aprobada en HEAD: el código cambiado en sus rutas (sin pruebas ni documentación) queda declarado si el cambio trae un finding (arreglo), un invariante nuevo (funcionalidad nueva) o un registro de mejora nuevo. Medido antes de decidir en 300 PRs de QDD: deducirlo del diff no basta. El contexto muestra las mejoras para que la próxima sesión sepa qué se ganó y cómo volver a medirlo.'
+        - 'Promesas aprobadas (RFC 0030, parte 2 con fichas; la persona eligió «Frena y tú apruebas», 2026-12-12): una prueba que cita un invariante de una ficha que en HEAD estaba aprobada demuestra una intención ya prometida. Si su trozo pierde o cambia líneas, CambiosDeContrato lo anota con tipo promesa y va por el mismo camino que DATA-02: HEART-07-PROMESA-CAMBIADA, registro central y botón del panel. El invariante se lee de HEAD, así que reescribirlo en el mismo cambio no lo esquiva. Una ficha en borrador no promete nada todavía. La política promesas_aprobadas viene encendida; con false queda el aviso HEART-06. Medido antes de decidir: en el repo de QDD habría frenado 18 de los últimos 300 PRs.'
     invariantes:
+        - Un cambio sin commitear en las rutas de una ficha aprobada cuenta como desfase, salvo que la ficha se haya aprobado sobre el HEAD actual.
+        - Los datos que escribe QDD (el estado por tareas y las áreas de datos de un blueprint) no cuentan como desfase de una ficha aunque estén en sus rutas; el código del módulo sí.
+        - Un cambio sin commitear que hace escribir o leer datos en una superficie que ninguna prueba ejercita bloquea qdd audit (DATA-01). Con prueba, lo que falta de su contrato en la ficha también bloquea (DATA-03) mientras la política contratos_de_datos esté encendida, y lo está aunque policies.yaml no la nombre; con contratos_de_datos false solo se recomienda.
+        - Un cambio a un contrato de datos ya entregado (su forma o su clave en la ficha, o una prueba que lo cita) bloquea qdd audit hasta que la persona lo aprueba en el panel o el teléfono; su sí vale solo para ese cambio exacto, y la IA no puede responderlo (puerta persona) ni el modo goal lo responde (DATA-02).
+        - Lo que la persona respondió sobre un cambio de contrato vive en la carpeta central de QDD, fuera del repositorio; un cambio ya respondido no vuelve a preguntarse, y con el no la IA recibe qué hacer.
         - Una ficha guardada por una IA queda en borrador; solo una persona (o quien tenga la aprobación delegada) la aprueba.
         - 'Un invariante solo cuenta como probado si una prueba cita su id actual: cambiar el texto de la promesa invalida las citas viejas hasta que alguien revise la prueba y la cite de nuevo.'
+        - 'Un «cambia» que no calza con exactamente una decisión o invariante, o que viene sin texto, no guarda nada de ese agregar: la ficha nunca queda a medias.'
+        - 'HEART-06 no cuenta mover una línea de lugar dentro del mismo archivo, una línea en blanco, un comentario ni un archivo de pruebas nuevo: solo lo que una prueba existente dejó de esperar.'
+        - Código cambiado dentro de las rutas de una ficha que en HEAD estaba aprobada queda declarado solo si el mismo cambio trae un finding, un invariante nuevo o un registro de mejora nuevo; documentación, pruebas y fichas en borrador o nuevas no piden nada (RFC 0034).
+        - Un registro de mejora está medido solo si tiene todos sus campos, calidad incluida, y antes y despues son números de la misma métrica (RFC 0034).
+        - Una prueba que cita un invariante de una ficha aprobada en HEAD y ahora espera otra cosa bloquea qdd audit hasta que la persona aprueba ese cambio exacto, aunque el mismo cambio reescriba el invariante; con promesas_aprobadas false es solo el aviso HEART-06 (HEART-07).
+    contratos:
+        - superficie: cli/pkg/contratos/registro.go
+          forma: un JSON por cambio en <carpeta central>/contratos/<clave del repositorio>/<huella>.json con ficha, superficie, archivo, antes (lista), ahora (lista), huella, carpeta, estado (pendiente, aprobado o rechazado), pedido (fecha), respondido (fecha, opcional) y dispositivo (opcional)
+          clave: 'huella: 12 hexadecimales del sha256 de archivo, antes y ahora; un archivo por huella, así el mismo cambio nunca se anota dos veces'
+        - superficie: cli/cmd/consola_contrato_datos.go
+          forma: una línea JSON en la salida con estado (aprobado o rechazado) y mensaje (lo que el panel le pasa a la IA)
+          clave: 'la huella del id contrato:<huella>: cada cambio se responde una sola vez y un segundo clic se rechaza'
 pruebas:
     comandos:
         - cd cli && go test ./pkg/modules/ ./pkg/blueprints/ -run 'Module|Ficha|Conformar|Conformidad'
-ultima_revision: "2026-12-04"
-revisado_en_commit: a55d04ae1bc0
+        - cd cli && go test -count=1 ./pkg/modules/ -run Agregar && go test -count=1 ./cmd/ -run ModuleSave
+ultima_revision: "2026-12-13"
+revisado_en_commit: e4142074c8ac

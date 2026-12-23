@@ -5,6 +5,8 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 )
 
@@ -12,6 +14,7 @@ import (
 func RunBeyondLimitsCheck(cwd string) []Violation {
 	var violations []Violation
 	fset := token.NewFileSet()
+	conBase := map[string]bool{}
 
 	walkProject(cwd, func(path string, d os.DirEntry, err error) error {
 		if shouldSkipBeyondLimitsPath(path, d, err) {
@@ -23,7 +26,13 @@ func RunBeyondLimitsCheck(cwd string) []Violation {
 			return nil
 		}
 
-		checkBeyondLimitsNode(path, node, fset, &violations)
+		dir := filepath.Dir(path)
+		usa, visto := conBase[dir]
+		if !visto {
+			usa = paqueteUsaBase(dir)
+			conBase[dir] = usa
+		}
+		checkBeyondLimitsNode(path, node, fset, usa, &violations)
 		return nil
 	})
 
@@ -37,7 +46,7 @@ func shouldSkipBeyondLimitsPath(path string, d os.DirEntry, err error) bool {
 	return strings.Contains(path, "node_modules") || strings.Contains(path, ".git")
 }
 
-func checkBeyondLimitsNode(path string, node *ast.File, fset *token.FileSet, violations *[]Violation) {
+func checkBeyondLimitsNode(path string, node *ast.File, fset *token.FileSet, usaBase bool, violations *[]Violation) {
 	ast.Inspect(node, func(n ast.Node) bool {
 		callExpr, ok := n.(*ast.CallExpr)
 		if !ok {
@@ -45,7 +54,9 @@ func checkBeyondLimitsNode(path string, node *ast.File, fset *token.FileSet, vio
 		}
 
 		checkPanicUsage(path, callExpr, fset, violations)
-		checkContextlessDBQuery(path, callExpr, fset, violations)
+		if usaBase {
+			checkContextlessDBQuery(path, callExpr, fset, violations)
+		}
 
 		return true
 	})
@@ -80,6 +91,10 @@ func checkContextlessDBQuery(path string, callExpr *ast.CallExpr, fset *token.Fi
 	if method == "Query" && len(callExpr.Args) == 0 {
 		return
 	}
+	// pgx y similares piden el contexto como primer argumento: ya lo lleva (MEJ-118).
+	if len(callExpr.Args) > 0 && esContexto(callExpr.Args[0]) {
+		return
+	}
 	if method == "Query" || method == "QueryRow" || method == "Exec" {
 		pos := fset.Position(selExpr.Pos())
 		*violations = append(*violations, Violation{
@@ -90,4 +105,69 @@ func checkContextlessDBQuery(path string, callExpr *ast.CallExpr, fset *token.Fi
 			Line:        pos.Line,
 		})
 	}
+}
+
+// bibliotecasDeBase son los prefijos de importación que hacen consultas a una base. Sin tipos, que el paquete importe
+// una es la evidencia de que su Query, QueryRow o Exec va a la base; sin ninguna, el método es de dominio (MEJ-118).
+var bibliotecasDeBase = []string{
+	"database/sql", "github.com/jmoiron/sqlx", "github.com/jackc/pgx", "github.com/lib/pq", "gorm.io/gorm",
+	"github.com/jinzhu/gorm", "github.com/uptrace/bun", "github.com/go-pg/pg", "github.com/go-sql-driver/mysql",
+	"github.com/mattn/go-sqlite3", "modernc.org/sqlite", "entgo.io/ent", "xorm.io/xorm",
+}
+
+// paqueteUsaBase: algún .go de la carpeta (el paquete, con sus pruebas) importa una biblioteca de base de datos.
+func paqueteUsaBase(dir string) bool {
+	entradas, err := os.ReadDir(dir)
+	if err != nil {
+		return true
+	}
+	fset := token.NewFileSet()
+	for _, e := range entradas {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".go") {
+			continue
+		}
+		f, err := parser.ParseFile(fset, filepath.Join(dir, e.Name()), nil, parser.ImportsOnly)
+		if err != nil {
+			continue
+		}
+		if importaBase(f) {
+			return true
+		}
+	}
+	return false
+}
+
+func importaBase(f *ast.File) bool {
+	for _, imp := range f.Imports {
+		ruta, err := strconv.Unquote(imp.Path.Value)
+		if err != nil {
+			continue
+		}
+		for _, b := range bibliotecasDeBase {
+			if ruta == b || strings.HasPrefix(ruta, b+"/") {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// esContexto reconoce un contexto por su forma: ctx (o algo que termina en ctx o Ctx), context.X() o x.Context().
+func esContexto(arg ast.Expr) bool {
+	if id, ok := arg.(*ast.Ident); ok {
+		nombre := strings.ToLower(id.Name)
+		return nombre == "ctx" || strings.HasSuffix(nombre, "ctx")
+	}
+	llamada, ok := arg.(*ast.CallExpr)
+	if !ok {
+		return false
+	}
+	sel, ok := llamada.Fun.(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	if paquete, ok := sel.X.(*ast.Ident); ok && paquete.Name == "context" {
+		return true
+	}
+	return sel.Sel.Name == "Context"
 }

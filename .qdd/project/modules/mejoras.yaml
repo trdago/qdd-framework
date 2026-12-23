@@ -27,6 +27,7 @@ objetivo_tecnologico:
         - 'Cómo se cerró un issue (FND-207, MEJ-066, 2026-11-15): el ciclo solo lee los abiertos, así que antes de descartar un MEJ de la cola cuyo issue ya no está, pregunta su state_reason (Fuentes.Cerrado, gh api repos/<repo>/issues/<n>). Si es completed, el MEJ queda hecho y sin pedido de cierre; con otro motivo, queda descartado; si no se puede saber, sigue en la cola con un aviso. El pedido gh issue close sale solo para un issue que ese mismo ciclo vio abierto; uno ya cerrado (por el PR o a mano) se marca como pedido sin dejar pedido, y sin leer GitHub se espera al próximo ciclo.'
     invariantes:
         - Nunca hay más de 2 tareas abiertas de la cola en el objetivo mejora-continua.
+        - 'Quien reporta a otro proyecto de la máquina sigue su pedido con qdd mejoras lista --proyecto: lo ve esperando el próximo ciclo y después como mejora con su estado, sin depender de una sesión abierta (MEJ-071).'
         - Un reporte o issue entra a la cola una sola vez, y correr el ciclo dos veces seguidas sin cambios no cambia nada.
         - 'Si una fuente falla (no hay gh, no hay red), esa fuente se salta y se dice por qué; un remote que no es de GitHub no es una falla: la fuente no aplica y no se avisa. El resto del ciclo sigue y nada se pierde.'
         - El ciclo no llama a ningún modelo y no publica nada en GitHub.
@@ -37,5 +38,5 @@ fuentes:
     - cli/pkg/estado/objetivos.go
     - cli/pkg/consola/preguntas.go
     - cli/pkg/remoto/registro/registro.go
-ultima_revision: "2026-11-21"
-revisado_en_commit: 42a06e10cd55
+ultima_revision: "2026-12-14"
+revisado_en_commit: ba22430c3ed3

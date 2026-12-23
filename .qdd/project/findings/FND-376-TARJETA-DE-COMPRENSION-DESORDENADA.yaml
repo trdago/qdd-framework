@@ -1,0 +1,9 @@
+id: "FND-376"
+title: "La tarjeta de comprensión se veía desordenada: líneas largas a la columna 0, secciones pegadas y respuestas de a dos"
+description: "2026-12-07, la persona mandó una captura de la tarjeta de #437 en el panel: «se ve muy desordenado». La sangría de la tarjeta eran tres espacios dentro de cada texto, así que la segunda línea de un texto largo («Antes: …», «Ahora: …», «Qué espero de ti») volvía a la columna 0. Los títulos de sección (Qué cambia, Para qué, La pregunta) iban pegados al texto anterior, con size caption que la terminal no distingue. Las cuatro alternativas se repartían de a dos por línea con anchos distintos, y «Explícame» quedaba entre la pregunta y sus respuestas."
+impact: "La persona tiene que leer la tarjeta para integrar un PR: si cuesta leerla, responde sin entender o la salta, y eso le quita sentido a la comprensión antes de integrar (RFC 0028)."
+action_taken: "comprensionDe y el pedido con comprensión en tarjeta (hooks/register.js de qdd-tareas): la sangría la pone una caja (comp-cuerpo, paddingLeft 3) y los textos no llevan espacios; cada sección es una caja con marginTop 1 y título atenuado; las alternativas van en columna, una por línea; «Explícame» va después, atenuado; el comando y la carpeta van al pie, separados."
+test_result: "tests/comprension.test.ts «la tarjeta se lee ordenada»: falló con el register.js anterior (paddingLeft indefinido) y pasa; claude plugin test 394/394."
+status: resolved
+detectado_por: persona
+date: "2026-12-07"

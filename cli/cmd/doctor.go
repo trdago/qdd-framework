@@ -126,6 +126,9 @@ func runDeterministicChecks(projectPath string) *Checklist {
 	if g := buildVerificacionesChecks(projectPath); len(g.Items) > 0 {
 		list.Groups = append(list.Groups, g)
 	}
+	if g := buildPoliticasChecks(projectPath); len(g.Items) > 0 {
+		list.Groups = append(list.Groups, g)
+	}
 	if g := buildGoalChecks(projectPath); len(g.Items) > 0 {
 		list.Groups = append(list.Groups, g)
 	}
@@ -662,6 +665,10 @@ func runSelectiveFixes(projectPath string, checklist *Checklist) {
 		}
 		if g.Name == grupoGoal {
 			repairGoal(projectPath, g)
+			continue
+		}
+		if g.Name == grupoPoliticas {
+			repairPoliticas(projectPath, g)
 			continue
 		}
 		if g.Name == grupoPuertas {

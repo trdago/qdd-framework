@@ -19,6 +19,9 @@ import (
 // ResponderLeido es la «respuesta» con la que la persona dice que leyó el relato.
 const ResponderLeido = "leido"
 
+// ResponderOtra es el botón «↻ Otra oportunidad» de un punto sin entender.
+const ResponderOtra = "otra"
+
 // PRDeMerge es el PR que integra un comando de pedido (el primero que nombra), o 0.
 func PRDeMerge(comando string) int {
 	m := reMergeaEnComando.FindStringSubmatch(comando)
@@ -54,8 +57,11 @@ func faltaEntender(root, comando string) string {
 
 func bloqueoComprension(r comprension.Registro) string {
 	p := r.Paso()
+	if p.Tipo == comprension.PasoSinEntender && r.OtraPedida != nil {
+		return fmt.Sprintf("Antes de integrar #%d: la IA te explica el punto %d y prepara preguntas nuevas", r.Banco.PR, p.Punto+1)
+	}
 	if p.Tipo == comprension.PasoSinEntender {
-		return fmt.Sprintf("Antes de integrar #%d: el punto %d quedó sin entender; pídele a la IA que te lo explique y prepare uno nuevo", r.Banco.PR, p.Punto+1)
+		return fmt.Sprintf("Antes de integrar #%d: el punto %d quedó sin entender; «↻ Otra oportunidad» le pide a la IA que te lo explique con preguntas nuevas", r.Banco.PR, p.Punto+1)
 	}
 	if len(r.Banco.Puntos) == 1 {
 		return fmt.Sprintf("Antes de integrar #%d: responde su tarjeta (%s)", r.Banco.PR, r.Constancia())
@@ -82,6 +88,28 @@ func ResponderComprension(root, id, eleccion, dispositivo string, now time.Time)
 		return comprension.Vista{}, err
 	}
 	return r.Vista(), comprension.Guardar(home, r)
+}
+
+// OtraOportunidad: la persona, con un punto sin entender, toca «↻ Otra oportunidad» en el panel o el teléfono. Queda
+// anotado y devuelve la vista y el mensaje que el panel le pasa a la IA (la persona, 2026-12-07).
+func OtraOportunidad(root, id, dispositivo string, now time.Time) (comprension.Vista, string, error) {
+	p, ok := pedidoPorID(root, strings.TrimPrefix(id, prefijoPedido))
+	if !ok {
+		return comprension.Vista{}, "", fmt.Errorf("no hay un pedido '%s' en la cola", id)
+	}
+	r, ok := registroDeMerge(root, p.Comando)
+	if !ok {
+		return comprension.Vista{}, "", fmt.Errorf("el pedido %s no integra un PR con preguntas preparadas", id)
+	}
+	mensaje, err := comprension.PedirOtraOportunidad(&r, dispositivo, now)
+	if err != nil {
+		return comprension.Vista{}, "", err
+	}
+	home, err := blueprints.Home()
+	if err != nil {
+		return comprension.Vista{}, "", err
+	}
+	return r.Vista(), mensaje, comprension.Guardar(home, r)
 }
 
 func aplicarEleccion(r *comprension.Registro, eleccion, dispositivo string, now time.Time) error {

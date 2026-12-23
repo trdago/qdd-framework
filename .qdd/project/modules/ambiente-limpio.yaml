@@ -28,5 +28,5 @@ pruebas:
     comandos:
         - e2e/limpio/certificar.sh
         - e2e/limpio/certificar.sh --version <versión publicada>
-ultima_revision: "2026-11-20"
-revisado_en_commit: 67c96cb31c2e
+ultima_revision: "2026-12-08"
+revisado_en_commit: 37478140f042

@@ -17,6 +17,7 @@ objetivo_tecnologico:
         - 'Los PRs que qdd ofrece solo no se corren: también son de otras sesiones.'
         - 'Sin tool MCP: la IA no tiene nada que hacer con el modo y tools/list está al borde del presupuesto.'
         - Si otra terminal del proyecto trabajó en los últimos 2 min, no se le recuerda a la que mira.
+        - 'Una tarea en curso en otra sesión no se le recuerda a esta (FND-375, 2026-12-07): con pulso vivo de qdd_estado activar es de esa sesión. Si solo quedan esas, no hay recordatorio ni se cuenta uno, y el modo no se pausa. Sin id de sesión no se filtra.'
         - 'Sesión del ciclo (FND-294, 2026-11-22): qdd goal ciclo --sesion late esa sesión, porque la pide ella cada 5 s; sin QDD Móvil el mod late cada 60 s y VidaSesion es 30 s, y la vista decía «pausado · sin consola» con la sesión trabajando. Un ciclo sin ninguna sesión abierta no recuerda ni cuenta recordatorios: nadie puede avanzar.'
         - 'Lo personal se reconoce por palabras, sin modelos (FND-337): la marca Personal la pone la IA, y la lista de patrones atrapa lo que no marcó. Un falso positivo solo pausa el modo hasta que la persona responde; un falso negativo decide por ella, así que la lista prefiere esperar. Se mira la opción recomendada y no las descripciones, que explican código con verbos como «elimina la duplicación».'
     invariantes:
@@ -42,5 +43,5 @@ pruebas:
 fuentes:
     - rfcs/0015-modo-goal.md
     - rfcs/0013-consola-remota.md
-ultima_revision: "2026-12-04"
-revisado_en_commit: a55d04ae1bc0
+ultima_revision: "2026-12-07"
+revisado_en_commit: 053648886fdc

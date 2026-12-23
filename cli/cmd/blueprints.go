@@ -3,6 +3,7 @@ package cmd
 import (
 	"bufio"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -144,7 +145,7 @@ func init() {
 	blueprintAddCmd.Flags().StringVar(&blueprintPaquete, "paquete", "", "importa un paquete declarado en el catalogo.yaml del repositorio")
 	blueprintAddCmd.Flags().BoolVar(&blueprintTodos, "todos", false, "importa todos los blueprints del repositorio")
 	blueprintAddCmd.Flags().BoolVar(&blueprintReemplazar, "reemplazar", false, "reemplaza un blueprint importado desde otra fuente por el de este origen")
-	for _, c := range []*cobra.Command{blueprintContributeCmd, blueprintProposeCmd} {
+	for _, c := range []*cobra.Command{blueprintContributeCmd, blueprintProposeCmd, blueprintCertifyCmd} {
 		c.Flags().StringVar(&blueprintOrigen, "origen", "", "fuente (repositorio) de un blueprint nuevo; por defecto, la de la organización")
 	}
 	blueprintReleaseCmd.Flags().StringVar(&blueprintOrigen, "origen", "", "fuente (repositorio) que se etiqueta; por defecto, la de la organización")
@@ -504,6 +505,10 @@ func runBlueprintContribute(cmd *cobra.Command, args []string) {
 		fmt.Printf("[!] %v\n", err)
 		os.Exit(1)
 	}
+	if err := blueprints.ManifiestoIlegible(ap.Carpeta); err != nil {
+		fmt.Printf("[!] Aporte en la rama %s, pero %v. Corrígelo (un «:» dentro de un texto va entre comillas) y vuelve a correr qdd blueprint contribute %s.\n", ap.Rama, err, args[0])
+		os.Exit(1)
+	}
 	fmt.Printf("[+] Aporte listo en la rama %s de %s.\n", ap.Rama, ap.Repo)
 	fmt.Printf("    Edita el blueprint aquí: %s\n", ap.Carpeta)
 	if m := blueprints.MapaDeSecciones(ap.Carpeta); m != "" {
@@ -535,8 +540,9 @@ func runBlueprintPropose(cmd *cobra.Command, args []string) {
 func runBlueprintRelease(cmd *cobra.Command, args []string) {
 	pub, err := blueprints.Publicar(modulesRoot(), blueprintOrigen)
 	if err != nil {
-		fmt.Printf("[!] %v\n", err)
-		os.Exit(1)
+		dice, codigo := salidaDeRelease(err)
+		fmt.Println(dice)
+		os.Exit(codigo)
 	}
 	fmt.Printf("[+] Publicada la versión %s (cambio %s).\n", pub.Tag, pub.Cambio)
 	if pub.Via != "" {
@@ -546,6 +552,15 @@ func runBlueprintRelease(cmd *cobra.Command, args []string) {
 		fmt.Printf("    - %s: %s → %s\n", c.ID, c.Actual, c.Disponible)
 	}
 	fmt.Println("    Cada proyecto la recibe con: qdd blueprint sync")
+}
+
+// salidaDeRelease: sin cambios desde el último tag ya está publicado y sale con 0 (MEJ-112: un pedido de release
+// fallaba con 1 cuando no quedaba nada que etiquetar); otro error sale con 1.
+func salidaDeRelease(err error) (string, int) {
+	if errors.Is(err, blueprints.ErrSinCambios) {
+		return fmt.Sprintf("[=] Ya publicado: %v. No hay nada que etiquetar.", err), 0
+	}
+	return fmt.Sprintf("[!] %v", err), 1
 }
 
 // migrationNotice migra, una sola vez, los blueprints del esquema anterior

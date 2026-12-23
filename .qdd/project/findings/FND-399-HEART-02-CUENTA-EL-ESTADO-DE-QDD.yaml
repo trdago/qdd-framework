@@ -1,0 +1,9 @@
+id: "FND-399"
+title: "HEART-02 pedía volver a aprobar la ficha estado-por-tareas en cada commit, porque su ruta es el propio estado.yaml"
+description: "Reportado 2026-12-12 desde otro proyecto (MEJ-143, rc.22): con el blueprint estado-por-tareas aplicado, la ficha tiene por ruta .qdd/project/estado.yaml. QDD escribe ese archivo en cada avance y se commitea con el trabajo; Drift contaba cada uno de esos commits como un cambio del módulo."
+impact: "Cada commit dejaba la ficha «cambiada» y qdd audit bloqueaba con HEART-02-STALE-RECORD; el modo goal se quedaba esperando a la persona para volver a aprobarla. Pasó dos veces el mismo día."
+action_taken: "Drift cuenta solo el código del módulo: quita de las rutas los datos que escribe QDD (DatosDeQDD, AreasDeDatos) y, si una ruta los contiene, los excluye con pathspecs de git. Una ficha cuyas rutas son solo datos de QDD no se desfasa. Invariante fichas#7b03fc3a."
+test_result: "TestDrift_LosDatosQueEscribeQDDNoCuentan_FND399 (ficha solo con estado.yaml, ficha con código y estado.yaml, ficha con ruta «.») falla sin el arreglo y pasa con él; sin la exclusión por pathspec falla la ficha con ruta «.»; go test ./pkg/modules ./pkg/audit pasa."
+status: resolved
+detectado_por: otro_proyecto
+date: "2026-12-13"

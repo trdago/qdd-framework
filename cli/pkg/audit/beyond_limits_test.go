@@ -11,8 +11,14 @@ import (
 
 func lineasCert021(t *testing.T, cuerpo string) int {
 	t.Helper()
+	return lineasCert021Con(t, `import "database/sql"`, cuerpo)
+}
+
+// lineasCert021Con escribe un paquete con esas importaciones y ese cuerpo, y cuenta lo que marca CERT-021.
+func lineasCert021Con(t *testing.T, importa, cuerpo string) int {
+	t.Helper()
 	dir := t.TempDir()
-	fuente := "package p\n\nfunc f() {\n" + cuerpo + "\n}\n"
+	fuente := "package p\n\n" + importa + "\n\nfunc f() {\n" + cuerpo + "\n}\n"
 	if err := os.WriteFile(filepath.Join(dir, "a.go"), []byte(fuente), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +44,7 @@ func TestCert021_LeerLaQueryStringNoEsUnaConsulta_FND134(t *testing.T) {
 	}
 }
 
-// contrato: reglas-go#af099fdf
+// contrato: reglas-go#d80d6f33
 func TestCert021_SiguenMarcadasLasConsultasSinContexto_FND134(t *testing.T) {
 	for _, cuerpo := range []string{
 		`filas, err := db.Query("select 1")`,
@@ -54,7 +60,7 @@ func TestCert021_SiguenMarcadasLasConsultasSinContexto_FND134(t *testing.T) {
 }
 
 // La variante con Context de cada consulta no se marca: es la que la regla pide.
-// contrato: reglas-go#af099fdf
+// contrato: reglas-go#d80d6f33
 func TestCert021_LaVarianteConContextNoSeMarca(t *testing.T) {
 	for _, cuerpo := range []string{
 		`filas, err := db.QueryContext(ctx, "select 1")`,

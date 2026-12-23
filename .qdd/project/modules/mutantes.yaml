@@ -1,0 +1,29 @@
+id: mutantes
+nombre: Mutantes sobre el cambio (calidad adversarial, fase 1)
+estado: aprobado
+rutas:
+    - cli/pkg/mutantes
+    - cli/cmd/mutantes.go
+objetivo_operativo:
+    problema: 'La misma IA escribe el código y sus pruebas: una prueba débil pasa igual y nada lo dice. En la repetición 5 del RFC 0030 una regresión la vieron las pruebas ocultas, no QDD. Contar pruebas no dice cuántos errores atraparían.'
+    usuarios: Las IAs que cambian código con QDD y la persona que juzga si sus pruebas protegen lo que cambió; también la medición del RFC 0030.
+    criterio_de_exito: qdd mutantes dice, sin IA y en segundos o pocos minutos, qué líneas que cambiaron no protegen las pruebas (archivo, línea, mutación y comando), deja cada archivo como estaba y da el mismo resultado con la misma entrada.
+    caso_real: '2026-12-07 (RFC 0031, aceptada la fase 1 por la persona): medir si las pruebas que deja QDD atrapan más errores que las de Claude solo en los proyectos del RFC 0030, y no solo si son más.'
+objetivo_tecnologico:
+    arquitectura: 'pkg/mutantes: generar.go (DeLinea, Elegir: operaciones de texto sobre una línea) y correr.go (DelCambio: líneas de git diff -U0 desde la base y archivos nuevos; Correr: pone cada mutante, corre las pruebas en su grupo de procesos y devuelve el archivo). cmd/mutantes.go elige el comando de la ficha que cubre el archivo (modules.Covering) o --comando.'
+    decisiones:
+        - 'Operaciones de texto, iguales para cualquier lenguaje, en orden fijo: comparación (===, !==, <=, >=, ==, !=, y < o > con espacios), lógico (&&, ||, and, or), aritmética (+ y - con espacios), booleano (true/false con bordes de palabra) y, si nada calza, sumar 1 al primer entero suelto. El primero que calza es el mutante de esa línea: uno por línea. No se usa una herramienta por lenguaje (Stryker, mutmut, go-mutesting) para no atar QDD a instalarla en cada proyecto.'
+        - 'Nunca se muta texto entre comillas, un comentario al final de la línea (// o, en .py, #), una línea que empieza con import, from, package, using, #, //, /*, *, -- o @, un archivo de pruebas (modules.EsArchivoDePruebas), uno de .qdd/ ni uno que no sea de código por su extensión. Tampoco una línea dentro de un texto o comentario de varias líneas, o que lo abre o lo cierra (EnBloque: triple comilla en Python; /* */ y la comilla invertida en lo demás): en la primera medición sobrevivieron dos mutantes dentro de docstrings.'
+        - El comando de pruebas es el de la primera ficha que cubre el archivo (sus pruebas.comandos unidos con &&) o --comando; un archivo sin comando queda «sin pruebas», no atrapado. Con --comando no se lee ninguna ficha, así que corre también en un repositorio sin QDD (el gatekeeper lo deja pasar). Antes de mutar corre cada comando sin mutantes. El tope de cada corrida es --tope o tres veces lo que tardó sin mutantes, con mínimo 10 s; al vencer se corta el grupo de procesos entero y cuenta como atrapado (tiempo). Una salida con un error de sintaxis o de compilación cuenta aparte (no compila) y no entra al puntaje.
+        - 'El puntaje es atrapados (con los de tiempo) sobre atrapados más sobrevivientes; -1 si ninguno dice nada. Por ahora es un comando: el audit no lo pide hasta medirlo (fase 2 del RFC 0031).'
+    invariantes:
+        - Cada archivo mutado vuelve a quedar byte a byte como estaba después de su corrida, sea cual sea el resultado de las pruebas.
+        - Si las pruebas ya fallan sin mutantes, no se pone ningún mutante y el comando lo dice.
+        - 'La misma entrada da los mismos mutantes en el mismo orden: Elegir reparte parejo del primero al último, sin azar.'
+pruebas:
+    comandos:
+        - cd cli && go test -count=1 ./pkg/mutantes/ && go test -count=1 ./cmd/ -run Mutantes
+fuentes:
+    - rfcs/0031-calidad-adversarial.md
+ultima_revision: "2026-12-07"
+revisado_en_commit: 673ed8782e39

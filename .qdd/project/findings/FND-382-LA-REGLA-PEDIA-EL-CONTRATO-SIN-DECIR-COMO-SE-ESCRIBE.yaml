@@ -1,0 +1,9 @@
+id: "FND-382"
+title: "DATA-01 y DATA-03 pedían anotar el contrato sin decir cómo se escribe en la ficha"
+description: "Observado 2026-12-08 en la validación del RFC 0032 (pedido 05, 10 sesiones sin MCP). DATA-01 decía «anota el contrato en la ficha» y DATA-03 mandaba a qdd_module_save, que sin MCP no existe. Para deducir el formato, la IA buscó en ~/.qdd y corrió strings sobre el binario de qdd. La auditoría de las sesiones las marcó a todas como no limpias por salir del proyecto."
+impact: "Las 10 sesiones anotaron bien el contrato, pero gastando turnos en adivinar el formato, y saliendo del proyecto a leer el binario y la carpeta central. Una IA con menos recursos habría anotado un contrato mal formado o se habría saltado la regla."
+action_taken: "Los dos mensajes dicen ahora dónde va el contrato (objetivo_tecnologico.contratos, con qdd_module_save o editando el archivo de la ficha), con una línea de ejemplo con superficie, forma y clave. También dicen que «qdd modules context <archivo>» muestra los ids, y cómo los cita la prueba («contrato: <ficha>#<id>»)."
+test_result: "TestDatos_ElMensajeDiceComoSeEscribeElContrato_FND382 falla sin el arreglo y pasa con él; go test ./pkg/audit ./pkg/modules ./cmd pasan."
+status: resolved
+detectado_por: ia
+date: "2026-12-08"

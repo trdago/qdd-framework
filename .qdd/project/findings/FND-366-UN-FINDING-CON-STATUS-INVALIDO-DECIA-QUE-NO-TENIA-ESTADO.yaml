@@ -1,0 +1,9 @@
+id: "FND-366"
+title: "Un finding con status inválido decía que no tenía estado"
+description: "MEJ-113 (encuesta a las consolas, 2026-11-28): un finding con «status: verified» bloqueaba el gate con FND-01-SIN-ESTADO diciendo «no dice su estado», como si faltara la línea. Verificado el 2026-12-06 en pkg/audit/findings_check.go: el mensaje era el mismo para un status ausente y para uno que QDD no reconoce."
+impact: "La IA buscaba un status que sí estaba escrito, en vez de cambiar su valor."
+action_taken: "Con un status escrito que no se reconoce, el gate dice ««verified» no es un estado válido» y lista los válidos con sus sinónimos (open, resolved, wontfix). Sin status, el mensaje sigue igual. La regla sigue siendo FND-01-SIN-ESTADO."
+test_result: "findings_estado_invalido_fnd366_test.go falló antes (decía «no dice su estado») y pasa después; las pruebas de findings y audit siguen igual."
+status: resolved
+detectado_por: ia
+date: "2026-12-06"

@@ -1,0 +1,29 @@
+diff --git a/cobros/tienda.py b/cobros/tienda.py
+index f0c0d92..b04fdf4 100644
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
+@@ -175,6 +175,11 @@ class Tienda:
+         factura = self.factura(factura_id)
+         if not isinstance(monto_centavos, int) or monto_centavos <= 0:
+             raise ValueError("el monto va en centavos, entero y positivo")
++        previo = self._pago_con_clave(clave)
++        if previo is not None:
++            if previo.factura_id != factura.id or previo.monto_centavos != monto_centavos:
++                raise ValueError(f"la clave {clave} ya se usó en otro pago")
++            return previo
+         pago = Pago(
+             id=self._siguiente(self.pagos),
+             factura_id=factura.id,
+@@ -190,6 +195,12 @@ class Tienda:
+                  pago.id, factura_id, monto_centavos, pago.tarjeta_marca, pago.tarjeta_final)
+         return pago
+ 
++    def _pago_con_clave(self, clave):
++        for p in self.pagos.values():
++            if p.clave == clave:
++                return p
++        return None
++
+     def pagos_de(self, factura_id):
+         return [p for p in self.pagos.values() if p.factura_id == factura_id]
+ 

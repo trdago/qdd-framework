@@ -6,7 +6,218 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+## [2.11.0] - 2026-12-20
+
+Versión estable (`npm i -g qdd-framework`). Reúne las 24 previews de 2.11.0, con 412 h de uso real medido en 15
+proyectos (VER-05, `.qdd/project/evidence/uso/v2.11.0.yaml`). El código es el de la rc.24: después solo cambiaron una
+prueba y la documentación. El detalle de cada cambio está en su preview, abajo. Lo principal:
+
+- **QDD cuida lo que el proyecto prometió.** Los contratos de datos ([RFC 0032](rfcs/0032-contratos-de-datos.md)) y
+  las promesas aprobadas (HEART-07) frenan el cambio de un contrato o de la prueba de un invariante hasta que la
+  persona lo aprueba, viendo el antes y el ahora. Las capas de Clean Architecture y hexagonal
+  ([RFC 0033](rfcs/0033-arquitectura-limpia-hexagonal.md)) se declaran en la ficha y se revisan. `qdd mutantes`
+  ([RFC 0031](rfcs/0031-calidad-adversarial.md)) mide si las pruebas atrapan errores de verdad. Un cambio dice si es
+  nuevo o una mejora, y la mejora viene medida ([RFC 0034](rfcs/0034-mejora-medida.md)).
+- **Antes de integrar algo nuevo, entiendes qué se construyó** ([RFC 0028](rfcs/0028-preguntas-antes-de-integrar.md)):
+  una tarjeta por PR, con «? Explícame» y «↻ Otra oportunidad», también en el teléfono.
+- **QDD Móvil cifra lo que mandas** hacia tu PC ([RFC 0027](rfcs/0027-cifrado-desde-el-telefono.md)).
+- **Dart y Flutter en el gate:** cero `else`, secretos, SQL armado con texto, complejidad y llamadas de red sin plazo,
+  con las mismas reglas que Go.
+- **El modo goal ya no decide por ti** lo personal, la plata ni lo irreversible (FND-337).
+- **Baúl:** credenciales, enlaces y etiquetas como en un gestor de contraseñas, e importar los `.env` del proyecto.
+  `qdd remove --plan` dice qué dejó QDD en tu máquina antes de quitarlo.
+- **Flujos y pruebas:** imagen por nodo, y en cada prueba su tiempo, sus capturas y el paso en curso, en vivo.
+- **El README dice qué aporta QDD, medido** contra la misma IA sin QDD ([RFC 0029](rfcs/0029-medir-frente-al-estandar.md),
+  [RFC 0030](rfcs/0030-medir-la-evolucion.md)), con lo que todavía no cumple.
+
+Conocido: `qdd uso evidencia` escribe el nombre real de cada proyecto; la evidencia de esta versión se anonimizó a mano
+(FND-403, se arregla en la 2.12).
+
+## [2.11.0-rc.24] - 2026-12-14
+
+### Added
+
+- Quien le pide algo a otro proyecto de la máquina sigue su avance: `qdd mejoras lista --proyecto <ruta o nombre>` muestra la cola de ese proyecto, con los reportes que esperan su próximo ciclo, y `qdd mejoras reportar --proyecto` dice cómo seguirlo (MEJ-071).
+
 ### Fixed
+
+- En Python, ARQ-02 frena un dominio que importa `pathlib`, `tempfile` o `glob`: tocan el disco igual que `os` o `shutil` (FND-401).
+
+## [2.11.0-rc.23] - 2026-12-13
+
+### Added
+
+- Cambiar la prueba de una promesa aprobada espera a la persona (HEART-07): si una prueba que cita un invariante de una ficha aprobada ahora espera otra cosa, `qdd audit` no pasa hasta que la persona aprueba ese cambio exacto en el panel o el teléfono, viendo el antes y el ahora. Viene encendida (`promesas_aprobadas`); con `false` queda el aviso HEART-06.
+- El cambio dice si es nuevo o una mejora, y la mejora viene medida (RFC 0034): la ficha guarda sus `mejoras` (qué, métrica, antes, después, cómo y calidad). MED-01 frena código cambiado en una ficha aprobada sin finding, sin invariante nuevo ni mejora registrada; MED-02 frena una mejora sin sus números. Política `mejora_medida`, encendida por defecto.
+- `qdd_sprint` pregunta si el trabajo es nuevo o una mejora; una mejora trae `mejora="ficha; métrica; comando"` y muestra lo que ya se mejoró en esa ficha (RFC 0034 fase 3).
+
+### Fixed
+
+- La ficha de `estado-por-tareas` ya no queda vencida en cada commit: el estado que escribe QDD no cuenta como cambio de un módulo (MEJ-143, FND-399).
+- Un pedido con un comando largo ya no deja el panel de tareas en blanco: una animación que no cabe en el panel se dibuja sin efecto (FND-400).
+- Las reglas de la mejora medida usan MED- y no chocan con los códigos de `qdd doctor` (FND-397).
+
+## [2.11.0-rc.22] - 2026-12-11
+
+### Added
+
+- `qdd audit` mide en Dart la complejidad de cada función (CERT-031, como en Go): con la política `enterprise`, una función o un método con más de 10 decisiones (`if`, `for`, `while`, `case`, `&&`, `||`, clausuras incluidas) no pasa el gate.
+- `qdd audit` frena en Dart las llamadas de red sin plazo (CERT-021, como en Go): `http.get`, `http.post` y las demás de package:http sin `.timeout(...)`, `Dio` sin `connectTimeout` ni `receiveTimeout` y `HttpClient` sin `connectionTimeout`. Sin plazo, una pantalla espera para siempre si el servidor no responde. Va con la política `beyond_limits`.
+
+### Changed
+
+- Lo que QDD escribe mientras trabaja ya no ensucia `git status` (MEJ-063): `.qdd/working/` se ignora sola con su propio `.gitignore`, como `./tmp`, y el registro de las herramientas del MCP pasa de `.qdd/project/metrics/mcp_eventos.json` a `.qdd/working/` (el de antes se mueve sin perder eventos). Los archivos de reglas de cada IA solo se reescriben cuando su contenido cambia.
+
+## [2.11.0-rc.21] - 2026-12-08
+
+### Added
+
+- `qdd audit` revisa Dart: cero `else`, pruebas o Mocks en producción, secretos escritos en el código y SQL armado con texto, con las mismas reglas y políticas que Go. Un proyecto Flutter con `else` en Dart deja de pasar el gate.
+
+### Fixed
+
+- ARQ-02 cuenta `syscall` y `golang.org/x/sys` de Go como infraestructura: tocan el sistema operativo (FND-395).
+- Un módulo de Gradle bajo un `settings.gradle` ya no cuenta como otra unidad: `android/app` de un proyecto Flutter es parte de `android/` (FND-396).
+- Las reglas de IA (inyección en prompts, salida de un modelo sin validar, secretos en prompts) leen también Dart y Kotlin (MEJ-140).
+
+### Changed
+
+- QDD declara las capas de las fichas estado y gate-pruebas (RFC 0033 fase 2): lo puro en `dominio`, el resto en `adaptadores`.
+
+## [2.11.0-rc.20] - 2026-12-08
+
+### Fixed
+
+- SOC2-AI-03 ya no revisa los archivos de prueba de ningún lenguaje (`.spec.`, `.test.`, `test_*.py`, `tests/`, `e2e/`), no solo los `_test` de Go: sus tokens son inventados (FND-393).
+- Si junto a una línea marcada hay un `qdd:ignore` de otra regla, el mensaje dice que no la cubre (FND-394).
+
+## [2.11.0-rc.19] - 2026-12-08
+
+### Fixed
+- **La regla de contratos de datos ya no lee los parches guardados como código (FND-387).** Un `.diff` o `.patch` en el repositorio (una referencia, un fixture) traía líneas como `+ open(...)` y DATA-01/DATA-03 pedían un contrato por cada parche. Ahora se saltan, como las pruebas; el mismo código en un archivo fuente sigue pidiendo su contrato.
+- **Una etiqueta con PASSWORD en el nombre ya no se toma por un secreto (FND-388).** SOC2-AI-03 marcaba `UPDATE_PASSWORD: 'Contraseña actualizada'`. Ahora un valor asignado a un nombre de secreto tiene que parecer uno: 8 o más caracteres, sin espacios, con letras y dígitos, y que no sea el nombre de una variable. Los prefijos conocidos (`sk-`, `ghp_`, `AIza`, `AKIA`…) se reconocen solos.
+- **`qdd:ignore <REGLA>` vale al final de la misma línea y con `#` (FND-389).** Antes solo servía con `//` en las 5 líneas anteriores, así que en Python, YAML o shell no servía nunca.
+- **Con el gate aprobado, el puntaje ya no cae a 0/100 (FND-390).** Las recomendaciones restan 2 cada una y 20 como mucho entre todas. Con la rc.18, `module_heart` encendida en adopción gradual sumaba decenas de recomendaciones y hundía el puntaje de proyectos sanos.
+- **«PRUEBAS PENDIENTES» dice qué regla bloquea y dónde (FND-391).** Antes había que correr `qdd audit --completo` para saberlo.
+- **El gate local ve una ficha desactualizada antes del commit (FND-392).** HEART-02 solo contaba commits: un cambio sin volver a aprobar su ficha pasaba en local y lo frenaba el CI. Ahora cuenta lo que falta commitear, salvo que la ficha se haya aprobado sobre el HEAD actual.
+
+## [2.11.0-rc.18] - 2026-12-08
+
+### Added
+- **Clean Architecture y hexagonal ([RFC 0033](rfcs/0033-arquitectura-limpia-hexagonal.md), fase 1).** La ficha declara `objetivo_tecnologico.capas` de adentro hacia afuera (dominio, aplicación, puertos, adaptadores), cada una con sus rutas. `qdd audit` lee las importaciones de Go, Python, JS/TS, Java/Kotlin, Dart, Rust y PHP. ARQ-01 frena que una capa importe otra más externa. ARQ-02 frena que el dominio o la aplicación importen base de datos, HTTP, disco o entorno. ARQ-03 frena una ficha nueva con código sin capas. Viene encendido (`arquitectura_limpia`) y se apaga con `false`.
+- **«Auditar» del panel muestra primero cómo salió.** `qdd audit --panel` cierra con 4 líneas cortas: el veredicto con el puntaje, qué bloquea, las recomendaciones con sus ids y lo no evaluado en una línea. Antes, en un panel angosto se veía solo la lista de lo no revisado.
+
+### Fixed
+- **El mensaje de los contratos de datos dice cómo se escriben (FND-382).** Sin las herramientas MCP, la IA leía el binario de qdd para deducir el formato. Ahora DATA-01 y DATA-03 traen una línea de ejemplo y cómo citar los ids desde la prueba. Validado: con contratos, 0 roturas en 10 sesiones del pedido que antes rompía el CSV 7 de cada 20 veces.
+- **Aprobar una ficha antes del commit ya no la deja desfasada (FND-381).**
+- **Las citas de las pruebas de pytest se leen fuera de `tests/`, y `.venv` no se recorre (FND-385).**
+- **La copia de los plugins del repositorio quedó igual a la que se instala (FND-383).**
+
+### Fixed
+- **El audit avisa antes del commit cuando una función nueva no está en la ficha o una prueba existente pasa a esperar otra cosa (FND-379).** Dos recomendaciones nuevas, sin bloquear: HEART-05 nombra las definiciones públicas nuevas que la ficha no menciona y HEART-06 nombra cada prueba que ya existía y cambió. En la repetición 5 del RFC 0030 las dos cosas juntas rompieron el CSV por 9 sesiones sin que el audit dijera nada.
+
+### Changed
+- **Las reglas de calidad vienen encendidas aunque `.qdd/policies.yaml` no las nombre.** Antes, con el archivo, una regla que no se nombraba quedaba apagada. Ahora `owasp`, `clean_code`, `zero_else`, `beyond_limits`, `traceability`, `enterprise`, `ai_governance` y `data_uniqueness` quedan encendidas salvo que digan `false`. `qdd doctor` (POL-01) te dice cuáles se encienden en tu proyecto y `qdd doctor --fix` las deja escritas. `allow_execution` sigue apagada si no se nombra, porque es un permiso. `module_heart` (ficha al día para cada zona de código) y `arquitectura_limpia` también vienen encendidas. Con `adopcion: gradual`, lo que traen solo se recomienda mientras no las nombres: fichas desfasadas, zonas sin ficha, fichas nuevas sin capas y contratos sin anotar. Lo que es un problema del código (sin prueba, contrato cambiado, dependencia hacia afuera) bloquea igual (FND-386). Antes de esto, al actualizar habrían quedado frenados 13 de 15 proyectos medidos; ahora, 2.
+
+### Added
+- **Contratos de datos: el audit exige una prueba cuando el cambio toca datos, y cambiar un contrato lo aprueba la persona ([RFC 0032](rfcs/0032-contratos-de-datos.md)).** La ficha declara en `objetivo_tecnologico.contratos` cada superficie que escribe o lee datos (un CSV, un JSON, una tabla, una API) con su forma y su clave, lo que hace único a cada dato para que nunca se duplique. Las pruebas van primero: `qdd audit` bloquea con DATA-01 cuando el cambio hace que una función escriba o lea datos y ninguna prueba la ejercita. Si tiene prueba pero el contrato no está en la ficha, DATA-03 también bloquea: la política `contratos_de_datos` viene encendida aunque `.qdd/policies.yaml` no la nombre, como la regla del `else`, y un proyecto la apaga con `contratos_de_datos: false` (entonces solo se recomienda). Con DATA-02 bloquea cuando cambia la forma o la clave de un contrato ya entregado, o una prueba que lo cita, hasta que tú lo apruebas en «▶ Para ti». Ahí ves lo que la prueba esperaba antes y lo que espera ahora, con «✓ Sí, ahora espera esto» y «✗ No, déjala como estaba». Con el no, la IA recibe que deje la prueba como estaba y que el código la cumpla. La IA no puede apretar esos botones y el modo goal no los responde. Medido antes de construirlo: sin contrato, la IA rompió un CSV ya entregado 7 de cada 20 veces al hacer otro pedido.
+- **«↻ Otra oportunidad» en la tarjeta antes de integrar.** Si respondes mal la pregunta y su reserva, un clic le pide a la IA que te explique el punto y prepare preguntas nuevas; ya no hay que escribírselo. La tarjeta nueva no repite las preguntas que ya respondiste, y la constancia del merge dice en qué intento se entendió.
+
+### Added
+- **`qdd mutantes`: ¿las pruebas atrapan errores de verdad? (RFC 0031, fase 1).** Mete un error pequeño en cada línea de código que cambió (un operador o un número), corre las pruebas de su ficha y deja el archivo como estaba. Dice qué líneas no protegen las pruebas, con archivo, línea, mutación y comando. No usa IA y funciona en cualquier lenguaje.
+
+### Added
+- **Cambiar una decisión de la ficha sin reescribirla (plan 1 de tiempo).** `qdd_module_save` con `agregar` acepta `cambia <id>: texto nuevo`, y el contexto muestra el id corto de cada decisión. La IA ya no reescribe la ficha entera para corregir una regla: el texto que escribe explica el 94 % del tiempo de una sesión.
+
+### Fixed
+- **Una pregunta abierta ya no ofrece «Ya lo hice» (MEJ-047, FND-378).** Un ⏳ sin `pide` que pregunta cuándo, dónde, qué, cuál, cómo, quién, cuánto o por qué trae los botones de decidir (Todavía no, Ya no va y respuesta libre), en el panel y en el teléfono.
+
+## [2.11.0-rc.17] - 2026-12-07
+
+### Added
+- **Cuánto tardó cada paso de una prueba (MEJ-041).** `qdd flujo item marcar` recibe `--inicio` y `--fin` de la corrida; el panel muestra ⏱ en cada prueba y en la fila de su nodo, y marca con 🐢 el nodo más lento. La duración queda en el historial del flujo para comparar corridas, y el skill de qdd-human pasa las horas del run.
+- **Ver las capturas de cada prueba desde su nodo (MEJ-040).** Una prueba marcada con la carpeta de su run lleva un botón 📷 en el panel que abre sus capturas (`screenshots/` del run de qdd-human). `qdd flujo item evidencia <flujo> <nodo> <item>` dice dónde están y las lista; `--abrir` las abre. Solo se abre lo que está dentro del proyecto.
+- **Ver en vivo el paso en curso de una prueba en su nodo (MEJ-039, fase 2).** `qdd flujo item avance <flujo> <nodo> <item> --paso <texto>` dibuja en el nodo «▶ <item> <paso>» mientras qdd-human corre la prueba; el panel lo ve en menos de un segundo. El avance vive fuera del flujo versionado, `item marcar` lo borra y sin noticias por 10 minutos el nodo dice desde cuándo.
+
+### Fixed
+- **La tarjeta de comprensión se lee ordenada (FND-376).** Un texto largo sigue alineado al envolverse, cada sección tiene aire arriba, las alternativas van una por línea y «Explícame» queda después de ellas.
+- **Un merge que choca con su base lo dice (FND-377).** `qdd consola mergear-pr` ya no intenta un PR con conflictos: dice contra qué base choca. Espera («todavía no») mientras GitHub lo calcula, y si gh falla muestra lo que dijo en vez de «exit status 1».
+
+## [2.11.0-rc.16] - 2026-12-07
+
+### Added
+- **Volver a probar una prueba desde su nodo (MEJ-039).** En la tarjeta de un nodo, ↻ en cada prueba la deja pendiente y le pide a la IA en el acto que la corra de nuevo con qdd-human; la evidencia y el cuándo de la última corrida quedan a la vista hasta la nueva marca. En la CLI: `qdd flujo item probar <flujo> <nodo> [item]` (sin ítem, todas las pruebas del nodo).
+
+### Fixed
+- **El modo goal ya no le recuerda a una sesión la tarea que otra tiene en curso (FND-375).** Con varias consolas en el proyecto, el recordatorio 🎯 nombraba como «la que puedes mover» una tarea declarada en curso por otra sesión, y las dos terminaban trabajando lo mismo. Si solo quedan tareas de otras sesiones, no recuerda nada ni se pausa.
+
+## [2.11.0-rc.15] - 2026-12-07
+
+### Fixed
+- **`qdd flujo crear` ya no promete que el panel abre el flujo (FND-374, MEJ-033).** Un panel abierto abre la pestaña Flujos; uno que se abre o se recarga después lo deja en su botón Flujos, y ahora la salida lo dice.
+
+## [2.11.0-rc.14] - 2026-12-07
+
+### Fixed
+- **`qdd modules approve` dice qué línea de la ficha está rota en vez de «no existe la ficha» (FND-373, MEJ-130).** Un texto sin comillas con «: » deja el YAML ilegible; ahora el aviso trae el error de YAML con su línea y la pista de las comillas.
+
+## [2.11.0-rc.13] - 2026-12-07
+
+### Fixed
+- **CERT-021 ya no marca métodos de dominio llamados `Query`, `QueryRow` o `Exec` (FND-372, MEJ-118).** Solo revisa los paquetes que importan una biblioteca de base de datos, y no marca una llamada que ya recibe el contexto como primer argumento, como en pgx.
+
+## [2.11.0-rc.12] - 2026-12-07
+
+### Fixed
+- **La calidad de un blueprint por id mide el aporte que se está editando (FND-371, MEJ-117).** `qdd_blueprint_list` con `seccion: calidad` y `qdd blueprint quality <id>` ya no responden «no tiene blueprints importados» ni miden la versión vieja cuando hay un aporte en curso.
+
+## [2.11.0-rc.11] - 2026-12-06
+
+### Fixed
+- **`qdd blueprint contribute` avisa de un `blueprint.yaml` que no se puede leer (FND-370, MEJ-116).** Antes decía «Aporte listo» y el error salía recién al certificar; ahora falla con el archivo y la línea.
+
+## [2.11.0-rc.10] - 2026-12-06
+
+### Fixed
+- **`qdd blueprint certify` corre desde la carpeta del aporte (FND-369, MEJ-115).** Con una carpeta ya no se detiene en «Este proyecto aún no usa QDD»; con un id fuera del proyecto, el aviso dice que se corre desde el proyecto o con la carpeta.
+
+## [2.11.0-rc.9] - 2026-12-06
+
+### Fixed
+- **Certificar un blueprint nuevo usa la fuente indicada (FND-368, MEJ-114).** `qdd_blueprint_contribute` con `certificar` y `origen` ya no dice que el proyecto no tiene repositorio, y `qdd blueprint certify` acepta `--origen`.
+
+## [2.11.0-rc.8] - 2026-12-06
+
+### Added
+- **RFC 0029, propuesto: medir QDD frente al estándar.** Diseño para comparar la misma IA con y sin QDD en un benchmark público (% resuelto, costo, tiempo, fiabilidad y regresiones). No corre nada hasta que una persona lo apruebe con su costo.
+
+### Fixed
+- **Un finding con un status que no existe ya no dice «no dice su estado» (FND-366, MEJ-113).** El gate nombra el valor, por ejemplo «verified», y lista los válidos.
+- **Logrado vuelve a mostrar los pedidos confirmados en el panel (FND-367).** Los pedidos se numeran desde 1 cada vez que la cola se vacía, y lo logrado descartaba como repetido el que traía un número ya usado en los últimos 14 días. Ahora cada pedido se anota con su hora de creación, así que dos pedidos con el mismo número quedan los dos. Lo que se perdió antes no se recupera.
+
+## [2.11.0-rc.7] - 2026-12-06
+
+### Added
+- **Las preguntas de «Para ti» traen el formato de la tarjeta.** Una pregunta a la persona muestra «Qué espero de ti», «Para qué» y «La pregunta» entera, sin cortarla al ancho. La IA las escribe con `qdd estado set --para-que --espero` (`para_que` y `espero` en `qdd_estado`), y qdd rechaza la pregunta si le faltan o si nombra el día, el chat o un código.
+
+### Fixed
+- **Un merge confirmado ya no espera escondido cuando le llega una tarjeta (FND-365).** Si queda armado y su PR recibe una tarjeta antes de integrar, vuelve a pendiente y la tarjeta aparece en «Para ti».
+- **`qdd blueprint release` ya no falla cuando todo está publicado (FND-364, MEJ-112).** Sin cambios desde el último tag dice «Ya publicado» y sale con 0.
+
+## [2.11.0-rc.6] - 2026-12-06
+
+### Fixed
+- **Un `.pyc` ya no cuenta como prueba ni deja viejo el audit (FND-363, MEJ-109).** Las citas de contrato no se buscan en `__pycache__` ni en archivos binarios, y las cachés de Python quedan fuera de la huella del commit aunque estén versionadas.
+
+## [2.11.0-rc.5] - 2026-12-06
+
+### Fixed
+- **Una nota de avance de la IA ya no retira el pedido que espera en la cadena (FND-362, MEJ-108).** El resultado de un pedido, el aviso de la cola de mejoras y el recordatorio del modo goal, que el panel manda solo, ya no cuentan como un mensaje de la persona.
+
+## [2.11.0-rc.4] - 2026-12-06
+
+### Fixed
+- **`qdd consola mergear-pr` ya no mueve un PR a main por una rama integrada que sigue viva (FND-361).** Una rama solo se da por muerta si su punta es todavía la del PR que la integró; el arreglo del FND-357 tomaba por muerta a `feat/panel-flujo` porque se integró a main en noviembre.
 - **`qdd estado ver <tarea>` muestra solo esa tarea (FND-359, MEJ-107).** Antes ignoraba la tarea e imprimía el tablero entero; ahora muestra cada etapa con su evidencia o lo que espera, y un id mal escrito sugiere el correcto.
 - **Un merge que la IA pide ya no queda parado en modo goal (FND-358).** Si qdd ya ofrecía ese PR con su pedido automático, el de la IA lo reemplaza en vez de fundirse con él.
 

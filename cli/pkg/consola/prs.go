@@ -3,6 +3,7 @@ package consola
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -248,6 +249,19 @@ func ghReal(dir string, args ...string) ([]byte, error) {
 	return c.Output()
 }
 
+// errorDeGH: lo que gh dijo en stderr al fallar (FND-377); «exit status 1» solo no dice por qué.
+func errorDeGH(err error) string {
+	var salida *exec.ExitError
+	if !errors.As(err, &salida) {
+		return err.Error()
+	}
+	dijo := strings.TrimSpace(string(salida.Stderr))
+	if dijo == "" {
+		return "gh terminó con error sin decir por qué"
+	}
+	return dijo
+}
+
 // remoteOrigin es la URL del remote origin de root; vacía si no hay.
 func remoteOrigin(root string) string {
 	ctx, cancel := context.WithTimeout(context.Background(), topeGH)
@@ -322,6 +336,7 @@ type VistaPR struct {
 	Estado       string    `json:"state"`
 	Borrador     bool      `json:"isDraft"`
 	Base         string    `json:"baseRefName"`
+	Mergeable    string    `json:"mergeable"`
 	Checks       []CheckPR `json:"statusCheckRollup"`
 	ConWorkflows bool      `json:"-"`
 }
@@ -336,6 +351,13 @@ func veredictoPR(n int, v VistaPR) (int, string) {
 	}
 	if v.Borrador {
 		return CodigoTodaviaNo, fmt.Sprintf("Todavía no: el #%d es un borrador.", n)
+	}
+	// FND-377: un PR que choca con su base no se intenta; GitHub dice UNKNOWN mientras lo calcula, después de un push.
+	if v.Mergeable == "CONFLICTING" {
+		return 1, fmt.Sprintf("El #%d choca con %s: actualiza su rama con la base y resuelve el conflicto antes de pedirlo de nuevo.", n, v.Base)
+	}
+	if v.Mergeable == "UNKNOWN" {
+		return CodigoTodaviaNo, fmt.Sprintf("Todavía no: GitHub está calculando si el #%d choca con su base.", n)
 	}
 	for _, c := range v.Checks {
 		if c.Conclusion == "FAILURE" || c.Conclusion == "CANCELLED" || c.Conclusion == "TIMED_OUT" || c.Contexto == "FAILURE" || c.Contexto == "ERROR" {
@@ -360,7 +382,7 @@ func MergearPR(root string, n int, salida io.Writer) int {
 
 func mergearPRCon(correr gh, root string, n int, salida io.Writer) int {
 	num := strconv.Itoa(n)
-	b, err := correr(root, "pr", "view", num, "--json", "state,isDraft,baseRefName,statusCheckRollup")
+	b, err := correr(root, "pr", "view", num, "--json", "state,isDraft,baseRefName,mergeable,statusCheckRollup")
 	if err != nil {
 		fmt.Fprintf(salida, "No se pudo leer el #%d con gh: %v\n", n, err)
 		return 1
@@ -393,7 +415,7 @@ func mergearPRCon(correr gh, root string, n int, salida io.Writer) int {
 		merge = append(merge, "--body", cuerpoDelMerge(r))
 	}
 	if _, err := correr(root, merge...); err != nil {
-		fmt.Fprintf(salida, "No se pudo mergear el #%d: %v\n", n, err)
+		fmt.Fprintf(salida, "No se pudo mergear el #%d: %s\n", n, errorDeGH(err))
 		return 1
 	}
 	fmt.Fprintf(salida, "#%d mergeado.\n", n)
@@ -405,28 +427,26 @@ const maxCadenaDeBases = 30
 
 // moverDeBaseIntegrada (FND-357): si la base de N es la rama de un PR ya integrado, GitHub no la movió (solo lo hace si
 // la rama se borra) e integrar N lo dejaría en esa rama muerta. Mueve N a la base de ese PR, siguiendo la cadena, y
-// dice «todavía no»: el CI tiene que correr contra la base nueva. -1 si la base sigue vigente; 1 si no se puede saber.
+// dice «todavía no»: el CI tiene que correr contra la base nueva. Una rama integrada que siguió recibiendo commits está
+// viva (FND-361: feat/panel-flujo, integrada a main en noviembre, no es una rama muerta). -1 si la base sigue vigente;
+// 1 si no se puede saber.
 func moverDeBaseIntegrada(correr gh, root string, n int, base string) (int, string) {
 	if base == "" {
 		return -1, ""
 	}
 	destino, integrado := base, 0
 	for range maxCadenaDeBases {
-		b, err := correr(root, "pr", "list", "--state", "merged", "--head", destino, "--json", "number,baseRefName", "--limit", "1")
-		var prs []struct {
-			Numero int    `json:"number"`
-			Base   string `json:"baseRefName"`
-		}
-		if err != nil || json.Unmarshal(b, &prs) != nil {
+		siguiente, numero, err := ramaMuerta(correr, root, destino)
+		if err != nil {
 			return 1, fmt.Sprintf("No se pudo ver con gh si la base del #%d (%s) sigue vigente: no se mergea.", n, destino)
 		}
-		if len(prs) == 0 || prs[0].Base == "" {
+		if siguiente == "" {
 			break
 		}
 		if integrado == 0 {
-			integrado = prs[0].Numero
+			integrado = numero
 		}
-		destino = prs[0].Base
+		destino = siguiente
 	}
 	if destino == base {
 		return -1, ""
@@ -435,6 +455,31 @@ func moverDeBaseIntegrada(correr gh, root string, n int, base string) (int, stri
 		return 1, fmt.Sprintf("El #%d apunta a %s, la rama del #%d ya integrado, y no se pudo mover a %s: %v", n, base, integrado, destino, err)
 	}
 	return CodigoTodaviaNo, fmt.Sprintf("Todavía no: el #%d apuntaba a %s, la rama del #%d ya integrado; ahora apunta a %s y espera su CI.", n, base, integrado, destino)
+}
+
+// ramaMuerta: si la rama se integró con un PR y su punta sigue siendo la de ese PR, la base a la que se integró y el
+// número del PR; "" si está viva (nunca se integró, o recibió commits después).
+func ramaMuerta(correr gh, root, rama string) (string, int, error) {
+	b, err := correr(root, "pr", "list", "--state", "merged", "--head", rama, "--json", "number,baseRefName,headRefOid", "--limit", "1")
+	var prs []struct {
+		Numero int    `json:"number"`
+		Base   string `json:"baseRefName"`
+		Cabeza string `json:"headRefOid"`
+	}
+	if err != nil || json.Unmarshal(b, &prs) != nil {
+		return "", 0, fmt.Errorf("gh pr list --head %s", rama)
+	}
+	if len(prs) == 0 || prs[0].Base == "" {
+		return "", 0, nil
+	}
+	punta, err := correr(root, "api", "repos/{owner}/{repo}/git/ref/heads/"+rama, "-q", ".object.sha")
+	if err != nil {
+		return "", 0, fmt.Errorf("gh api ref %s: %w", rama, err)
+	}
+	if strings.TrimSpace(string(punta)) != prs[0].Cabeza {
+		return "", 0, nil
+	}
+	return prs[0].Base, prs[0].Numero, nil
 }
 
 func exists(p string) bool {

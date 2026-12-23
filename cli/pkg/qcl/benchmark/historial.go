@@ -19,9 +19,33 @@ func RutaHistorial(root string) string {
 	return filepath.Join(root, ".qdd", "project", "metrics", "cognitive_history.json")
 }
 
-// RutaEventosMCP es el registro de las herramientas del MCP del proyecto.
+// RutaEventosMCP es el registro de las herramientas del MCP del proyecto. Cambia en cada herramienta: va en la carpeta
+// de trabajo, que git ignora (MEJ-063).
 func RutaEventosMCP(root string) string {
+	return filepath.Join(root, ".qdd", "working", "mcp_eventos.json")
+}
+
+// rutaEventosAntes es donde iba el registro antes de MEJ-063: se lee si el nuevo no existe y se borra al escribir.
+func rutaEventosAntes(root string) string {
 	return filepath.Join(root, ".qdd", "project", "metrics", "mcp_eventos.json")
+}
+
+// ignorarTodo es el .gitignore de la carpeta de trabajo: git la ignora entera, incluido este archivo, sin tocar el
+// .gitignore del proyecto (como ./tmp).
+const ignorarTodo = "*\n"
+
+// IgnorarCarpetaDeTrabajo crea .qdd/working con su propio .gitignore, si no lo tiene: es estado de la máquina, no del
+// proyecto (MEJ-063). Uno que ya existe no se pisa.
+func IgnorarCarpetaDeTrabajo(root string) error {
+	carpeta := filepath.Join(root, ".qdd", "working")
+	if err := os.MkdirAll(carpeta, 0o755); err != nil {
+		return err
+	}
+	marcador := filepath.Join(carpeta, ".gitignore")
+	if _, err := os.Stat(marcador); err == nil {
+		return nil
+	}
+	return os.WriteFile(marcador, []byte(ignorarTodo), 0o644)
 }
 
 // esCertificado: un certificado trae sus puntajes; un evento del MCP, la herramienta.
@@ -75,7 +99,7 @@ func SepararEventosMCP(root string) error {
 	if err != nil {
 		return err
 	}
-	if err := escribirLista(RutaEventosMCP(root), append(otras, eventos...)); err != nil {
+	if err := guardarEventos(root, append(otras, eventos...)); err != nil {
 		return err
 	}
 	return escribirLista(RutaHistorial(root), certificados)
@@ -83,7 +107,11 @@ func SepararEventosMCP(root string) error {
 
 // LeerEventosMCP es el registro del MCP; vacío si no existe.
 func LeerEventosMCP(root string) ([]json.RawMessage, error) {
-	data, err := os.ReadFile(RutaEventosMCP(root))
+	ruta := RutaEventosMCP(root)
+	if _, err := os.Stat(ruta); os.IsNotExist(err) {
+		ruta = rutaEventosAntes(root)
+	}
+	data, err := os.ReadFile(ruta)
 	if os.IsNotExist(err) {
 		return nil, nil
 	}
@@ -111,7 +139,19 @@ func AnotarEventoMCP(root string, evento any) error {
 	if len(eventos) > TopeEventosMCP {
 		eventos = eventos[len(eventos)-TopeEventosMCP:]
 	}
-	return escribirLista(RutaEventosMCP(root), eventos)
+	return guardarEventos(root, eventos)
+}
+
+// guardarEventos escribe el registro en la carpeta de trabajo, ignorada por git, y quita el de antes de MEJ-063.
+func guardarEventos(root string, eventos []json.RawMessage) error {
+	if err := IgnorarCarpetaDeTrabajo(root); err != nil {
+		return err
+	}
+	if err := escribirLista(RutaEventosMCP(root), eventos); err != nil {
+		return err
+	}
+	_ = os.Remove(rutaEventosAntes(root))
+	return nil
 }
 
 func escribirLista(ruta string, lista []json.RawMessage) error {

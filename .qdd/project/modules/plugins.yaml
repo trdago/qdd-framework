@@ -1,0 +1,29 @@
+id: plugins
+nombre: Plugins de QDD en el repositorio
+estado: aprobado
+rutas:
+    - plugins
+objetivo_operativo:
+    problema: qdd certify human necesita el runtime de qdd-human-certifier, y Antigravity sus herramientas. Al correr QDD desde este repositorio, sin .qdd/core instalado, los busca en plugins/.
+    usuarios: Quien desarrolla QDD y corre qdd certify human desde el repositorio; la IA que sigue el SKILL.md del plugin.
+    criterio_de_exito: 'plugins/ es idéntico a la copia que se instala (cli/cmd/core_assets/core/plugins): quien corre desde el repositorio ve las mismas instrucciones y el mismo runtime que un proyecto instalado.'
+    caso_real: '2026-12-07: «muéstralas en vivo» y --inicio/--fin entraron solo en la copia embebida; el SKILL.md de plugins/ quedó atrás sin que nada lo notara (FND-383).'
+objetivo_tecnologico:
+    arquitectura: 'Dos copias del mismo árbol: cli/cmd/core_assets/core/plugins se embebe en el binario y qdd init la instala en .qdd/core/plugins; plugins/ es el respaldo que certify.go busca en segundo lugar. qdd-human-certifier es Node (runtime/index.mjs, Playwright); qdd-antigravity-tools trae runtimes en Go, Node y Python.'
+    decisiones:
+        - 'Una sola capa, adaptadores (RFC 0033): es código de borde, sin dominio propio; todo lo que hace es hablar con procesos, archivos, la red o la interfaz.'
+        - La copia embebida es la que manda, porque es la que reciben los proyectos. Un cambio se hace en las dos, y una prueba (FND-383) exige que cada archivo de plugins/ sea igual a su copia embebida. Lo que solo existe en la embebida (qdd_docs_plugin, PLUGIN_PROTOCOL.md) no se exige en plugins/.
+    invariantes:
+        - Cada archivo de plugins/ es byte a byte igual a su copia en cli/cmd/core_assets/core/plugins.
+    capas:
+        - nombre: adaptadores
+          rutas:
+            - plugins
+pruebas:
+    comandos:
+        - cd cli && go test -count=1 ./cmd/ -run FND383
+        - cd plugins/qdd-human-certifier && node --test runtime/test/*.test.mjs
+fuentes:
+    - .qdd/project/findings/FND-383-LA-COPIA-DE-LOS-PLUGINS-EN-EL-REPOSITORIO-QUEDABA-ATRAS.yaml
+ultima_revision: "2026-12-08"
+revisado_en_commit: 37478140f042

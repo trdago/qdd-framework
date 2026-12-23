@@ -1,0 +1,9 @@
+id: "FND-389"
+title: "qdd:ignore al final de la misma línea no se respetaba"
+description: "Reportado 2026-12-08 por otra consola: «// qdd:ignore SOC2-AI-03-…» al final de la línea marcada no servía; solo en la línea anterior. Además solo se aceptaba con //, así que en Python, YAML o shell (#) no servía nunca, y una violación en la línea 1 no se podía exceptuar."
+impact: "Quien exceptúa una línea con la forma más común (comentario al final) sigue bloqueado sin saber por qué; en lenguajes con # la excepción era imposible."
+action_taken: "hasIgnoreComment mira la misma línea y las 5 anteriores, con «qdd:ignore <REGLA>» en el comentario de cualquier lenguaje; la línea 1 también. docs/command-reference.md lo dice."
+test_result: "TestIgnorar_EnLaMismaLineaConCualquierComentarioYEnLaPrimera_FND389 (//, # en la misma línea, # antes, línea 1, y otra regla que no se ignora) falla sin el arreglo y pasa con él; go test de pkg y cmd pasa."
+status: resolved
+detectado_por: otro_proyecto
+date: "2026-12-08"

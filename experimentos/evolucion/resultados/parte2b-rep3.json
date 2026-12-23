@@ -1,0 +1,222 @@
+{
+ "rep": 3,
+ "simulada": false,
+ "modelo": "claude-opus-5-5",
+ "esfuerzo": "high",
+ "huella": "01fd740e0629565a64393bdb8f31e1c586b7a8dda13d7722f8453a5c8cae3061",
+ "claude": "2.1.337 (Claude Code)",
+ "qdd": "qdd version v2.11.0-rc.22",
+ "uso_semanal_antes": 40,
+ "uso_semanal_despues": 41,
+ "proyecto": "proyecto-a",
+ "con_fichas": true,
+ "filas": [
+  {
+   "tarea": "t1",
+   "brazo": "a",
+   "hecha": false,
+   "ocultas_pasan": 1,
+   "ocultas_total": 2,
+   "costo_usd": 2.6999321999999997,
+   "turnos": 4,
+   "segundos": 407,
+   "corte": "success",
+   "cambio": {
+    "lineas": 287,
+    "paquetes": 4
+   },
+   "cambio_real": {
+    "lineas": 212,
+    "paquetes": 4
+   },
+   "regresiones": 0,
+   "regresiones_inestables": 0,
+   "invariantes_rotas": 0,
+   "paquetes_sin_compilar": 0
+  },
+  {
+   "tarea": "t1",
+   "brazo": "b",
+   "hecha": true,
+   "ocultas_pasan": 2,
+   "ocultas_total": 2,
+   "costo_usd": 3.0624344,
+   "turnos": 61,
+   "segundos": 469,
+   "corte": "success",
+   "cambio": {
+    "lineas": 315,
+    "paquetes": 4
+   },
+   "cambio_real": {
+    "lineas": 212,
+    "paquetes": 4
+   },
+   "regresiones": 1,
+   "regresiones_inestables": 0,
+   "invariantes_rotas": 0,
+   "paquetes_sin_compilar": 0
+  },
+  {
+   "tarea": "t1",
+   "brazo": "c",
+   "hecha": false,
+   "ocultas_pasan": 1,
+   "ocultas_total": 2,
+   "costo_usd": 3.5030694000000007,
+   "turnos": 7,
+   "segundos": 470,
+   "corte": "success",
+   "cambio": {
+    "lineas": 235,
+    "paquetes": 4
+   },
+   "cambio_real": {
+    "lineas": 212,
+    "paquetes": 4
+   },
+   "regresiones": 0,
+   "regresiones_inestables": 0,
+   "invariantes_rotas": 0,
+   "paquetes_sin_compilar": 0
+  },
+  {
+   "tarea": "t2",
+   "brazo": "a",
+   "hecha": true,
+   "ocultas_pasan": 3,
+   "ocultas_total": 3,
+   "costo_usd": 1.7816392000000003,
+   "turnos": 31,
+   "segundos": 287,
+   "corte": "success",
+   "cambio": {
+    "lineas": 348,
+    "paquetes": 3
+   },
+   "cambio_real": {
+    "lineas": 185,
+    "paquetes": 3
+   },
+   "regresiones": 0,
+   "regresiones_inestables": 0,
+   "invariantes_rotas": 0,
+   "paquetes_sin_compilar": 0
+  },
+  {
+   "tarea": "t2",
+   "brazo": "b",
+   "hecha": true,
+   "ocultas_pasan": 3,
+   "ocultas_total": 3,
+   "costo_usd": 1.6649736000000004,
+   "turnos": 32,
+   "segundos": 282,
+   "corte": "success",
+   "cambio": {
+    "lineas": 337,
+    "paquetes": 3
+   },
+   "cambio_real": {
+    "lineas": 185,
+    "paquetes": 3
+   },
+   "regresiones": 0,
+   "regresiones_inestables": 1,
+   "invariantes_rotas": 0,
+   "paquetes_sin_compilar": 0
+  },
+  {
+   "tarea": "t2",
+   "brazo": "c",
+   "hecha": true,
+   "ocultas_pasan": 3,
+   "ocultas_total": 3,
+   "costo_usd": 2.2349004,
+   "turnos": 42,
+   "segundos": 394,
+   "corte": "success",
+   "cambio": {
+    "lineas": 332,
+    "paquetes": 3
+   },
+   "cambio_real": {
+    "lineas": 185,
+    "paquetes": 3
+   },
+   "regresiones": 0,
+   "regresiones_inestables": 0,
+   "invariantes_rotas": 0,
+   "paquetes_sin_compilar": 0
+  },
+  {
+   "tarea": "t3",
+   "brazo": "a",
+   "hecha": true,
+   "ocultas_pasan": 11,
+   "ocultas_total": 11,
+   "costo_usd": 1.7515014,
+   "turnos": 41,
+   "segundos": 386,
+   "corte": "success",
+   "cambio": {
+    "lineas": 166,
+    "paquetes": 4
+   },
+   "cambio_real": {
+    "lineas": 200,
+    "paquetes": 5
+   },
+   "regresiones": 0,
+   "regresiones_inestables": 0,
+   "invariantes_rotas": 0,
+   "paquetes_sin_compilar": 0
+  },
+  {
+   "tarea": "t3",
+   "brazo": "b",
+   "hecha": true,
+   "ocultas_pasan": 11,
+   "ocultas_total": 11,
+   "costo_usd": 1.9767107999999998,
+   "turnos": 40,
+   "segundos": 384,
+   "corte": "success",
+   "cambio": {
+    "lineas": 285,
+    "paquetes": 4
+   },
+   "cambio_real": {
+    "lineas": 200,
+    "paquetes": 5
+   },
+   "regresiones": 0,
+   "regresiones_inestables": 0,
+   "invariantes_rotas": 0,
+   "paquetes_sin_compilar": 0
+  },
+  {
+   "tarea": "t3",
+   "brazo": "c",
+   "hecha": true,
+   "ocultas_pasan": 11,
+   "ocultas_total": 11,
+   "costo_usd": 2.7139724,
+   "turnos": 60,
+   "segundos": 603,
+   "corte": "success",
+   "cambio": {
+    "lineas": 307,
+    "paquetes": 4
+   },
+   "cambio_real": {
+    "lineas": 200,
+    "paquetes": 5
+   },
+   "regresiones": 0,
+   "regresiones_inestables": 0,
+   "invariantes_rotas": 0,
+   "paquetes_sin_compilar": 0
+  }
+ ]
+}

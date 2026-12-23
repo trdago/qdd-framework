@@ -368,11 +368,11 @@ func LineaCertificacion(c Certificacion) string {
 }
 
 // CarpetaDeAporte es la carpeta del blueprint en su aporte en curso, sin cambiar de rama: un id o una carpeta.
-func CarpetaDeAporte(root, pedido string) (Blueprint, error) {
+func CarpetaDeAporte(root, pedido, origen string) (Blueprint, error) {
 	if exists(filepath.Join(pedido, ManifestName)) {
 		return ParseDir(pedido)
 	}
-	repo, subdir, err := origenDe(root, pedido, "")
+	repo, subdir, err := origenDe(root, pedido, origen)
 	if err != nil {
 		return Blueprint{}, err
 	}

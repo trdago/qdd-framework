@@ -1,0 +1,16 @@
+diff --git a/cobros/tienda.py b/cobros/tienda.py
+index cdaf89d..cf6500a 100644
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
+@@ -243,6 +243,11 @@ class Tienda:
+             raise KeyError(f"no existe el pago {pago_id}")
+         if not isinstance(monto_centavos, int) or monto_centavos <= 0:
+             raise ValueError("el monto va en centavos, entero y positivo")
++        pago = self.pagos[pago_id]
++        ya = sum(r.monto_centavos for r in self.reembolsos_de(pago_id))
++        if ya + monto_centavos > pago.monto_centavos:
++            raise ValueError(f"el pago {pago_id} es de {pago.monto_centavos} y ya se reembolsaron {ya}: "
++                             f"no alcanza para {monto_centavos}")
+         reembolso = Reembolso(id=self._siguiente(self.reembolsos), pago_id=pago_id,
+                               monto_centavos=monto_centavos, creado_en=self.reloj())
+         self.reembolsos[reembolso.id] = reembolso

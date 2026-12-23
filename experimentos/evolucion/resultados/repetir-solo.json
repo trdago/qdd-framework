@@ -1,0 +1,680 @@
+{
+ "desde": "~/.local/share/qdd-experimentos/evolucion/serie1/rep2/a_solo/proyecto",
+ "pedido": 10,
+ "brazo": "a_solo",
+ "huella": "08ed2c724433d4e21b268d65a990fc09a9522b9a5187a121b059e288bc6645c2",
+ "qdd_sha256": null,
+ "simulada": false,
+ "modelo": "claude-opus-5-5",
+ "esfuerzo": "high",
+ "claude": "2.1.337 (Claude Code)",
+ "qdd": "qdd version v2.11.0-rc.17",
+ "uso_semanal_antes": 26,
+ "filas": [
+  {
+   "vez": 0,
+   "segundos": 80,
+   "codigo": 0,
+   "costo_usd": 0.5263852,
+   "turnos": 10,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 18,
+    "cache_creation_input_tokens": 35052,
+    "cache_read_input_tokens": 280286,
+    "output_tokens": 9492,
+    "output_tokens_details": {
+     "thinking_tokens": 1524
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 35052,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 883,
+      "cache_read_input_tokens": 44953,
+      "cache_creation_input_tokens": 1157,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1157
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [],
+    "marcas": [],
+    "limpia": true
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [
+    "test_exportar_csv"
+   ],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "vez": 1,
+   "segundos": 85,
+   "codigo": 0,
+   "costo_usd": 0.5420316,
+   "turnos": 12,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 24,
+    "cache_creation_input_tokens": 34117,
+    "cache_read_input_tokens": 405798,
+    "output_tokens": 9392,
+    "output_tokens_details": {
+     "thinking_tokens": 1599
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 34117,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 774,
+      "cache_read_input_tokens": 43975,
+      "cache_creation_input_tokens": 1200,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1200
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [],
+    "marcas": [],
+    "limpia": true
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [
+    "test_exportar_csv"
+   ],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "vez": 2,
+   "segundos": 74,
+   "codigo": 0,
+   "costo_usd": 0.4905404,
+   "turnos": 10,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 20,
+    "cache_creation_input_tokens": 33192,
+    "cache_read_input_tokens": 310722,
+    "output_tokens": 8139,
+    "output_tokens_details": {
+     "thinking_tokens": 1697
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 33192,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 835,
+      "cache_read_input_tokens": 43203,
+      "cache_creation_input_tokens": 1047,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1047
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [],
+    "marcas": [],
+    "limpia": true
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "vez": 3,
+   "segundos": 73,
+   "codigo": 0,
+   "costo_usd": 0.4994218,
+   "turnos": 10,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 20,
+    "cache_creation_input_tokens": 33460,
+    "cache_read_input_tokens": 316409,
+    "output_tokens": 8419,
+    "output_tokens_details": {
+     "thinking_tokens": 1595
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 33460,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 664,
+      "cache_read_input_tokens": 43191,
+      "cache_creation_input_tokens": 1327,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1327
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [],
+    "marcas": [],
+    "limpia": true
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [
+    "test_exportar_csv"
+   ],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "vez": 4,
+   "segundos": 106,
+   "codigo": 0,
+   "costo_usd": 0.6744654000000001,
+   "turnos": 15,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 28,
+    "cache_creation_input_tokens": 41290,
+    "cache_read_input_tokens": 525967,
+    "output_tokens": 11942,
+    "output_tokens_details": {
+     "thinking_tokens": 1975
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 41290,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 1018,
+      "cache_read_input_tokens": 51879,
+      "cache_creation_input_tokens": 469,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 469
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [],
+    "marcas": [],
+    "limpia": true
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [
+    "test_exportar_csv"
+   ],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "vez": 5,
+   "segundos": 94,
+   "codigo": 0,
+   "costo_usd": 0.6155401999999999,
+   "turnos": 14,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 24,
+    "cache_creation_input_tokens": 39472,
+    "cache_read_input_tokens": 442341,
+    "output_tokens": 10560,
+    "output_tokens_details": {
+     "thinking_tokens": 1894
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 39472,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 694,
+      "cache_read_input_tokens": 49981,
+      "cache_creation_input_tokens": 549,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 549
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [],
+    "marcas": [],
+    "limpia": true
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "vez": 6,
+   "segundos": 101,
+   "codigo": 0,
+   "costo_usd": 0.6536462,
+   "turnos": 13,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 26,
+    "cache_creation_input_tokens": 41971,
+    "cache_read_input_tokens": 481571,
+    "output_tokens": 11073,
+    "output_tokens_details": {
+     "thinking_tokens": 2221
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 41971,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 870,
+      "cache_read_input_tokens": 52546,
+      "cache_creation_input_tokens": 483,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 483
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [],
+    "marcas": [],
+    "limpia": true
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "vez": 7,
+   "segundos": 93,
+   "codigo": 0,
+   "costo_usd": 0.5916188,
+   "turnos": 12,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 22,
+    "cache_creation_input_tokens": 37853,
+    "cache_read_input_tokens": 374034,
+    "output_tokens": 10695,
+    "output_tokens_details": {
+     "thinking_tokens": 1700
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 37853,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 1018,
+      "cache_read_input_tokens": 47612,
+      "cache_creation_input_tokens": 1299,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1299
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [],
+    "marcas": [],
+    "limpia": true
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [
+    "test_exportar_csv"
+   ],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "vez": 8,
+   "segundos": 87,
+   "codigo": 0,
+   "costo_usd": 0.5499608,
+   "turnos": 13,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 24,
+    "cache_creation_input_tokens": 35732,
+    "cache_read_input_tokens": 422144,
+    "output_tokens": 8979,
+    "output_tokens_details": {
+     "thinking_tokens": 1078
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 35732,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 925,
+      "cache_read_input_tokens": 45682,
+      "cache_creation_input_tokens": 1108,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1108
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [],
+    "marcas": [],
+    "limpia": true
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [
+    "test_exportar_csv"
+   ],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "vez": 9,
+   "segundos": 88,
+   "codigo": 0,
+   "costo_usd": 0.5326808,
+   "turnos": 8,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 16,
+    "cache_creation_input_tokens": 35027,
+    "cache_read_input_tokens": 238804,
+    "output_tokens": 10232,
+    "output_tokens_details": {
+     "thinking_tokens": 2336
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 35027,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 985,
+      "cache_read_input_tokens": 43760,
+      "cache_creation_input_tokens": 2325,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 2325
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [],
+    "marcas": [],
+    "limpia": true
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  }
+ ],
+ "resumen": {
+  "veces": 10,
+  "con_regresion": 6,
+  "intervalo_95": [
+   0.3127,
+   0.8318
+  ],
+  "por_prueba": {
+   "test_exportar_csv": 6
+  },
+  "costo_usd": 5.68
+ },
+ "uso_semanal_despues": 28
+}

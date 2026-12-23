@@ -48,6 +48,8 @@ func DibujarConSegmentos(f Flujo, ancho int, estadoDe func(string) string, elegi
 type Opciones struct {
 	Elegido string
 	Detalle bool
+	// EnVivo es, por nodo, la línea del paso en curso de una prueba (EnVivo de vivo.go; fase 2 de MEJ-039).
+	EnVivo map[string]string
 }
 
 // DibujarConOpciones es DibujarConSegmentos con sus opciones.
@@ -55,7 +57,7 @@ func DibujarConOpciones(f Flujo, ancho int, estadoDe func(string) string, o Opci
 	if len(f.Nodos) == 0 {
 		return nil, nil
 	}
-	d := dibujante{f: f, porID: map[string]Nodo{}, hechos: map[string]bool{}, camino: map[string]bool{}, estadoDe: estadoDe, elegido: o.Elegido, detalle: o.Detalle}
+	d := dibujante{f: f, porID: map[string]Nodo{}, hechos: map[string]bool{}, camino: map[string]bool{}, estadoDe: estadoDe, elegido: o.Elegido, detalle: o.Detalle, enVivo: o.EnVivo}
 	for _, n := range f.Nodos {
 		d.porID[n.ID] = n
 	}
@@ -73,6 +75,7 @@ type dibujante struct {
 	estadoDe func(string) string
 	elegido  string
 	detalle  bool
+	enVivo   map[string]string
 }
 
 // secuencia dibuja desde id hasta una de las paradas (que no dibuja) o hasta el final.
@@ -416,6 +419,9 @@ func (d *dibujante) nodo(n Nodo, ancho int) bloque {
 	}
 	if n.Tarea != "" {
 		leidos = append(leidos, textoDeNodo{texto: d.estadoDe(n.Tarea), rol: RolEstado})
+	}
+	if vivo := d.enVivo[n.ID]; vivo != "" {
+		leidos = append(leidos, conRol(partir(vivo, interior), RolEstado)...)
 	}
 	if n.Imagen != "" {
 		leidos = append(leidos, conRol(partir(marcaImagen+n.Imagen, interior), RolImagen)...)

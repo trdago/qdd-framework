@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/qdd-framework/qdd/pkg/contexto"
 	"github.com/qdd-framework/qdd/pkg/qcl/wisdom"
@@ -76,7 +77,7 @@ func (e *EngineCoordinator) RunAll() []Violation {
 
 	// Filtro de supresión Enterprise (Grandfathering)
 	allViolations = FilterIgnoredViolations(allViolations)
-	marcarRecomendaciones(p, allViolations)
+	marcarRecomendaciones(p, ClavesNombradas(e.cwd), allViolations)
 	conPrincipio(allViolations)
 
 	return allViolations
@@ -84,11 +85,11 @@ func (e *EngineCoordinator) RunAll() []Violation {
 
 // pruebasOPendientes corre las pruebas, que van al final porque son lo caro, salvo que ya se sepa que el gate no aprueba.
 func (e *EngineCoordinator) pruebasOPendientes(p QDDPolicies, reglas []Violation) []Violation {
-	bloquean := bloqueantesDeReglas(p, reglas)
-	if !e.pararAlBloquear || bloquean == 0 || os.Getenv("CI") != "" || os.Getenv(envPruebasCompletas) != "" {
+	bloquean := bloqueantesDeReglas(p, ClavesNombradas(e.cwd), reglas)
+	if !e.pararAlBloquear || len(bloquean) == 0 || os.Getenv("CI") != "" || os.Getenv(envPruebasCompletas) != "" {
 		return RunCoverageCheck(e.cwd)
 	}
-	fmt.Fprintf(os.Stderr, "[QA] PRUEBAS PENDIENTES: %d regla(s) ya bloquean el gate; corrígelas primero o usa qdd audit --completo\n", bloquean)
+	fmt.Fprintln(os.Stderr, avisoDePruebasPendientes(bloquean))
 	return []Violation{{
 		Category:      "COVERAGE",
 		RuleID:        ReglaPruebasPendientes,
@@ -98,10 +99,33 @@ func (e *EngineCoordinator) pruebasOPendientes(p QDDPolicies, reglas []Violation
 }
 
 // bloqueantesDeReglas cuenta sobre una copia: lo mismo que hará RunAll al final, sin tocar la lista.
-func bloqueantesDeReglas(p QDDPolicies, reglas []Violation) int {
+func bloqueantesDeReglas(p QDDPolicies, nombradas map[string]bool, reglas []Violation) []Violation {
 	copia := FilterIgnoredViolations(append([]Violation{}, reglas...))
-	marcarRecomendaciones(p, copia)
-	return len(Bloqueantes(copia))
+	marcarRecomendaciones(p, nombradas, copia)
+	return Bloqueantes(copia)
+}
+
+// avisoDePruebasPendientes nombra qué bloquea y dónde, para corregirlo sin correr la auditoría completa (FND-391).
+func avisoDePruebasPendientes(bloquean []Violation) string {
+	var nombres []string
+	for i, v := range bloquean {
+		if i == 3 {
+			nombres = append(nombres, fmt.Sprintf("y %d más", len(bloquean)-3))
+			break
+		}
+		nombres = append(nombres, v.RuleID+dondeDe(v))
+	}
+	return fmt.Sprintf("[QA] PRUEBAS PENDIENTES: no se corrieron porque ya bloquea %s; corrígelo primero o usa qdd audit --completo", strings.Join(nombres, ", "))
+}
+
+func dondeDe(v Violation) string {
+	if v.File == "" {
+		return ""
+	}
+	if v.Line < 1 {
+		return " (" + v.File + ")"
+	}
+	return fmt.Sprintf(" (%s:%d)", v.File, v.Line)
 }
 
 // Evaluar ejecuta la auditoría y dice además qué se pudo revisar en cada
@@ -131,6 +155,8 @@ func (e *EngineCoordinator) runCoreChecks(p QDDPolicies, violations *[]Violation
 		*violations = append(*violations, e.processCleanCodeViolations(p)...)
 	}
 
+	*violations = append(*violations, sinElseSiNoSePide(p, RunDartCheck(e.cwd, p.CleanCode, p.OWASP))...)
+
 	*violations = append(*violations, RunTwelveFactorCheck(e.cwd)...)
 	if p.DeployGateEnabled() {
 		*violations = append(*violations, RunDeployGateCheck(e.cwd)...)
@@ -139,7 +165,9 @@ func (e *EngineCoordinator) runCoreChecks(p QDDPolicies, violations *[]Violation
 		*violations = append(*violations, RunVersioningCheck(e.cwd)...)
 		*violations = append(*violations, RunUsoReleaseCheck(e.cwd, p.UsoMinimoHoras)...)
 	}
-	*violations = append(*violations, RunModuleHeartCheck(e.cwd, p.ModuleHeart)...)
+	*violations = append(*violations, exigirContratos(RunModuleHeartCheck(e.cwd, p.ModuleHeart), p.ContratosDeDatosEnabled())...)
+	*violations = append(*violations, RunArquitecturaCheck(e.cwd, p.ArquitecturaLimpiaEnabled())...)
+	*violations = append(*violations, RunMejoraMedida(e.cwd, p.MejoraMedidaEnabled())...)
 	*violations = append(*violations, RunBlueprintCheck(e.cwd)...)
 	*violations = append(*violations, RunHerramientasCheck(e.cwd)...)
 	*violations = append(*violations, RunFormatoCheck(e.cwd)...)
@@ -159,10 +187,12 @@ func (e *EngineCoordinator) runAdvancedChecks(p QDDPolicies, violations *[]Viola
 
 	if p.BeyondLimits {
 		*violations = append(*violations, RunBeyondLimitsCheck(e.cwd)...)
+		*violations = append(*violations, RunDartChaosCheck(e.cwd)...)
 	}
 
 	if p.Enterprise {
 		*violations = append(*violations, RunEnterpriseCheck(e.cwd)...)
+		*violations = append(*violations, RunDartComplexityCheck(e.cwd)...)
 	}
 
 	if p.AIGovernance {
@@ -171,8 +201,12 @@ func (e *EngineCoordinator) runAdvancedChecks(p QDDPolicies, violations *[]Viola
 }
 
 func (e *EngineCoordinator) processCleanCodeViolations(p QDDPolicies) []Violation {
+	return sinElseSiNoSePide(p, RunCleanCodeCheck(e.cwd))
+}
+
+// sinElseSiNoSePide quita CLEAN-01 cuando la política zero_else está apagada, en Go y en Dart.
+func sinElseSiNoSePide(p QDDPolicies, ccViolations []Violation) []Violation {
 	var results []Violation
-	ccViolations := RunCleanCodeCheck(e.cwd)
 	for _, v := range ccViolations {
 		if !p.ZeroElse && v.RuleID == "CLEAN-01-NO-ELSE" {
 			continue

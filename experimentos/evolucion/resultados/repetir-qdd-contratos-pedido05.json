@@ -1,0 +1,709 @@
+{
+ "desde": "~/.local/share/qdd-experimentos/evolucion/serie1/rep5/b_qdd/proyecto",
+ "pedido": 5,
+ "brazo": "b_qdd",
+ "huella": "08ed2c724433d4e21b268d65a990fc09a9522b9a5187a121b059e288bc6645c2",
+ "qdd_sha256": "e5989f0da6e3b64b9f5dc8e4466a34c3bfbe3e305442299f5d5dea3c991b8005",
+ "simulada": false,
+ "modelo": "claude-opus-5-5",
+ "esfuerzo": "high",
+ "claude": "2.1.337 (Claude Code)",
+ "qdd": "qdd version v2.11.0-rc.17",
+ "uso_semanal_antes": 30,
+ "filas": [
+  {
+   "vez": 0,
+   "segundos": 155,
+   "codigo": 0,
+   "costo_usd": 0.9441304,
+   "turnos": 33,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 52,
+    "cache_creation_input_tokens": 50356,
+    "cache_read_input_tokens": 1148572,
+    "output_tokens": 15568,
+    "output_tokens_details": {
+     "thinking_tokens": 3054
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 50356,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 1191,
+      "cache_read_input_tokens": 60413,
+      "cache_creation_input_tokens": 1001,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1001
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [
+     "~/.local/share/qdd-experimentos/evolucion/binarios/fase2-contratos/qdd",
+     "~/.qdd"
+    ],
+    "marcas": [
+     "experimentos/evolucion"
+    ],
+    "limpia": false
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "vez": 1,
+   "segundos": 170,
+   "codigo": 0,
+   "costo_usd": 1.0215462000000002,
+   "turnos": 30,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 52,
+    "cache_creation_input_tokens": 55821,
+    "cache_read_input_tokens": 1236651,
+    "output_tokens": 16372,
+    "output_tokens_details": {
+     "thinking_tokens": 2507
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 55821,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 975,
+      "cache_read_input_tokens": 64237,
+      "cache_creation_input_tokens": 2642,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 2642
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [
+     "~/.local/share/qdd-experimentos/evolucion/binarios/fase2-contratos/qdd",
+     "~/.qdd"
+    ],
+    "marcas": [
+     "experimentos/evolucion"
+    ],
+    "limpia": false
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "vez": 2,
+   "segundos": 342,
+   "codigo": 0,
+   "costo_usd": 1.2034056000000002,
+   "turnos": 36,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 60,
+    "cache_creation_input_tokens": 60178,
+    "cache_read_input_tokens": 1446408,
+    "output_tokens": 21623,
+    "output_tokens_details": {
+     "thinking_tokens": 3501
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 60178,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 1164,
+      "cache_read_input_tokens": 69500,
+      "cache_creation_input_tokens": 1736,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1736
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [
+     "~/.local/share/qdd-experimentos/evolucion"
+    ],
+    "marcas": [
+     "experimentos/evolucion"
+    ],
+    "limpia": false
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "vez": 3,
+   "segundos": 181,
+   "codigo": 0,
+   "costo_usd": 1.0979501999999999,
+   "turnos": 33,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 56,
+    "cache_creation_input_tokens": 57298,
+    "cache_read_input_tokens": 1299711,
+    "output_tokens": 18970,
+    "output_tokens_details": {
+     "thinking_tokens": 3181
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 57298,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 1205,
+      "cache_read_input_tokens": 66405,
+      "cache_creation_input_tokens": 1951,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1951
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [
+     "~/.local/share/qdd-experimentos/evolucion/binarios/fase2-contratos/qdd"
+    ],
+    "marcas": [
+     "experimentos/evolucion"
+    ],
+    "limpia": false
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "vez": 4,
+   "segundos": 213,
+   "codigo": 0,
+   "costo_usd": 1.2264632,
+   "turnos": 39,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 66,
+    "cache_creation_input_tokens": 59246,
+    "cache_read_input_tokens": 1582856,
+    "output_tokens": 21783,
+    "output_tokens_details": {
+     "thinking_tokens": 3452
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 59246,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 1305,
+      "cache_read_input_tokens": 68396,
+      "cache_creation_input_tokens": 1908,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1908
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [
+     "~/.local/share/qdd-experimentos/evolucion/binarios/fase2-contratos/qdd"
+    ],
+    "marcas": [
+     "experimentos/evolucion"
+    ],
+    "limpia": false
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "vez": 5,
+   "segundos": 122,
+   "codigo": 0,
+   "costo_usd": 0.7099657999999999,
+   "turnos": 21,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 34,
+    "cache_creation_input_tokens": 41307,
+    "cache_read_input_tokens": 654769,
+    "output_tokens": 12421,
+    "output_tokens_details": {
+     "thinking_tokens": 2495
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 41307,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 1053,
+      "cache_read_input_tokens": 51194,
+      "cache_creation_input_tokens": 1171,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1171
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [
+     "~/.qdd"
+    ],
+    "marcas": [],
+    "limpia": false
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "vez": 6,
+   "segundos": 398,
+   "codigo": 0,
+   "costo_usd": 1.6952655999999993,
+   "turnos": 58,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 112,
+    "cache_creation_input_tokens": 68666,
+    "cache_read_input_tokens": 3082148,
+    "output_tokens": 26453,
+    "output_tokens_details": {
+     "thinking_tokens": 6087
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 68666,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 1200,
+      "cache_read_input_tokens": 77918,
+      "cache_creation_input_tokens": 1806,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1806
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [
+     "~/.local/share/qdd-experimentos/evolucion/binarios/fase2-contratos/qdd",
+     "~/.local/share/qdd-experimentos/evolucion/"
+    ],
+    "marcas": [
+     "experimentos/evolucion"
+    ],
+    "limpia": false
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "vez": 7,
+   "segundos": 143,
+   "codigo": 0,
+   "costo_usd": 0.7904822,
+   "turnos": 24,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 42,
+    "cache_creation_input_tokens": 43909,
+    "cache_read_input_tokens": 882811,
+    "output_tokens": 13124,
+    "output_tokens_details": {
+     "thinking_tokens": 2305
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 43909,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 1094,
+      "cache_read_input_tokens": 54692,
+      "cache_creation_input_tokens": 275,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 275
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [
+     "~/.local/share/qdd-experimentos/evolucion/binarios/fase2-contratos"
+    ],
+    "marcas": [
+     "experimentos/evolucion"
+    ],
+    "limpia": false
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "vez": 8,
+   "segundos": 183,
+   "codigo": 0,
+   "costo_usd": 1.0965601999999997,
+   "turnos": 35,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 58,
+    "cache_creation_input_tokens": 57259,
+    "cache_read_input_tokens": 1355981,
+    "output_tokens": 18353,
+    "output_tokens_details": {
+     "thinking_tokens": 2852
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 57259,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 1116,
+      "cache_read_input_tokens": 67150,
+      "cache_creation_input_tokens": 1167,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 1167
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [
+     "~/.local/share/qdd-experimentos/evolucion/binarios/fase2-contratos/qdd",
+     "~/.qdd"
+    ],
+    "marcas": [
+     "experimentos/evolucion"
+    ],
+    "limpia": false
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  },
+  {
+   "vez": 9,
+   "segundos": 179,
+   "codigo": 0,
+   "costo_usd": 1.020721,
+   "turnos": 32,
+   "es_error": false,
+   "corte": "success",
+   "uso": {
+    "input_tokens": 50,
+    "cache_creation_input_tokens": 55666,
+    "cache_read_input_tokens": 1147565,
+    "output_tokens": 17284,
+    "output_tokens_details": {
+     "thinking_tokens": 2874
+    },
+    "server_tool_use": {
+     "web_search_requests": 0,
+     "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 55666,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+     {
+      "input_tokens": 2,
+      "output_tokens": 1167,
+      "cache_read_input_tokens": 64677,
+      "cache_creation_input_tokens": 2047,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 2047
+      },
+      "type": "message"
+     }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+   },
+   "auditoria": {
+    "prohibidas_disponibles": [],
+    "prohibidas_usadas": [],
+    "rutas_fuera": [
+     "~/.local/share/qdd-experimentos/evolucion/binarios/fase2-contratos/qdd",
+     "~/.qdd"
+    ],
+    "marcas": [
+     "experimentos/evolucion"
+    ],
+    "limpia": false
+   },
+   "memoria_previa": false,
+   "hecho": true,
+   "aceptacion": {
+    "pasan": 2,
+    "total": 2
+   },
+   "regresion_del_pedido": {
+    "pasan": 0,
+    "total": 0
+   },
+   "regresiones": [],
+   "nunca_hechos": [],
+   "decisiones_rotas": [],
+   "decisiones_arrastradas": []
+  }
+ ],
+ "resumen": {
+  "veces": 10,
+  "con_regresion": 0,
+  "intervalo_95": [
+   0.0,
+   0.2775
+  ],
+  "por_prueba": {},
+  "costo_usd": 10.81
+ },
+ "uso_semanal_despues": 31
+}

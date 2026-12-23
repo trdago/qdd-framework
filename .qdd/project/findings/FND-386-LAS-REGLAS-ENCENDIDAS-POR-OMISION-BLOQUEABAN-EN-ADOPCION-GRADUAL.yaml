@@ -1,0 +1,9 @@
+id: "FND-386"
+title: "Las reglas encendidas por omisión bloqueaban también en adopción gradual"
+description: "Observado 2026-12-08 al revisar si se podía publicar una versión. module_heart, arquitectura_limpia y contratos_de_datos se encienden sin nombrarlas. Sus reglas de proceso (HEART-02 ficha desfasada, HEART-03 zona sin ficha, ARQ-03 ficha nueva sin capas, DATA-03 contrato sin anotar) bloqueaban en adopción gradual, aunque la ficha cobertura-auditoria decía que ahí solo recomendaban. Medido en modo lectura sobre 15 proyectos de la persona con QDD: 13 habrían quedado frenados al actualizar."
+impact: "Actualizar QDD habría frenado los commits de 13 proyectos de una vez, 12 de ellos en adopción gradual, el modo con que qdd init deja a los proyectos para adoptar QDD de a poco."
+action_taken: "En adopción gradual, esas cuatro reglas se recomiendan mientras policies.yaml no nombre su política; nombrada en true, exigen. DATA-01, DATA-02, ARQ-01 y ARQ-02 son problemas del código y bloquean igual. La adopción estricta no cambia. Medido de nuevo: bloquean 2 de 15, uno por DATA-01 (bordes de datos sin prueba) y otro en adopción estricta."
+test_result: "TestMarcarRecomendaciones_GradualRecomiendaLoQueSeEncendioSinNombrar_FND386 falla sin el arreglo y pasa con él; go test ./... pasa."
+status: resolved
+detectado_por: ia
+date: "2026-12-08"

@@ -1,0 +1,9 @@
+id: "FND-375"
+title: "El modo goal le recordaba a una sesión la tarea que otra sesión tenía en curso"
+description: "2026-12-07, varias consolas en el mismo proyecto con el modo goal activo: una sesión declaró en curso la tarea del RFC 0030 (qdd_estado activar) y la trabajaba en su worktree, pero cada recordatorio del modo goal a otra sesión callada la nombraba como «la tarea que puedes mover». La sesión recordada la tomó como suya, y antes dos sesiones terminaron trabajando en el mismo worktree. Movibles solo mira las celdas del tablero, no la actividad: una tarea en curso en otra sesión contaba como libre."
+impact: "Dos sesiones trabajan lo mismo y se pisan (ramas, worktree, estado), y una sesión sin nada propio recibe recordatorios que no puede cumplir hasta que el modo se detiene por falta de avance."
+action_taken: "El recordatorio quita las tareas con pulso vivo de otra sesión (sinLasDeOtraSesion en pkg/consola/goal.go). Si eso deja vacía la lista, no recuerda nada ni cuenta un recordatorio, y el modo no se pausa: otra sesión está avanzando. La tarea propia en curso se sigue recordando, y una tarea cuyo pulso se apagó vuelve a ser de cualquiera."
+test_result: "goal_otra_sesion_fnd375_test.go: la prueba de la tarea en curso en otra sesión falló antes (el recordatorio nombraba «Barra») y pasa; las de la tarea propia y la del pulso apagado pasan. go test ./... en verde."
+status: resolved
+detectado_por: ia
+date: "2026-12-07"

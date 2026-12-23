@@ -1,0 +1,41 @@
+diff --git a/cobros/cli.py b/cobros/cli.py
+index 87588ac..058d514 100644
+--- a/cobros/cli.py
++++ b/cobros/cli.py
+@@ -83,6 +83,9 @@ def construir():
+     rl.add_argument("indice", type=int)
+     rl.add_argument("cantidad", type=int)
+ 
++    bu = sub.add_parser("buscar")
++    bu.add_argument("texto")
++
+     ls = sub.add_parser("listar")
+     ls.add_argument("--desde", type=dia)
+     ls.add_argument("--hasta", type=dia)
+@@ -139,6 +142,9 @@ def ejecutar(t, args):
+             print(f"fila {fila}: {motivo}")
+     elif args.comando == "reembolsar-linea":
+         print(t.reembolsar_linea(args.pago_id, args.indice, args.cantidad).id)
++    elif args.comando == "buscar":
++        for cl in t.buscar_clientes(args.texto):
++            print(f"{cl.id}\t{cl.nombre}\t{cl.email}")
+     elif args.comando == "listar":
+         for f in t.listar_facturas(args.desde, args.hasta):
+             tot = t.totales(f.id)
+diff --git a/cobros/tienda.py b/cobros/tienda.py
+index de5aa4a..aadf340 100644
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
+@@ -103,6 +103,12 @@ class Tienda:
+                 return c
+         return None
+ 
++    def buscar_clientes(self, texto):
++        """Clientes cuyo nombre o email contiene el texto, sin importar mayúsculas."""
++        buscado = texto.strip().casefold()
++        return [c for c in self.clientes.values()
++                if buscado in c.nombre.casefold() or buscado in normalizar_email(c.email)]
++
+     def cliente(self, cliente_id):
+         if cliente_id not in self.clientes:
+             raise KeyError(f"no existe el cliente {cliente_id}")

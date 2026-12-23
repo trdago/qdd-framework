@@ -14,16 +14,18 @@ objetivo_tecnologico:
     decisiones:
         - El tag se crea antes de anotar la versión, así un tag repetido no la cambia
         - La release no commitea ni publica; eso es de la persona
+        - El sprint de una mejora muestra la ficha y sus mejoras anteriores, y pide medir el antes sobre el código sin cambios; QDD no corre la medición (RFC 0034)
     invariantes:
         - qdd_release no crea un tag si el gate bloquea o la compilación falla
         - El estado de gobernanza de IA distingue lo no evaluado, lo que no aplica y lo que no tiene hallazgos
+        - qdd_sprint no crea un sprint sin saber si es funcionalidad nueva o una mejora, y una mejora no empieza sin una ficha que exista, la métrica y el comando para medir el antes (RFC 0034)
 pruebas:
     comandos:
-        - cd cli && go test ./cmd/ -run 'FND310|FND311|TestReportGeneration'
+        - cd cli && go test ./cmd/ -run 'FND310|FND311|TestReportGeneration|TestSprint'
 findings:
     - FND-310
     - FND-311
 fuentes:
     - docs/command-reference.md
-ultima_revision: "2026-11-24"
-revisado_en_commit: b02ea945997f
+ultima_revision: "2026-12-12"
+revisado_en_commit: 91a5c4675850

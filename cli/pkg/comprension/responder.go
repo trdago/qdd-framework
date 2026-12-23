@@ -73,6 +73,8 @@ type Vista struct {
 	Pregunta   *VistaPregunta `json:"pregunta,omitempty"`
 	Anterior   *Resultado     `json:"anterior,omitempty"`
 	Constancia string         `json:"constancia,omitempty"`
+	// OtraPedida: con un punto sin entender, la persona ya pidió otra oportunidad y la IA prepara preguntas nuevas.
+	OtraPedida bool `json:"otra_pedida,omitempty"`
 }
 
 func origenValido(dispositivo string) error {
@@ -172,16 +174,55 @@ func (r Registro) Constancia() string {
 			conReserva++
 		}
 	}
-	if conReserva == 0 {
+	var notas []string
+	if conReserva > 0 {
+		notas = append(notas, fmt.Sprintf("%d con reserva", conReserva))
+	}
+	if r.Intento > 1 {
+		notas = append(notas, "al "+ordinal(r.Intento)+" intento")
+	}
+	if len(notas) == 0 {
 		return fmt.Sprintf("Entendido: %d de %d", total, total)
 	}
-	return fmt.Sprintf("Entendido: %d de %d (%d con reserva)", total, total, conReserva)
+	return fmt.Sprintf("Entendido: %d de %d (%s)", total, total, strings.Join(notas, ", "))
+}
+
+func ordinal(n int) string {
+	nombres := map[int]string{2: "segundo", 3: "tercer", 4: "cuarto", 5: "quinto"}
+	if nombre, ok := nombres[n]; ok {
+		return nombre
+	}
+	return fmt.Sprintf("%dº", n)
+}
+
+// PedirOtraOportunidad anota que la persona, con un punto sin entender, pidió volver a intentarlo, y devuelve lo que
+// la IA tiene que hacer: explicarle el punto y preparar una tarjeta con preguntas distintas (la persona, 2026-12-07).
+func PedirOtraOportunidad(r *Registro, dispositivo string, ahora time.Time) (string, error) {
+	if err := origenValido(dispositivo); err != nil {
+		return "", err
+	}
+	p := r.Paso()
+	if p.Tipo != PasoSinEntender {
+		return "", fmt.Errorf("no hay un punto sin entender: %s", r.Constancia())
+	}
+	r.OtraPedida = &ahora
+	var b strings.Builder
+	fmt.Fprintf(&b, "La persona pidió otra oportunidad con la tarjeta del #%d: no entendió el punto %d.", r.Banco.PR, p.Punto+1)
+	for _, reserva := range []bool{false, true} {
+		q, resp := r.pregunta(Paso{Punto: p.Punto, Reserva: reserva}), r.respuestaDe(p.Punto, reserva)
+		if resp == nil {
+			continue
+		}
+		fmt.Fprintf(&b, " En «%s» eligió «%s» (era «%s»).", q.Texto, q.Alternativas[resp.Elegida], q.Alternativas[q.Correcta])
+	}
+	fmt.Fprintf(&b, " Explícale en el chat, con palabras simples, qué cambia y por qué eran esas las respuestas. Después prepara una tarjeta nueva con preguntas distintas desde la rama del PR: qdd comprension preparar --pr %d <archivo>.", r.Banco.PR)
+	return b.String(), nil
 }
 
 // Vista es lo que se muestra: la pregunta pendiente sin su correcta y la explicación de la última respondida.
 func (r Registro) Vista() Vista {
 	p := r.Paso()
-	v := Vista{PR: r.Banco.PR, Paso: p.Tipo, Relato: r.Banco.Relato, Punto: p.Punto + 1, Total: len(r.Banco.Puntos), Constancia: r.Constancia()}
+	v := Vista{PR: r.Banco.PR, Paso: p.Tipo, Relato: r.Banco.Relato, Punto: p.Punto + 1, Total: len(r.Banco.Puntos), Constancia: r.Constancia(), OtraPedida: r.OtraPedida != nil}
 	if n := len(r.Respuestas); n > 0 {
 		ultima := r.Respuestas[n-1]
 		q := r.pregunta(Paso{Punto: ultima.Punto, Reserva: ultima.Reserva})

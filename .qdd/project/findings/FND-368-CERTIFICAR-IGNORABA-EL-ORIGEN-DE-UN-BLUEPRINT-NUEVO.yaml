@@ -1,0 +1,9 @@
+id: "FND-368"
+title: "Certificar un blueprint nuevo ignoraba la fuente indicada"
+description: "MEJ-114 (encuesta a las consolas, 2026-11-28): en un proyecto sin repositorio de la organización registrado, qdd_blueprint_contribute con origen preparaba el aporte de un blueprint nuevo, pero el mismo tool con certificar=preparar y el mismo origen respondía «el proyecto no tiene repositorio de blueprints de la organización». Verificado el 2026-12-06: certificar llamaba a CarpetaDeAporte, que buscaba la fuente sin el origen recibido; qdd blueprint certify tampoco aceptaba --origen. Por la terminal solo funcionaba pasando la carpeta del aporte."
+impact: "Un blueprint nuevo para otra fuente no se podía certificar por MCP, y la IA no tenía cómo seguir sin registrar el repositorio."
+action_taken: "CarpetaDeAporte recibe el origen y lo usa como contribute y propose; qdd_blueprint_contribute con certificar lo pasa, y qdd blueprint certify acepta --origen."
+test_result: "certificar_origen_mej114_test.go falló antes con el mismo mensaje del reporte y pasa después; pruebas de blueprints y cmd en verde."
+status: resolved
+detectado_por: ia
+date: "2026-12-06"

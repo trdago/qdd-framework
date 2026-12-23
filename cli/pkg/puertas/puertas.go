@@ -89,6 +89,7 @@ const (
 	msgSinFND   = "Puerta de QDD: un fix nombra su finding. Regístralo en .qdd/project/findings (FND-NNN, con test_result: su prueba de regresión) y nómbralo en el mensaje del commit."
 	msgFNDMalo  = "Puerta de QDD: %s no está en .qdd/project/findings o le falta test_result (su prueba de regresión). Complétalo y vuelve a commitear."
 	msgPersona  = "Puerta de QDD: las preguntas antes de integrar las responde la persona, con un clic en el panel o en el teléfono. Tú dejas el relato y las preguntas (qdd comprension preparar); nunca las respondes."
+	msgContrato = "Puerta de QDD: un cambio a un contrato de datos ya entregado lo aprueba la persona, con un clic en el panel («▶ Para ti»). Díselo en una línea y espera; si el pedido no lo pide, deja la prueba como estaba (RFC 0032)."
 	msgFicha    = "Puerta de QDD: antes de editar %s lee su ficha «%s»: qdd_project_context con esa ruta en paths (sin MCP: qdd modules context %s)."
 )
 
@@ -107,6 +108,9 @@ func Decidir(h Hechos) Decision {
 	}
 	if h.Accion.Puerta == PuertaSalto {
 		return rechazar(d, msgSalto)
+	}
+	if h.Accion.Puerta == PuertaPersona && h.Accion.Que == "qdd consola contrato" {
+		return rechazar(d, msgContrato)
 	}
 	if h.Accion.Puerta == PuertaPersona {
 		return rechazar(d, msgPersona)
@@ -248,6 +252,9 @@ func accionesDe(programa string, args []string) []Accion {
 }
 
 func accionDe(programa string, args []string) (Accion, bool) {
+	if programa == "qdd" && len(args) > 1 && args[0] == "consola" && args[1] == "contrato" {
+		return Accion{Puerta: PuertaPersona, Que: "qdd consola contrato"}, true
+	}
 	if programa == "qdd" && len(args) > 1 && args[0] == "consola" && args[1] == "comprension" {
 		return Accion{Puerta: PuertaPersona, Que: "qdd consola comprension"}, true
 	}

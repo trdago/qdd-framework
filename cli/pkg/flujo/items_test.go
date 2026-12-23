@@ -186,3 +186,45 @@ func TestItem_TopesDelNodoYDeLaEvidencia(t *testing.T) {
 		t.Fatalf("300 caracteres caben: %+v", got)
 	}
 }
+
+// MEJ-039: la persona relanza una prueba desde su nodo. Vuelve a pendiente, la IA recibe el pedido con cómo correrla y
+// marcarla, y la última corrida (evidencia y cuándo) sigue a la vista hasta la próxima marca.
+func TestItem_VolverAProbarLaPideALaIAYConservaLaUltimaCorrida(t *testing.T) {
+	root := flujoGuardado(t, cadena()...)
+	editar(t, root, DePersona, AgregarItem("b", ItemPrueba, "rechaza una firma vencida", ahoraDePrueba))
+	editar(t, root, DePersona, AgregarItem("b", ItemPrueba, "acepta una firma vigente", ahoraDePrueba))
+	editar(t, root, DePersona, AgregarItem("b", ItemNota, "usa el sello del SII", ahoraDePrueba))
+	editar(t, root, DeIA, MarcarItem("b", "i1", PruebaFalla, ".qdd/evidence/run_1", ahoraDePrueba))
+	Enviar(root, "pago")
+
+	f, linea := editar(t, root, DePersona, VolverAProbar("b", "i1"))
+	got := nodoDe(t, f, "b").Items[0]
+	if got.Estado != PruebaPendiente || got.Evidencia != ".qdd/evidence/run_1" || got.Cuando == "" {
+		t.Fatalf("vuelve a pendiente y conserva la última corrida: %+v", got)
+	}
+	if !strings.Contains(linea, "↻") || !strings.Contains(linea, "rechaza una firma vencida") {
+		t.Fatalf("la IA ve qué volver a probar: %q", linea)
+	}
+	mensaje, _ := Enviar(root, "pago")
+	for _, debe := range []string{"qdd certify human", "qdd flujo item marcar pago b i1"} {
+		if !strings.Contains(mensaje, debe) {
+			t.Fatalf("y cómo correrla y marcarla (%s): %q", debe, mensaje)
+		}
+	}
+
+	f, _ = editar(t, root, DePersona, VolverAProbar("b", ""))
+	for _, it := range nodoDe(t, f, "b").Items[:2] {
+		if it.Estado != PruebaPendiente {
+			t.Fatalf("sin ítem, vuelven a probarse todas las pruebas del nodo: %+v", it)
+		}
+	}
+	if nota := nodoDe(t, f, "b").Items[2]; nota.Estado != "" {
+		t.Fatalf("una nota no se prueba: %+v", nota)
+	}
+	if _, _, err := Editar(root, "pago", DePersona, ahoraDePrueba, VolverAProbar("b", "i3")); err == nil {
+		t.Fatal("una nota no se vuelve a probar")
+	}
+	if _, _, err := Editar(root, "pago", DePersona, ahoraDePrueba, VolverAProbar("a", "")); err == nil {
+		t.Fatal("un nodo sin pruebas no tiene nada que volver a probar")
+	}
+}

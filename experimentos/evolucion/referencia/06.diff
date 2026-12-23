@@ -1,0 +1,63 @@
+diff --git a/cobros/modelo.py b/cobros/modelo.py
+index d5d6e5f..0412e9a 100644
+--- a/cobros/modelo.py
++++ b/cobros/modelo.py
+@@ -1,6 +1,6 @@
+ """Modelo de datos de cobros: clientes, facturas, pagos y reembolsos."""
+ from dataclasses import dataclass, field, asdict
+-from datetime import datetime
++from datetime import datetime, timezone
+ 
+ 
+ @dataclass
+@@ -58,7 +58,15 @@ def a_dict(obj):
+ 
+ 
+ def fecha(texto):
+-    return datetime.fromisoformat(texto)
++    """Lee una fecha guardada; las antiguas, sin zona, se escribieron en UTC."""
++    valor = datetime.fromisoformat(texto)
++    if valor.tzinfo is None:
++        return valor.replace(tzinfo=timezone.utc)
++    return valor.astimezone(timezone.utc)
++
++
++def ahora_utc():
++    return datetime.now(timezone.utc)
+ 
+ 
+ def cliente_de(d):
+diff --git a/cobros/tienda.py b/cobros/tienda.py
+index 6b60734..e3e6faa 100644
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
+@@ -3,9 +3,9 @@ import csv
+ import json
+ import logging
+ import os
+-from datetime import datetime, date
++from datetime import date, timezone
+ 
+-from .modelo import (Cliente, Factura, Linea, Pago, Reembolso, a_dict,
++from .modelo import (Cliente, Factura, Linea, Pago, Reembolso, a_dict, ahora_utc,
+                      cliente_de, factura_de, pago_de, reembolso_de)
+ from .tarjetas import marca_de, final_de
+ 
+@@ -17,7 +17,7 @@ log = logging.getLogger("cobros")
+ class Tienda:
+     def __init__(self, ruta, reloj=None):
+         self.ruta = ruta
+-        self.reloj = reloj or datetime.now
++        self.reloj = reloj or ahora_utc
+         os.makedirs(ruta, exist_ok=True)
+         self._configurar_log()
+         self.clientes = {}
+@@ -162,7 +162,7 @@ class Tienda:
+     def listar_facturas(self, desde=None, hasta=None):
+         resultado = []
+         for f in sorted(self.facturas.values(), key=lambda x: x.creada_en):
+-            dia = f.creada_en.date()
++            dia = f.creada_en.astimezone(timezone.utc).date()
+             if desde and dia < desde:
+                 continue
+             if hasta and dia > hasta:

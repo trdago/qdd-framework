@@ -48,13 +48,14 @@ function preparar(on, r) {
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('prompt.submit', ($, e) => {
     r.enviados.push(e.text)
-    return { value: undefined }
+    return { text: e.text }
   })
   on('process.run', ($, e) => {
     const argv = [...e.argv]
     r.llamadas.push(argv)
     if (argv.includes('binario')) return { value: { exitCode: 1, stdout: '', stderr: '' } }
     if (argv[2] === 'panel') return { value: ok({ formato: 1, carpeta: '/work', estado: null, motivo: 'x', acciones: r.acciones }) }
+    if (argv[2] === 'comprension' && argv[4] === 'otra') return { value: ok({ paso: 'sin_entender', otra_pedida: true, mensaje: 'La persona pidió otra oportunidad con la tarjeta del #365.' }) }
     if (argv[2] === 'comprension') return { value: ok({ paso: 'pregunta' }) }
     return { value: ok({}) }
   })
@@ -169,4 +170,60 @@ test('la tarjeta dice qué cambia (antes y ahora), para qué y la pregunta, sin 
   expect(await ui.find({ type: 'Text', text: /Un paquete que revisa el banco\./ })).toBeUndefined()
   const alternativas = (await botones(ui)).filter((p) => /^comp-pedido:7-\d$/.test(String(p.key)))
   expect(alternativas.map((p) => p.label)).toEqual(['Llega con un aviso', 'qdd la reescribe', 'No llega a tu panel', 'Llega sin tecla'])
+})
+
+// La persona, 2026-12-07 (captura de la tarjeta de #437: «se ve muy desordenado»): las líneas largas volvían a la columna
+// 0 porque la sangría eran espacios dentro del texto; las secciones iban pegadas, sin aire; las alternativas se
+// repartían de a dos por línea con anchos distintos y «Explícame» quedaba entre la pregunta y sus respuestas. Ahora la
+// sangría es de una caja, cada sección lleva un espacio arriba, las alternativas van una por línea y «Explícame» después.
+test('la tarjeta se lee ordenada: sangría de caja, secciones con aire y una alternativa por línea', async ($, on) => {
+  const largo = 'Una prueba decía de qué corrida salió, pero para ver sus capturas había que buscar la carpeta del run a mano.'
+  const conSecciones = pedido({
+    pr: 365, paso: 'pregunta', relato: RELATO, punto: 1, total: 1, constancia: 'sin responder',
+    pregunta: { tipo: 'negocio', espero: 'Que confirmes que entiendes.', antes: largo, ahora: 'Un botón 📷.', para_que: 'Mirar sin salir.', texto: '¿Qué pasa?', alternativas: ['Una', 'Dos', 'Tres', 'Cuatro'], explicacion: 'Piensa.' },
+  })
+  const { ui } = await montado($, on, [conSecciones])
+
+  const cuerpo = await ui.find({ key: 'comp-cuerpo-pedido:7' })
+  expect(cuerpo?.props.paddingLeft).toBe(3)
+  const textosDe = (n): { text: string }[] => (n?.type === 'Text' ? [{ text: (n.children || []).filter((h) => typeof h === 'string').join('') }] : (n?.children || []).filter((h) => typeof h === 'object').flatMap(textosDe))
+  const textos = textosDe(cuerpo)
+  expect(textos.some((t) => t.text.includes('buscar la carpeta del run a mano'))).toBe(true)
+  for (const t of textos) expect(t.text).not.toMatch(/^\s/)
+
+  for (const s of ['cambia', 'para-que', 'texto']) expect((await ui.find({ key: 'comp-seccion-' + s }))?.props.marginTop).toBe(1)
+
+  const fila = await ui.find({ key: 'comp-fila-pedido:7' })
+  expect(fila?.props.flexDirection).toBe('column')
+  const orden = (await botones(ui)).map((p) => String(p.key)).filter((k) => k.startsWith('comp-'))
+  expect(orden).toEqual(['comp-pedido:7-0', 'comp-pedido:7-1', 'comp-pedido:7-2', 'comp-pedido:7-3', 'comp-explicame-pedido:7'])
+})
+
+// Otra oportunidad (la persona, 2026-12-07: «no debería tener que preguntar qué hacemos con lo que contesté mal para
+// tener otra oportunidad, debería tener un botón para volver a intentar»). Con un punto sin entender, la tarjeta muestra
+// la explicación de la última y «↻ Otra oportunidad»: un clic lo anota en qdd y le pasa a la IA lo que tiene que hacer.
+// contrato: comprension#46f8fd3e
+const SIN_ENTENDER = pedido({
+  pr: 365, paso: 'sin_entender', relato: RELATO, punto: 1, total: 1, constancia: 'sin entender el punto 1 de 1',
+  anterior: { correcta: false, la_correcta: 'No, la ficha cambió en el mismo cambio', por_que: 'La IA ya la revisó.', evidencia: 'fichas#bb5d34ea' },
+}, { bloqueo: 'Antes de integrar #365: el punto 1 quedó sin entender; «↻ Otra oportunidad» le pide a la IA que te lo explique con preguntas nuevas' })
+
+test('con un punto sin entender, «↻ Otra oportunidad» se lo pide a la IA con un clic', async ($, on) => {
+  const { r, ui } = await montado($, on, [SIN_ENTENDER])
+  expect(await ui.find({ type: 'Text', text: /✗ Era «No, la ficha cambió en el mismo cambio»/ })).toBeDefined()
+  const otra = (await botones(ui)).find((p) => p.key === 'comp-otra-pedido:7')
+  expect(otra.label).toContain('Otra oportunidad')
+  expect(otra.hotkey).toBeUndefined()
+
+  await ui.press({ key: 'comp-otra-pedido:7' })
+  await pausa()
+  expect(r.llamadas.filter((a) => a[2] === 'comprension')).toEqual([['qdd', 'consola', 'comprension', 'pedido:7', 'otra']])
+  expect(r.enviados).toEqual(['La persona pidió otra oportunidad con la tarjeta del #365.'])
+})
+
+test('pedida la otra oportunidad, la tarjeta dice que la IA prepara preguntas nuevas y no repite el botón', async ($, on) => {
+  const PEDIDA = pedido({ ...SIN_ENTENDER.comprension, otra_pedida: true }, { bloqueo: 'Antes de integrar #365: la IA te explica el punto 1 y prepara preguntas nuevas' })
+  const { ui } = await montado($, on, [PEDIDA])
+  expect(await ui.find({ type: 'Text', text: /◌ La IA te lo explica en el chat y prepara preguntas nuevas/ })).toBeDefined()
+  expect((await botones(ui)).map((p) => p.key)).not.toContain('comp-otra-pedido:7')
 })

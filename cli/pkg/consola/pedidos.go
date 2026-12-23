@@ -778,6 +778,16 @@ func terminar(root, id string, codigo int, texto string, armar bool) {
 			cola[i].Estado, cola[i].Fin, cola[i].Codigo, cola[i].Salida, cola[i].Aviso, cola[i].AvisoEn = EstadoHecho, &fin, codigo, texto, "", nil
 			cola[i].PID, cola[i].Hijo, cola[i].Proximo, cola[i].ArmadoEn = 0, 0, nil, nil
 			// El tope del armado cuenta desde la primera vez que se armó, no desde el último «todavía no» (FND-297).
+			// Una tarjeta sin responder no se resuelve esperando: vuelve a pendiente, donde el panel la muestra (FND-365).
+			falta := ""
+			if codigo == CodigoTodaviaNo && armar {
+				falta = faltaEntender(root, cola[i].Comando)
+			}
+			if falta != "" {
+				cola[i] = desarmado(cola[i], "Dejó de esperar: "+falta+".")
+				cola[i].Fin = nil
+				continue
+			}
 			if codigo == CodigoTodaviaNo && armar {
 				cola[i].ArmadoEn = armadoEn
 				cola[i] = armadoTras(cola[i], pid, texto, fin)

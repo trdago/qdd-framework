@@ -1,0 +1,9 @@
+id: "FND-396"
+title: "Un módulo de Gradle contaba como otra unidad del proyecto (android/app de Flutter)"
+description: "Reportado 2026-12-08 desde el teléfono (MEJ-140, rc.17): en un proyecto Flutter, android/ (con settings.gradle.kts que incluye :app) y android/app salían como dos unidades JVM, cada una «sin detector» y pidiendo su propio comando de pruebas. Cada build.gradle era una unidad aunque colgara de una construcción de varios módulos."
+impact: "El informe de cobertura y P-TESTS-PER-UNIT pedían pruebas dos veces para una sola construcción, y la lista de «no revisó» crecía con ruido que tapaba lo importante."
+action_taken: "contexto.Leer anota las carpetas con settings.gradle(.kts); un build.gradle bajo una de ellas es un módulo de esa construcción y no suma una unidad JVM aparte."
+test_result: "TestLeer_UnModuloDeGradleEsDeLaConstruccionQueLoIncluye_FND396 (Flutter con android/ y android/app, y un Gradle suelto que sigue siendo unidad) falla sin el arreglo y pasa con él; go test ./pkg/contexto ./pkg/audit pasa."
+status: resolved
+detectado_por: otro_proyecto
+date: "2026-12-08"

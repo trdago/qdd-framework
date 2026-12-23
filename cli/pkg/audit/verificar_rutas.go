@@ -21,6 +21,8 @@ const (
 	RutasIncompletas  EstadoRutas = "incompletas"
 	RutasSinComprobar EstadoRutas = "sin comprobar"
 	SuiteFalla        EstadoRutas = "la suite falla"
+	// RutasSinCambios: con --cambios-desde, el PR no toca la suite; se comprueba completa al publicar.
+	RutasSinCambios EstadoRutas = "sin cambios en este PR"
 )
 
 // ResultadoRutas es el resultado de una suite.
@@ -35,6 +37,10 @@ func VerificarRutas(cwd string) []ResultadoRutas {
 	resultados := []ResultadoRutas{}
 	for _, tc := range resolveTestCommands(cwd) {
 		if len(tc.Rutas) == 0 {
+			continue
+		}
+		if base, sinCambios := sinCambiosDesdeLaBase(tc); sinCambios {
+			resultados = append(resultados, ResultadoRutas{Suite: tc.Label, Estado: RutasSinCambios, Detalle: "ninguna de sus rutas cambió desde " + base})
 			continue
 		}
 		resultados = append(resultados, verificarSuite(tc))
@@ -174,7 +180,7 @@ func InformeDeRutas(salida io.Writer, resultados []ResultadoRutas) bool {
 	falla := false
 	for _, r := range resultados {
 		marca := "[✓]"
-		if r.Estado == RutasSinComprobar {
+		if r.Estado == RutasSinComprobar || r.Estado == RutasSinCambios {
 			marca = "[i]"
 		}
 		if r.Estado == RutasIncompletas || r.Estado == SuiteFalla {

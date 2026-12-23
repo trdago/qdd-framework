@@ -1,0 +1,9 @@
+id: "FND-362"
+title: "Lo que el panel le manda solo a la IA contaba como mensaje de la persona y retiraba pedidos"
+description: "MEJ-108 (encuesta a las consolas, 2026-11-28): un pedido b esperaba a a; terminó a, la IA anotó avance en otra celda de la misma tarea y el panel retiró b («su tarea siguió cambiando»). Causa, verificada el 2026-12-06: el panel marca el ciclo de la persona en cada UserPromptSubmit, también con lo que él mismo manda (el resultado «✓ Pedido [a] terminó…», el aviso de la cola de mejoras y el recordatorio 🎯 del modo goal). Ese ciclo anotaba otra huella de la tarea y dejaba atrás el fin de a, que era lo que hacía de la nota de la IA una reacción; la nota cambiaba la fila y b quedaba retirado."
+impact: "Una cadena de pedidos se cortaba sola cuando la IA anotaba su avance, justo después de que un eslabón terminara, aunque la persona no había escrito nada."
+action_taken: "El panel recuerda lo que manda solo (aLaIASolo) y, cuando llega como UserPromptSubmit, no marca el ciclo (fueAutomatico; cada texto se descuenta una vez). Lo que manda un botón del panel o el teléfono es de la persona y sigue marcándolo. La decisión de la ficha estado («en cada mensaje de la persona») no cambia: ahora se cumple."
+test_result: "aviso.test.ts «el resultado que el panel le envía a la IA no cuenta como mensaje de la persona» falló antes (marcaba 1 ciclo) y pasa después; claude plugin test: 387 pasan, 0 fallan."
+status: resolved
+detectado_por: ia
+date: "2026-12-06"

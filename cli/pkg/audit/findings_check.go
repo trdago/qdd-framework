@@ -29,7 +29,7 @@ func RunFindingsCheck(cwd string) []Violation {
 		archivo := filepath.ToSlash(filepath.Join(".qdd", "project", "findings", f.Archivo))
 		if f.Estado == findings.SinEstado {
 			violations = append(violations, Violation{Category: "FINDINGS", RuleID: "FND-01-SIN-ESTADO", File: archivo,
-				Description: fmt.Sprintf("%s no dice su estado: escribe status: open, resolved o wontfix.", f.Archivo)})
+				Description: sinEstadoValido(f)})
 			continue
 		}
 		if faltaPrueba(f) {
@@ -38,6 +38,16 @@ func RunFindingsCheck(cwd string) []Violation {
 		}
 	}
 	return violations
+}
+
+// sinEstadoValido distingue un status que falta de uno que no se reconoce (FND-366): «no dice su estado» con un status
+// escrito mandaba a buscar una línea que sí estaba.
+func sinEstadoValido(f findings.Finding) string {
+	escrito := strings.TrimSpace(f.EstadoOriginal)
+	if escrito == "" {
+		return fmt.Sprintf("%s no dice su estado: escribe status: open, resolved o wontfix.", f.Archivo)
+	}
+	return fmt.Sprintf("%s: «%s» no es un estado válido: usa status: open (abierto, pendiente), resolved (resuelto, cerrado, fixed) o wontfix (descartado).", f.Archivo, escrito)
 }
 
 func faltaPrueba(f findings.Finding) bool {

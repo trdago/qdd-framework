@@ -65,7 +65,7 @@ func TestUsoRelease_ElGateDelProyectoLoExigeConSuPolitica(t *testing.T) {
 	p := LoadPolicies(root)
 	var v []Violation
 	NewEngine(root).runCoreChecks(p, &v)
-	marcarRecomendaciones(p, v)
+	marcarRecomendaciones(p, nil, v)
 	if !hasRule(Bloqueantes(v), "VER-05-UNPROVEN-RELEASE") {
 		t.Fatalf("una minor sin horas medidas no pasa el gate: %v", v)
 	}

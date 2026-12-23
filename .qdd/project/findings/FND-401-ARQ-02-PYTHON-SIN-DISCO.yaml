@@ -1,0 +1,9 @@
+id: "FND-401"
+title: "ARQ-02 no veía que un dominio en Python leyera o escribiera el disco con pathlib, tempfile o glob"
+description: "Al armar la tanda de capas del RFC 0033 (2026-12-14), un modelo de dominio con capas declaradas podía guardarse solo con Path(...).write_text: la lista de infraestructura de Python traía os y shutil, pero no pathlib, tempfile ni glob."
+impact: "qdd audit aprobaba un dominio amarrado al disco aunque la ficha declarara capas: justo la tentación que la regla existe para frenar. La IA no recibía aviso y la persona creía protegido el dominio."
+action_taken: "pathlib, tempfile y glob entran en la lista de infraestructura de Python (infraestructura.yaml). globals u otros nombres que empiezan igual no calzan: la comparación es por módulo completo o submódulo."
+test_result: "TestEsInfraestructura_PythonConElDisco_FND401 falla sin el arreglo (los tres módulos) y pasa con él; go test ./pkg/arquitectura ./pkg/audit pasa."
+status: resolved
+detectado_por: ia
+date: "2026-12-14"

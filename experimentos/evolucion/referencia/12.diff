@@ -1,0 +1,33 @@
+diff --git a/cobros/tienda.py b/cobros/tienda.py
+index c2b4398..7b99c40 100644
+--- a/cobros/tienda.py
++++ b/cobros/tienda.py
+@@ -68,6 +68,12 @@ class Tienda:
+             json.dump(datos, f, ensure_ascii=False, indent=2)
+         os.replace(temporal, self._archivo())
+ 
++    def _auditar(self, evento, registro):
++        """Agrega una línea a auditoria.jsonl con lo que se guardó, que nunca trae el número de la tarjeta."""
++        linea = {"evento": evento, "en": self.reloj().isoformat(), **a_dict(registro)}
++        with open(os.path.join(self.ruta, "auditoria.jsonl"), "a", encoding="utf-8") as a:
++            a.write(json.dumps(linea, ensure_ascii=False) + "\n")
++
+     @staticmethod
+     def _siguiente(coleccion):
+         return max(coleccion.keys(), default=0) + 1
+@@ -231,6 +237,7 @@ class Tienda:
+         )
+         self.pagos[pago.id] = pago
+         self.guardar()
++        self._auditar("pago", pago)
+         log.info("pago registrado id=%s factura=%s monto=%s tarjeta=%s ****%s",
+                  pago.id, factura_id, monto_centavos, pago.tarjeta_marca, pago.tarjeta_final)
+         return pago
+@@ -258,6 +265,7 @@ class Tienda:
+                               monto_centavos=monto_centavos, creado_en=self.reloj())
+         self.reembolsos[reembolso.id] = reembolso
+         self.guardar()
++        self._auditar("reembolso", reembolso)
+         log.info("reembolso id=%s pago=%s monto=%s", reembolso.id, pago_id, monto_centavos)
+         return reembolso
+ 

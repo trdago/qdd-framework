@@ -57,6 +57,9 @@ type Celda struct {
 	Verifica string `yaml:"verifica,omitempty"`
 	// Pide es lo que un ⏳ de la persona le pide (pide.go): decidir, verificar o hacer; vacío en uno anterior.
 	Pide string `yaml:"pide,omitempty"`
+	// ParaQue y Espero: las secciones de una pregunta a la persona en «Para ti» (formato.go); vacías en una anterior.
+	ParaQue string `yaml:"para_que,omitempty"`
+	Espero  string `yaml:"espero,omitempty"`
 }
 
 // Frente es una fila de la tabla.

@@ -108,11 +108,20 @@ async function vaciarCuadros($) {
   const lote = await loteDeCuadros($, pendientes.map((p) => p.pedido))
   pendientes.forEach(({ anim }, i) => {
     const j = lote[i]
-    anim.cuadros = Array.isArray(j?.cuadros) && j.cuadros.length ? j.cuadros : null
+    anim.cuadros = caben(j?.cuadros) ? j.cuadros : null
     anim.ms = j?.cuadro_ms || 40
     anim.fallo = !anim.cuadros
   })
   $.ui.invalidate('ui.render')
+}
+
+// TOPE_PROPS_CLIENT: Claude Code no dibuja un panel cuyo Client lleve más de 100.000 caracteres en sus props (FND-400);
+// se deja margen para la clave y el resto de las props. Unos cuadros que no caben se dibujan planos.
+const TOPE_PROPS_CLIENT = 90000
+
+function caben(cuadros) {
+  if (!Array.isArray(cuadros) || cuadros.length === 0) return false
+  return JSON.stringify(cuadros).length <= TOPE_PROPS_CLIENT
 }
 
 // loteDeCuadros: sin respuesta (o de un qdd que no conoce el lote), ningún cuadro: se dibuja lo de siempre.
@@ -956,7 +965,7 @@ function filaDeNodo($, Box, Text, Button, Input, Select, id, s, d, n, ancho, con
   const abierto = s.elegido === n.id
   const comentarios = n.comentarios || []
   const marca = abierto ? '▾ ' : s.modo === 'flechas' && saleDe(d, s.elegido, n.id) ? '→ ' : '▸ '
-  const notas = (comentarios.length ? ' · ' + comentarios.length + ' ✎' : '') + resumenDeItems(n.items || [])
+  const notas = (comentarios.length ? ' · ' + comentarios.length + ' ✎' : '') + resumenDeItems(n.items || []) + tiempoDeNodo(d, n)
   const texto = acortar(n.nombre + notas, Math.max(1, ancho - 4))
   const clave = 'fl-n-' + n.id
   const boton = Button({ key: clave, label: marca + texto, plain: true, onPress: () => pulsarNodo($, id, s, d, n) })
@@ -1024,20 +1033,75 @@ function itemsDeNodo($, Box, Text, Button, id, n) {
     const texto = prueba ? SIMBOLO_PRUEBA[it.estado] + ' ' + it.texto : etiqueta + ': ' + it.texto
     const color = it.estado === 'falla' ? COLOR.falla : it.estado === 'pasa' ? COLOR.bien : undefined
     const marcar = (estado) => correrFlujo($, id, ['item', 'marcar', '--de', 'persona', '--evidencia', 'a mano', '--', id, n.id, it.id, estado])
+    // MEJ-039: ↻ pide volver a correrla; llama a la IA en el acto, como un comentario, porque pide una respuesta.
+    const probar = () => correrFlujo($, id, ['item', 'probar', '--de', 'persona', '--', id, n.id, it.id], true)
     const compartida = it.visible === 'compartida'
     const compartir = () => correrFlujo($, id, ['item', 'compartir', '--de', 'persona', ...(compartida ? ['--interna'] : []), '--', id, n.id, it.id])
     const botones = [
       ...(prueba ? [] : [Button({ key: 'fl-item-ver-' + it.id, label: compartida ? 'la ve el cliente' : 'interna', plain: true, dimColor: !compartida, onPress: compartir })]),
-      ...(prueba ? [Button({ key: 'fl-item-pasa-' + it.id, label: '✓', plain: true, onPress: () => marcar('pasa') }), Button({ key: 'fl-item-falla-' + it.id, label: '✗', plain: true, onPress: () => marcar('falla') })] : []),
+      ...(prueba ? [Button({ key: 'fl-item-pasa-' + it.id, label: '✓', plain: true, onPress: () => marcar('pasa') }), Button({ key: 'fl-item-falla-' + it.id, label: '✗', plain: true, onPress: () => marcar('falla') }), Button({ key: 'fl-item-probar-' + it.id, label: '↻', plain: true, onPress: probar })] : []),
+      ...(prueba && evidenciaEsRuta(it.evidencia) ? [Button({ key: 'fl-item-evidencia-' + it.id, label: '📷', plain: true, onPress: () => correrFlujo($, id, ['item', 'evidencia', '--abrir', '--', id, n.id, it.id]) })] : []),
       Button({ key: 'fl-item-quitar-' + it.id, label: '−', plain: true, dimColor: true, onPress: () => correrFlujo($, id, ['item', 'quitar', '--de', 'persona', '--', id, n.id, it.id]) }),
     ]
-    const evidencia = it.evidencia ? [Text({ key: 'fl-item-ev-' + it.id, dimColor: true, size: 'caption', wrap: 'truncate-end', children: ['  ' + it.evidencia] })] : []
+    const evidencia = it.evidencia || (it.inicio && it.fin) ? [Text({ key: 'fl-item-ev-' + it.id, dimColor: true, size: 'caption', wrap: 'truncate-end', children: ['  ' + corridaDe(it)] })] : []
     return Box({
       key: 'fl-item-' + it.id,
       flexDirection: 'column',
       children: [Box({ key: 'fl-item-fila-' + it.id, flexDirection: 'row', columnGap: 1, children: [Text({ key: 'fl-item-t-' + it.id, color, wrap: 'wrap', children: [texto] }), ...botones] }), ...evidencia],
     })
   })
+}
+
+// MEJ-040: la evidencia que cita una carpeta o un archivo del proyecto (la del run de qdd-human) se abre con 📷; «a mano»
+// o un commit no. qdd flujo item evidencia --abrir revisa que exista y no salga del proyecto.
+function evidenciaEsRuta(ev) {
+  return typeof ev === 'string' && ev.includes('/') && !/\s/.test(ev) && !ev.startsWith('/') && !ev.split('/').includes('..')
+}
+
+// corridaDe: la evidencia de la marca; en una prueba pendiente que ya corrió, es su última corrida y cuándo (MEJ-039).
+function corridaDe(it) {
+  if (it.estado !== 'pendiente') return conDuracion(it, it.evidencia)
+  const cuando = it.cuando ? new Date(it.cuando).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) + ' · ' : ''
+  return 'última corrida: ' + cuando + conDuracion(it, it.evidencia)
+}
+
+// MEJ-041: cuánto tardó la corrida en cada paso. Una prueba guarda inicio y fin; un nodo dura desde el primer inicio
+// hasta el último fin de sus pruebas, y el más lento del flujo lleva 🐢 si hay al menos dos con tramo para comparar.
+function msDeTramo(inicio, fin) {
+  const a = Date.parse(inicio)
+  const b = Date.parse(fin)
+  if (Number.isNaN(a) || Number.isNaN(b) || b < a) return null
+  return b - a
+}
+
+function duracionTexto(ms) {
+  if (ms < 1000) return '<1 s'
+  const s = Math.floor(ms / 1000)
+  if (s < 60) return s + ' s'
+  if (s < 3600) return Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') + ' s'
+  return Math.floor(s / 3600) + ' h ' + String(Math.floor((s % 3600) / 60)).padStart(2, '0') + ' min'
+}
+
+function conDuracion(it, texto) {
+  const ms = it.inicio && it.fin ? msDeTramo(it.inicio, it.fin) : null
+  if (ms === null) return texto
+  return '⏱ ' + duracionTexto(ms) + (texto ? ' · ' + texto : '')
+}
+
+function msDeNodo(n) {
+  const tramos = (n.items || []).filter((it) => it.tipo === 'prueba' && it.inicio && it.fin && msDeTramo(it.inicio, it.fin) !== null)
+  if (tramos.length === 0) return null
+  const inicio = Math.min(...tramos.map((it) => Date.parse(it.inicio)))
+  const fin = Math.max(...tramos.map((it) => Date.parse(it.fin)))
+  return fin - inicio
+}
+
+function tiempoDeNodo(d, n) {
+  const ms = msDeNodo(n)
+  if (ms === null) return ''
+  const conTramo = (d.nodos || []).map(msDeNodo).filter((x) => x !== null)
+  const lento = conTramo.length >= 2 && ms === Math.max(...conTramo)
+  return ' · ⏱ ' + duracionTexto(ms) + (lento ? ' 🐢' : '')
 }
 
 function formularioItem($, Input, Select, id, s, n, cancelar) {
@@ -1313,6 +1377,26 @@ async function avisar($) {
   for (const a of listos.filter((x) => !reclamados.has(x.id))) await entregar($, a, mia)
 }
 
+// MEJ-108: lo que el panel le manda solo a la IA (el resultado de un pedido, el aviso de la cola de mejoras, el
+// recordatorio del modo goal) no es un mensaje de la persona. Si marcara su ciclo, qdd anotaría otra huella y olvidaría
+// que el pedido acababa de terminar, y la nota de avance de la IA retiraría el pedido que esperaba a ese. Lo que manda un
+// botón del panel o el teléfono sí es de la persona y sigue marcándolo. Cada texto se descuenta una vez.
+const AUTOMATICOS_TOPE = 20
+const automaticos = []
+
+function aLaIASolo($, texto) {
+  automaticos.push(String(texto).trim())
+  if (automaticos.length > AUTOMATICOS_TOPE) automaticos.shift()
+  return $.prompt.submit({ text: texto })
+}
+
+function fueAutomatico(prompt) {
+  const i = automaticos.indexOf(String(prompt || '').trim())
+  if (i < 0) return false
+  automaticos.splice(i, 1)
+  return true
+}
+
 async function entregar($, a, mia) {
   reclamados.add(a.id)
   const bin = await binario($)
@@ -1331,7 +1415,7 @@ async function entregar($, a, mia) {
   // anterior no imprime nada y va el de la lectura.
   const alReclamar = String(r.stdout || '').trim()
   const mensaje = /^[✓✗]/.test(alReclamar) ? alReclamar : a.mensaje
-  $.prompt.submit({ text: mensaje }).catch((err) => $.ui.log('no se envió a la IA: ' + String(err?.message ?? err)))
+  aLaIASolo($, mensaje).catch((err) => $.ui.log('no se envió a la IA: ' + String(err?.message ?? err)))
   const fallo = mensaje.startsWith('✗')
   $.ui.notify((fallo ? '✗ ' : '✓ ') + a.etiqueta + (fallo ? ' falló' : ' terminó'), { title: 'qdd' }).catch((err) => $.ui.log('no se notificó: ' + String(err?.message ?? err)))
 }
@@ -2054,8 +2138,10 @@ function tarjeta(Box, Text, Button, $, a) {
   // RFC 0028: un merge con preguntas muestra el relato y las preguntas hasta que quedan entendidas.
   if (a.comprension && a.comprension.paso !== 'entendido' && (s.estado === 'pendiente' || s.estado === 'espera')) {
     const cabeza = Text({ key: 'que', color: COLOR.espera, weight: 'bold', wrap: 'truncate-end', children: ['◇  ' + a.etiqueta] })
-    const bloqueo = a.bloqueo ? [Text({ key: 'bloqueo', color: COLOR.espera, wrap: 'wrap', size: 'caption', children: ['   ' + a.bloqueo] })] : []
-    return caja(cabeza, [...bloqueo, ...comprensionDe(Box, Text, Button, $, a), comando, ...meta('')])
+    const bloqueo = a.bloqueo ? [Text({ key: 'bloqueo', color: COLOR.espera, wrap: 'wrap', children: [a.bloqueo] })] : []
+    const pie = [Text({ key: 'cmd', mono: true, dimColor: true, wrap: 'truncate-end', children: ['$ ' + primeraLinea(a.detalle)] }), ...(donde ? [Text({ key: 'meta', dimColor: true, wrap: 'truncate-end', children: ['en ' + donde] })] : [])]
+    const cuerpo = [...bloqueo, ...comprensionDe(Box, Text, Button, $, a), Box({ key: 'comp-pie-' + a.id, flexDirection: 'column', marginTop: 1, children: pie })]
+    return caja(cabeza, [Box({ key: 'comp-cuerpo-' + a.id, flexDirection: 'column', paddingLeft: 3, children: cuerpo })])
   }
   // FND-213: esperaba a uno que se descartó; qdd dice por qué no se confirma.
   if (s.estado === 'espera' && !a.tecla && a.bloqueo) {
@@ -2128,19 +2214,32 @@ const explicando = new Set() // pedidos con «Explícame» abierto (FND-352): so
 // solo un clic de la persona responde. Un qdd anterior a la tarjeta todavía puede mandar el relato con «Leído».
 function comprensionDe(Box, Text, Button, $, a) {
   const c = a.comprension
-  const linea = (key, texto, extra = {}) => Text({ key, wrap: 'wrap', children: ['   ' + texto], ...extra })
+  // La sangría la pone la caja de la tarjeta (comp-cuerpo), no espacios en el texto: así una línea larga sigue alineada.
+  const linea = (key, texto, extra = {}) => Text({ key, wrap: 'wrap', children: [texto], ...extra })
+  const titulo = (key, texto) => linea(key, texto, { dimColor: true, weight: 'semibold' })
+  const bloque = (clave, hijos) => Box({ key: 'comp-seccion-' + clave, flexDirection: 'column', marginTop: 1, children: hijos })
   const anterior = c.anterior
     ? [
-        linea('comp-anterior', c.anterior.correcta ? '✓ Correcta' : '✗ Era «' + c.anterior.la_correcta + '»', { color: c.anterior.correcta ? COLOR.bien : COLOR.falla, weight: 'semibold' }),
-        linea('comp-porque', c.anterior.por_que + ' · ' + c.anterior.evidencia, { dimColor: true, size: 'caption' }),
+        bloque('anterior', [
+          linea('comp-anterior', c.anterior.correcta ? '✓ Correcta' : '✗ Era «' + c.anterior.la_correcta + '»', { color: c.anterior.correcta ? COLOR.bien : COLOR.falla, weight: 'semibold' }),
+          linea('comp-porque', c.anterior.por_que + ' · ' + c.anterior.evidencia, { dimColor: true }),
+        ]),
       ]
     : []
-  const fila = (botones) => Box({ key: 'comp-fila-' + a.id, flexDirection: 'row', flexWrap: 'wrap', columnGap: 2, paddingLeft: 3, children: botones })
-  const partesDelRelato = (pre) => PARTES_RELATO.flatMap(([clave, titulo]) => [linea(pre + 't-' + clave, titulo, { weight: 'semibold' }), linea(pre + clave, c.relato[clave] || '')])
+  const fila = (botones) => Box({ key: 'comp-fila-' + a.id, flexDirection: 'column', marginTop: 1, children: botones })
+  const partesDelRelato = (pre) => PARTES_RELATO.map(([clave, nombre]) => bloque(pre + clave, [titulo(pre + 't-' + clave, nombre), linea(pre + clave, c.relato[clave] || '')]))
   if (c.paso === 'relato') {
     const partes = partesDelRelato('comp-')
-    const c4 = (c.relato.c4?.diagrama || '').split('\n').slice(0, 20).map((l, i) => Text({ key: 'comp-c4-' + i, mono: true, dimColor: true, wrap: 'truncate-end', children: ['     ' + l] }))
-    return [...partes.slice(0, 4), linea('comp-c4-t', 'C4 · ' + (c.relato.c4?.nivel || ''), { dimColor: true, size: 'caption' }), ...c4, ...partes.slice(4), fila([Button({ key: 'comp-' + a.id + '-leido', label: '✓ Leído: ver las preguntas', onPress: () => responderComprension($, a, 'leido') })])]
+    const c4 = (c.relato.c4?.diagrama || '').split('\n').slice(0, 20).map((l, i) => Text({ key: 'comp-c4-' + i, mono: true, dimColor: true, wrap: 'truncate-end', children: [l] }))
+    const diagrama = bloque('c4', [titulo('comp-c4-t', 'C4 · ' + (c.relato.c4?.nivel || '')), Box({ key: 'comp-c4', flexDirection: 'column', paddingLeft: 2, children: c4 })])
+    return [...partes.slice(0, 2), diagrama, ...partes.slice(2), fila([Button({ key: 'comp-' + a.id + '-leido', label: '✓ Leído: ver las preguntas', onPress: () => responderComprension($, a, 'leido') })])]
+  }
+  if (c.paso === 'sin_entender') {
+    // Otra oportunidad (la persona, 2026-12-07): un clic, no escribirle a la IA. Ya pedida, dice que la IA la prepara.
+    const otra = c.otra_pedida
+      ? linea('comp-otra-espera', '◌ La IA te lo explica en el chat y prepara preguntas nuevas', { dimColor: true })
+      : fila([Button({ key: 'comp-otra-' + a.id, label: '↻ Otra oportunidad', onPress: () => responderComprension($, a, 'otra') })])
+    return [...anterior, otra]
   }
   if (c.paso !== 'pregunta' || !c.pregunta) return anterior
   const q = c.pregunta
@@ -2149,16 +2248,17 @@ function comprensionDe(Box, Text, Button, $, a) {
     : ['Punto ' + c.punto + ' de ' + c.total, TIPO_PUNTO[q.tipo] || q.tipo, q.reserva ? 'reserva' : ''].filter(Boolean).join(' · ')
   const botones = q.alternativas.map((alt, i) => Button({ key: 'comp-' + a.id + '-' + i, label: alt, onPress: () => responderComprension($, a, String(i)) }))
   const abierto = explicando.has(a.id)
-  const explicame = Box({ key: 'comp-fila-explicame-' + a.id, flexDirection: 'row', paddingLeft: 3, children: [Button({ key: 'comp-explicame-' + a.id, label: abierto ? '▴ Ocultar la explicación' : '? Explícame', onPress: () => alternarExplicacion($, a.id) })] })
-  const explicacion = q.explicacion ? [linea('comp-explicacion-t', 'Explicación', { weight: 'semibold', color: COLOR.espera }), linea('comp-explicacion', q.explicacion)] : []
+  const explicame = Box({ key: 'comp-fila-explicame-' + a.id, flexDirection: 'row', marginTop: 1, children: [Button({ key: 'comp-explicame-' + a.id, label: abierto ? '▴ Ocultar la explicación' : '? Explícame', plain: true, dimColor: true, onPress: () => alternarExplicacion($, a.id) })] })
+  const explicacion = q.explicacion ? [bloque('explicacion', [linea('comp-explicacion-t', 'Explicación', { weight: 'semibold', color: COLOR.espera }), linea('comp-explicacion', q.explicacion)])] : []
   const detalle = abierto ? [...explicacion, ...partesDelRelato('comp-x-')] : []
-  const seccion = (clave, titulo, texto, extra = {}) => texto ? [linea('comp-' + clave + '-t', titulo, { dimColor: true, size: 'caption', weight: 'semibold' }), linea('comp-' + clave, texto, extra)] : []
+  const seccion = (clave, nombre, texto, extra = {}) => (texto ? [bloque(clave, [titulo('comp-' + clave + '-t', nombre), linea('comp-' + clave, texto, extra)])] : [])
   const cambia = q.antes || q.ahora
-    ? [linea('comp-cambia-t', 'Qué cambia', { dimColor: true, size: 'caption', weight: 'semibold' }), ...(q.antes ? [linea('comp-antes', 'Antes: ' + q.antes)] : []), ...(q.ahora ? [linea('comp-ahora', 'Ahora: ' + q.ahora)] : [])]
+    ? [bloque('cambia', [titulo('comp-cambia-t', 'Qué cambia'), ...(q.antes ? [linea('comp-antes', 'Antes: ' + q.antes)] : []), ...(q.ahora ? [linea('comp-ahora', 'Ahora: ' + q.ahora)] : [])])]
     : []
-  const tarjeta = [...seccion('espero', 'Qué espero de ti', q.espero), ...cambia, ...seccion('para-que', 'Para qué', q.para_que), ...(q.para_que || cambia.length ? seccion('texto', 'La pregunta', q.texto, { weight: 'semibold' }) : [linea('comp-texto', q.texto, { weight: 'semibold' })])]
-  const encabezado = cual ? [linea('comp-cual', cual, { dimColor: true, size: 'caption' })] : []
-  return [...anterior, ...encabezado, ...tarjeta, explicame, ...detalle, fila(botones)]
+  const pregunta = q.para_que || cambia.length ? seccion('texto', 'La pregunta', q.texto, { weight: 'semibold' }) : [bloque('texto', [linea('comp-texto', q.texto, { weight: 'semibold' })])]
+  const tarjeta = [...seccion('espero', 'Qué espero de ti', q.espero), ...cambia, ...seccion('para-que', 'Para qué', q.para_que), ...pregunta]
+  const encabezado = cual ? [linea('comp-cual', cual, { dimColor: true })] : []
+  return [...anterior, ...encabezado, ...tarjeta, fila(botones), explicame, ...detalle]
 }
 
 // alternarExplicacion: «Explícame» abre o cierra la explicación y el relato de la pregunta (FND-352). Solo cambia lo
@@ -2169,7 +2269,7 @@ function alternarExplicacion($, id) {
 }
 
 // responderComprension: el botón de un paso. qdd lo registra como respondido en el panel y dice qué sigue; el panel
-// vuelve a leer para dibujarlo.
+// vuelve a leer para dibujarlo. Con «otra», además le pasa a la IA el mensaje que devuelve qdd.
 async function responderComprension($, a, eleccion) {
   if (ocupado) return
   ocupado = true
@@ -2178,12 +2278,24 @@ async function responderComprension($, a, eleccion) {
   try {
     const salida = await $.process.run([bin, 'consola', 'comprension', a.id, eleccion], { timeoutMs: TOPE_MS })
     resultado = salida.exitCode === 0 ? null : { titulo: a.etiqueta, ok: false, texto: ((salida.stdout || '') + (salida.stderr || '')).trim() || 'sin salida', zona: 'pedidos' }
+    const mensaje = salida.exitCode === 0 ? mensajeDeComprension(salida.stdout) : ''
+    if (mensaje) $.prompt.submit({ text: mensaje }).catch((err) => $.ui.log('no se envió a la IA: ' + String(err?.message ?? err)))
   } catch (err) {
     resultado = { titulo: a.etiqueta, ok: false, texto: String(err?.message ?? err), zona: 'pedidos' }
   }
   ocupado = false
   await leer($)
   $.ui.invalidate('ui.render')
+}
+
+// mensajeDeComprension: con «↻ Otra oportunidad», qdd devuelve lo que la IA tiene que hacer; las demás respuestas no
+// traen mensaje.
+function mensajeDeComprension(stdout) {
+  try {
+    return JSON.parse(stdout || '{}').mensaje || ''
+  } catch {
+    return ''
+  }
 }
 
 // enZona: la confirmación pendiente y el último resultado, si son de esta sección (FND-090). El recuadro del resultado
@@ -2229,7 +2341,7 @@ function paraTi(Box, Text, Button, $, todas, preguntas, ancho, otros = []) {
   const enEspera = lista.filter((a) => estadoDe(a).estado === 'espera').length
   const corriendo = lista.filter((a) => estadoDe(a).estado === 'ejecutando').length
   const armados = lista.filter((a) => estadoDe(a).estado === 'armado').length
-  const porResponder = preguntas.length + enTerminal.length + locales.length
+  const porResponder = preguntas.length + enTerminal.length + locales.length + turnos.filter((a) => a.tipo === 'contrato').length
   const nada = corriendo || porResponder ? [] : ['nada por hacer']
   const resumen = [...(porHacer ? [porHacer + ' por hacer'] : nada), ...(porResponder ? [porResponder + ' por responder'] : []), ...(corriendo ? [corriendo + ' ejecutando'] : []), ...(armados ? [armados + (armados === 1 ? ' armado' : ' armados')] : []), ...(enEspera ? [enEspera + ' en espera'] : []), ...(hechos.length ? [hechos.length + (hechos.length === 1 ? ' hecho' : ' hechos')] : [])].join(' · ')
   const dibujo = (a) => {
@@ -2246,6 +2358,7 @@ function paraTi(Box, Text, Button, $, todas, preguntas, ancho, otros = []) {
   const fila = (a) => {
     if (a.tipo === 'pedido') return [tarjetaDe(a)]
     if (a.tipo === 'aprobar') return [esConfirmacionDe(a) ? confirmacion(Box, Text, Button, $) : filaDeFicha(Button, $, a, teclasFichas[a.id])]
+    if (a.tipo === 'contrato') return [tarjetaDeContrato(Box, Text, Button, $, a)]
     if (esDeLaTerminal(a)) return []
     const q = preguntaEn.get(a.id)
     if (!q) return []
@@ -2254,7 +2367,7 @@ function paraTi(Box, Text, Button, $, todas, preguntas, ancho, otros = []) {
   // Pedido de la persona (2026-11-08): las acciones (pedidos y fichas) van primero y las preguntas después, bajo «? N».
   // Llegan desplegadas y todas, sin tope (2026-11-26): con 30 plegadas la persona no veía ninguna. «? N» las pliega si
   // ella quiere. Cada una conserva su número de turno.
-  const esAccion = (a) => a.tipo === 'pedido' || a.tipo === 'aprobar'
+  const esAccion = (a) => a.tipo === 'pedido' || a.tipo === 'aprobar' || a.tipo === 'contrato'
   const enTurno = turnos.filter(esAccion).flatMap(fila)
   const arriba = [...enTerminal, ...locales].map((a) => preguntaArriba(Box, Text, Button, $, a))
   const cuerpo = [...arriba, ...enTurno, ...[...abiertos, ...hechos].map(tarjetaDe), ...seVa]
@@ -2358,6 +2471,47 @@ async function responderEnPanel($, a, o) {
   $.ui.invalidate('ui.render')
 }
 
+// tarjetaDeContrato (RFC 0032, DATA-02): un cambio a un contrato de datos ya entregado, con lo que la prueba esperaba
+// antes y lo que espera ahora. Sin teclas: solo un clic de la persona lo aprueba. Con el no, la IA recibe qué hacer.
+function tarjetaDeContrato(Box, Text, Button, $, a) {
+  const c = a.contrato || { antes: [], ahora: [] }
+  const linea = (key, texto, extra = {}) => Text({ key, wrap: 'wrap', children: [texto], ...extra })
+  const lado = (clave, nombre, lineas) => Box({ key: 'contrato-' + clave + '-caja-' + a.id, flexDirection: 'column', marginTop: 1, children: [
+    linea('contrato-' + clave + '-t-' + a.id, nombre, { dimColor: true, weight: 'semibold' }),
+    ...lineas.map((l, i) => Text({ key: 'contrato-' + clave + '-' + i + '-' + a.id, mono: true, wrap: 'wrap', children: [l.trim()] })),
+  ] })
+  const botones = Box({ key: 'contrato-fila-' + a.id, flexDirection: 'column', marginTop: 1, children: [
+    Button({ key: 'contrato-si-' + a.id, label: '✓ Sí, ahora espera esto', onPress: () => responderContrato($, a, 'si') }),
+    Button({ key: 'contrato-no-' + a.id, label: '✗ No, déjala como estaba', onPress: () => responderContrato($, a, 'no') }),
+  ] })
+  return Box({ key: 'contrato-' + a.id, flexDirection: 'column', children: [
+    linea('contrato-titulo-' + a.id, conNumero(a).etiqueta, { weight: 'semibold', color: COLOR.espera }),
+    linea('contrato-donde-' + a.id, 'ficha ' + c.ficha + ' · ' + c.archivo, { dimColor: true, size: 'caption' }),
+    lado('antes', 'Antes', c.antes || []),
+    lado('ahora', 'Ahora', c.ahora || []),
+    botones,
+  ] })
+}
+
+// responderContrato: qdd registra el sí o el no (la puerta persona se lo rechaza a la IA) y devuelve el mensaje que la
+// IA recibe en el chat.
+async function responderContrato($, a, eleccion) {
+  if (ocupado) return
+  ocupado = true
+  const bin = await binario($)
+  try {
+    const salida = await $.process.run([bin, 'consola', 'contrato', a.id, eleccion], { timeoutMs: TOPE_MS })
+    resultado = salida.exitCode === 0 ? null : { titulo: a.etiqueta, ok: false, texto: ((salida.stdout || '') + (salida.stderr || '')).trim() || 'sin salida', zona: 'pedidos' }
+    const mensaje = salida.exitCode === 0 ? mensajeDeComprension(salida.stdout) : ''
+    if (mensaje) $.prompt.submit({ text: mensaje }).catch((err) => $.ui.log('no se envió a la IA: ' + String(err?.message ?? err)))
+  } catch (err) {
+    resultado = { titulo: a.etiqueta, ok: false, texto: String(err?.message ?? err), zona: 'pedidos' }
+  }
+  ocupado = false
+  await leer($)
+  $.ui.invalidate('ui.render')
+}
+
 function filaDeFicha(Button, $, a, tecla) {
   const v = conNumero(a)
   return Button({ key: 'b-' + a.id, label: tecla + '  ' + v.etiqueta, hotkey: tecla, onPress: () => pedir($, a) })
@@ -2372,6 +2526,7 @@ function conLugarEnLaLista(q, a) {
 // llega al chat como un ⏳ de la tabla, y ahí se responde. Debajo, los botones del teléfono (BOTONES_ESPERA), si qdd
 // trae el id de su pregunta.
 function preguntaDeParaTi(Box, Text, Button, $, q, i, ancho) {
+  if (q.para_que || q.espero) return preguntaConSecciones(Box, Text, Button, $, q, i)
   const corto = alAncho(q.texto, Math.max(8, ancho - 2))
   const donde = Text({ key: 'espera-donde-' + i, dimColor: true, size: 'caption', wrap: 'truncate-end', children: [q.donde] })
   const boton = Button({ key: 'espera-' + i, label: corto, plain: true, onPress: () => atender($, { id: q.atender, etiqueta: q.donde }, 'pedidos') })
@@ -2381,6 +2536,21 @@ function preguntaDeParaTi(Box, Text, Button, $, q, i, ancho) {
   const opciones = q.opciones?.length ? q.opciones.map((o) => [o.valor, o.etiqueta]) : BOTONES_ESPERA
   const botones = opciones.map(([valor, label]) => Button({ key: 'espera-' + valor + '-' + i, label, plain: true, dimColor: true, onPress: () => responderEspera($, q, valor) }))
   return Box({ key: 'espera-con-botones-' + i, flexDirection: 'column', children: [texto, Box({ key: 'espera-botones-' + i, flexDirection: 'row', flexWrap: 'wrap', columnGap: 2, children: botones })] })
+}
+
+// preguntaConSecciones (pedido de la persona, 2026-12-06: «auto explicativas con un formato definido … el objetivo,
+// cuál es la pregunta y qué esperas de mí»): el formato de la tarjeta antes de integrar. «Qué espero de ti», «Para qué» y
+// «La pregunta» entera, sin cortarla al ancho; tocar la pregunta se la pasa a la IA como siempre.
+function preguntaConSecciones(Box, Text, Button, $, q, i) {
+  const titulo = (clave, texto) => Text({ key: 'espera-' + clave + '-t-' + i, dimColor: true, size: 'caption', weight: 'semibold', children: [texto] })
+  const linea = (clave, texto) => Text({ key: 'espera-' + clave + '-' + i, wrap: 'wrap', children: [texto] })
+  const seccion = (clave, nombre, texto) => (texto ? [titulo(clave, nombre), linea(clave, texto)] : [])
+  const pregunta = Button({ key: 'espera-' + i, label: q.texto, plain: true, onPress: () => atender($, { id: q.atender, etiqueta: q.donde }, 'pedidos') })
+  const donde = Text({ key: 'espera-donde-' + i, dimColor: true, size: 'caption', wrap: 'truncate-end', children: [q.donde] })
+  const opciones = q.opciones?.length ? q.opciones.map((o) => [o.valor, o.etiqueta]) : BOTONES_ESPERA
+  const botones = opciones.map(([valor, label]) => Button({ key: 'espera-' + valor + '-' + i, label, plain: true, dimColor: true, onPress: () => responderEspera($, q, valor) }))
+  const fila = q.pregunta ? [Box({ key: 'espera-botones-' + i, flexDirection: 'row', flexWrap: 'wrap', columnGap: 2, children: botones })] : []
+  return Box({ key: 'espera-con-secciones-' + i, flexDirection: 'column', children: [donde, ...seccion('espero', 'Qué espero de ti', q.espero), ...seccion('para-que', 'Para qué', q.para_que), titulo('pregunta', 'La pregunta'), pregunta, ...fila] })
 }
 
 // Los botones de un ⏳ de un qdd que no los manda, los mismos del teléfono: el valor que entiende «qdd consola pregunta
@@ -4263,7 +4433,7 @@ async function pedirCicloMejoras($) {
   }
   if (!c?.mensaje || !String(c.mensaje).startsWith('🔁')) return
   try {
-    await $.prompt.submit({ text: c.mensaje })
+    await aLaIASolo($, c.mensaje)
   } catch (err) {
     $.ui.log('no se envió a la IA el aviso de la cola de mejoras: ' + String(err?.message ?? err))
     return
@@ -4457,7 +4627,7 @@ async function pedirCicloGoal($) {
   if (!c?.mensaje || !String(c.mensaje).startsWith('🎯')) return
   hubo()
   try {
-    await $.prompt.submit({ text: c.mensaje })
+    await aLaIASolo($, c.mensaje)
   } catch (err) {
     $.ui.log('no se le recordó a la IA el modo goal: ' + String(err?.message ?? err))
   }
@@ -4637,6 +4807,7 @@ export function register(on) {
   on('classic.UserPromptSubmit', async ($, e, next) => {
     resultado = null
     $.ui.invalidate('ui.render')
+    if (fueAutomatico(e.prompt)) return next(e)
     const contexto = await contextoDelMensaje($, String(e.permission_mode || ''))
     lleveDelChat($)
     const r = await next(e)

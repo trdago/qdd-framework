@@ -1,0 +1,45 @@
+# Uso real medido de qdd 2.11.0 (qdd uso evidencia). El gate lo lee para publicar (VER-05).
+version: 2.11.0
+horas: 412.46
+medido_hasta: "2026-12-20T19:10:31Z"
+versiones:
+    - '2.11.0-rc.1: 34.78 h'
+    - '2.11.0-rc.10: 0.49 h'
+    - '2.11.0-rc.11: 0.81 h'
+    - '2.11.0-rc.12: 0.66 h'
+    - '2.11.0-rc.13: 0.66 h'
+    - '2.11.0-rc.14: 6.19 h'
+    - '2.11.0-rc.15: 9.34 h'
+    - '2.11.0-rc.16: 2.56 h'
+    - '2.11.0-rc.17: 8.33 h'
+    - '2.11.0-rc.18: 6.70 h'
+    - '2.11.0-rc.19: 2.11 h'
+    - '2.11.0-rc.2: 94.57 h'
+    - '2.11.0-rc.20: 1.12 h'
+    - '2.11.0-rc.21: 59.51 h'
+    - '2.11.0-rc.22: 51.14 h'
+    - '2.11.0-rc.23: 23.84 h'
+    - '2.11.0-rc.24: 85.59 h'
+    - '2.11.0-rc.3: 0.85 h'
+    - '2.11.0-rc.4: 0.58 h'
+    - '2.11.0-rc.5: 0.64 h'
+    - '2.11.0-rc.6: 12.31 h'
+    - '2.11.0-rc.7: 5.71 h'
+    - '2.11.0-rc.8: 3.40 h'
+    - '2.11.0-rc.9: 0.55 h'
+proyectos:
+    qdd: 59
+    qdd-movile: 38.15
+    proyecto-a: 93.25
+    proyecto-b: 51.59
+    proyecto-c: 36.24
+    proyecto-d: 35.87
+    proyecto-e: 34.89
+    proyecto-f: 27.12
+    proyecto-g: 18.32
+    proyecto-h: 7.87
+    proyecto-i: 4.81
+    proyecto-j: 3.36
+    proyecto-k: 1.9
+    proyecto-l: 0.05
+    proyecto-m: 0.02

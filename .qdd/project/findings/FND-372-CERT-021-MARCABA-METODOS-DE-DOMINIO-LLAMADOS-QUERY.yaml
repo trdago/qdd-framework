@@ -1,0 +1,9 @@
+id: "FND-372"
+title: "CERT-021 marcaba métodos de dominio llamados Query como consultas sin contexto"
+description: "MEJ-118 (encuesta a las consolas, 2026-11-28): CERT-021 bloqueó un método de dominio Query(after time.Time) que no tocaba red ni base; hubo que renombrarlo a Search. Verificado el 2026-12-07 en pkg/audit/beyond_limits.go: la regla miraba solo el nombre del método y que tuviera argumentos, en cualquier paquete. También marcaba conn.Query(ctx, sql) de pgx, que ya recibe el contexto."
+impact: "El gate bloqueaba código correcto y empujaba a renombrar métodos de dominio para pasar."
+action_taken: "Sin tipos (decisión de la ficha reglas-go), CERT-021 solo revisa los paquetes donde algún .go importa una biblioteca de base de datos, y no marca una llamada cuyo primer argumento ya es un contexto. La ficha reglas-go cambió su invariante y suma dos decisiones con su límite aceptado."
+test_result: "cert021_dominio_mej118_test.go (4): el de dominio y el de pgx fallaron antes y pasan; las pruebas de FND-134 siguen en verde con database/sql importado; go test ./pkg/audit en verde."
+status: resolved
+detectado_por: ia
+date: "2026-12-07"
