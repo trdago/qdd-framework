@@ -123,3 +123,26 @@ func TestEscribirCalidadSinNombrar_AgregaLoQueFaltaUnaSolaVez(t *testing.T) {
 		t.Fatal("después de escribirlas, ninguna queda sin nombrar")
 	}
 }
+
+// FND-405: module_heart era un bool con omitempty: guardar las políticas (init, el dashboard, las puertas) escribía
+// module_heart: true aunque no se nombrara, y un module_heart: false escrito se perdía al guardar.
+func TestPolicies_ModuleHeartSinNombrarNoSeEscribeYElFalseSeConserva_FND405(t *testing.T) {
+	root := t.TempDir()
+	if err := SavePolicies(root, DefaultPolicies()); err != nil {
+		t.Fatal(err)
+	}
+	datos, _ := os.ReadFile(filepath.Join(root, ".qdd", "policies.yaml"))
+	if strings.Contains(string(datos), "module_heart") {
+		t.Fatalf("las políticas por omisión no nombran module_heart:\n%s", datos)
+	}
+	if !LoadPolicies(root).ModuleHeartEnabled() {
+		t.Fatal("sin nombrar, module_heart queda encendida")
+	}
+	os.WriteFile(filepath.Join(root, ".qdd", "policies.yaml"), []byte("module_heart: false\n"), 0o644)
+	if err := SavePolicies(root, LoadPolicies(root)); err != nil {
+		t.Fatal(err)
+	}
+	if LoadPolicies(root).ModuleHeartEnabled() {
+		t.Fatal("module_heart: false escrito se conserva al guardar las políticas")
+	}
+}

@@ -39,8 +39,12 @@ type QDDPolicies struct {
 	// ArquitecturaLimpia (RFC 0033) hace bloquear ARQ-01, ARQ-02 y ARQ-03. Puntero: encendida aunque no se nombre.
 	ArquitecturaLimpia *bool `yaml:"arquitectura_limpia,omitempty" json:"arquitectura_limpia,omitempty"`
 	// ModuleHeart exige ficha vigente para cada zona de código (HEART-02, HEART-03). Encendida aunque no se nombre
-	// (segundo paso, ver politicasDeCalidad); se apaga con module_heart: false.
-	ModuleHeart bool `yaml:"module_heart,omitempty" json:"module_heart,omitempty"`
+	// (segundo paso, ver politicasDeCalidad); se apaga con module_heart: false. LoadPolicies la calcula desde
+	// ModuleHeartEscrita y no se guarda: como clave propia, guardar las políticas la escribía en true aunque no se
+	// nombrara y perdía un false escrito (FND-405).
+	ModuleHeart bool `yaml:"-" json:"-"`
+	// ModuleHeartEscrita es lo que policies.yaml dice de module_heart: nil si no la nombra.
+	ModuleHeartEscrita *bool `yaml:"module_heart,omitempty" json:"module_heart,omitempty"`
 	// UsoMinimoHoras (VER-05): horas de uso real medido que necesita una minor o una major antes de salir como
 	// latest. 0 (o sin la clave) no lo exige.
 	UsoMinimoHoras float64 `yaml:"uso_minimo_horas,omitempty" json:"uso_minimo_horas,omitempty"`
@@ -126,6 +130,7 @@ func LoadPolicies(cwd string) QDDPolicies {
 	if err != nil {
 		return DefaultPolicies()
 	}
+	p.ModuleHeart = p.ModuleHeartEnabled()
 	return p
 }
 
@@ -163,11 +168,18 @@ func CalidadSinNombrar(cwd string) []string {
 	if claves == nil {
 		return nil
 	}
+	// FND-405: en adopción gradual, las políticas que solo recomiendan mientras no se nombran no se escriben: en true
+	// exigirían (FND-386), y la primera auditoría de un proyecto recién iniciado se frenaba por «zona sin ficha».
+	gradual := LoadPolicies(cwd).Adopcion == AdopcionGradual
 	var out []string
 	for _, k := range politicasDeCalidad {
-		if !claves[k] {
-			out = append(out, k)
+		if claves[k] {
+			continue
 		}
+		if gradual && SoloRecomiendaSinNombrar(k) {
+			continue
+		}
+		out = append(out, k)
 	}
 	return out
 }
@@ -218,4 +230,9 @@ func EscribirCalidadSinNombrar(cwd string) error {
 		return err
 	}
 	return os.WriteFile(ruta, salida, 0o644)
+}
+
+// ModuleHeartEnabled indica si se exige ficha vigente para cada zona de código (HEART-02, HEART-03).
+func (p QDDPolicies) ModuleHeartEnabled() bool {
+	return p.ModuleHeartEscrita == nil || *p.ModuleHeartEscrita
 }

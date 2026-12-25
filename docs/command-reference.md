@@ -451,8 +451,10 @@ Una línea se puede exceptuar con `qdd:ignore <REGLA>` en un comentario de cualq
 
 `.qdd/policies.yaml`. Lo que QDD define como calidad viene encendido: una política que el archivo no nombra queda
 encendida, y solo un `false` escrito la apaga. `qdd doctor` (POL-01) lista las que se encienden sin estar escritas y
-`--fix` las escribe en `true`. Hay dos excepciones que quedan apagadas si no se nombran: `allow_execution`, que es un
-permiso, y `module_heart`, que se enciende en un segundo paso.
+`--fix` las escribe en `true`. `allow_execution` es la excepción: es un permiso y sin nombrarla queda apagada. Con
+`adopcion: gradual`, `module_heart`, `arquitectura_limpia`, `mejora_medida` y `contratos_de_datos` encendidas sin
+nombrarlas solo recomiendan (ficha desfasada, zona sin ficha, ficha sin capas, mejora sin medir, contrato sin anotar);
+escritas en `true` exigen. Por eso ni `qdd init` ni `qdd doctor --fix` las escriben: nómbralas tú cuando quieras exigirlas.
 
 | Clave | Qué controla |
 |---|---|
@@ -463,7 +465,7 @@ permiso, y `module_heart`, que se enciende en un segundo paso.
 | `ai_governance` | Reglas para proyectos con IA |
 | `deploy_gate`, `versioning` | Despliegues sin pruebas y versiones (encendidas si no se nombran) |
 | `contratos_de_datos` | `DATA-03`: el contrato de datos en la ficha bloquea (encendida si no se nombra; `false` la deja como recomendación) |
-| `module_heart` | `HEART-02` y `HEART-03` |
+| `module_heart` | `HEART-02` y `HEART-03` (encendida si no se nombra; `false` la apaga) |
 | `promesas_aprobadas` | `HEART-07`: cambiar la prueba de una promesa aprobada espera a la persona (encendida si no se nombra; `false` la deja como el aviso `HEART-06`) |
 | `mejora_medida` | `MED-01` y `MED-02`: el cambio dice si fue funcionalidad nueva o una mejora, y la mejora viene medida (encendida si no se nombra; `false` las deja como recomendación) |
 | `uso_minimo_horas` | Horas de uso que pide `VER-05` (necesita `versioning`) |

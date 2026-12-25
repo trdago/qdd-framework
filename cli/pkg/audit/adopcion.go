@@ -28,6 +28,17 @@ var porOmision = map[string]string{
 	"MED-02-MEJORA-SIN-MEDIR":      "mejora_medida",
 }
 
+// SoloRecomiendaSinNombrar dice si la política trae reglas que, en adopción gradual, se recomiendan mientras
+// policies.yaml no la nombre (porOmision): escribirla en true las haría exigir (FND-405).
+func SoloRecomiendaSinNombrar(politica string) bool {
+	for _, p := range porOmision {
+		if p == politica {
+			return true
+		}
+	}
+	return false
+}
+
 func marcarRecomendaciones(p QDDPolicies, nombradas map[string]bool, violations []Violation) {
 	if p.Adopcion != AdopcionGradual {
 		return
