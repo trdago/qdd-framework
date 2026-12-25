@@ -516,11 +516,11 @@
         "etiqueta": "Dejarla fuera"
        },
        {
-        "valor": "Todavía no",
+        "valor": "todavia_no",
         "etiqueta": "Todavía no"
        },
        {
-        "valor": "Ya no va",
+        "valor": "ya_no_va",
         "etiqueta": "Ya no va"
        }
       ]
