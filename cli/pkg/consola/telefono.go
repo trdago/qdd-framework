@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -72,6 +73,8 @@ type Ejecucion struct {
 	Sesion      string `json:"sesion,omitempty"` // la sesión de Claude Code que recibió la instrucción
 	// Para es la sesión a la que va (MEJ-082): la que el teléfono ve en su consola. Mientras late, solo ella la toma.
 	Para string `json:"para,omitempty"`
+	// SinChat son las sesiones que la devolvieron porque no tienen chat (MEJ-155): no la vuelven a tomar.
+	SinChat []string `json:"sin_chat,omitempty"`
 	// Fotos son las rutas absolutas de las fotos que adjuntó la persona (qdd remoto las guarda en tmp/fotos).
 	Fotos  []string   `json:"fotos,omitempty"`
 	Creada time.Time  `json:"creada"`
@@ -145,7 +148,7 @@ func tomar(root, sesion string, now time.Time, estado string) ([]Ejecucion, erro
 	var tomadas []Ejecucion
 	err := conTelefono(root, now, func(cola []Ejecucion) ([]Ejecucion, error) {
 		for i, e := range cola {
-			if e.Tipo != EjecutarIA || e.Estado != EstadoPendiente || esDeOtraSesion(root, e, sesion, now) {
+			if e.Tipo != EjecutarIA || e.Estado != EstadoPendiente || esDeOtraSesion(root, e, sesion, now) || slices.Contains(e.SinChat, sesion) {
 				continue
 			}
 			inicio := now.UTC()
@@ -219,6 +222,21 @@ func FallarEntrega(root, solicitud, sesion, motivo string, now time.Time) error 
 		}
 		fin := now.UTC()
 		e.Estado, e.Motivo, e.Fin = EstadoFallo, strings.TrimSpace(motivo), &fin
+		return nil
+	})
+}
+
+// DevolverEntrega (MEJ-155): la sesión que tomó la instrucción no tiene chat donde dársela a la IA (una sesión de fondo
+// de Claude Code: $.prompt.submit no existe ahí). Vuelve a esperar, con el motivo a la vista del teléfono, y la toma
+// después una consola con chat; nunca queda en falla por eso.
+func DevolverEntrega(root, solicitud, sesion, motivo string, now time.Time) error {
+	sesion = sesionValida(sesion)
+	return cambiarEjecucion(root, solicitud, now, func(e *Ejecucion) error {
+		if sesion == "" || e.Sesion != sesion || e.Estado != EstadoEjecutando {
+			return fmt.Errorf("la instrucción %s no la tomó esta sesión", solicitud)
+		}
+		e.Estado, e.Sesion, e.Inicio, e.Motivo = EstadoPendiente, "", nil, strings.TrimSpace(motivo)
+		e.SinChat = append(e.SinChat, sesion)
 		return nil
 	})
 }

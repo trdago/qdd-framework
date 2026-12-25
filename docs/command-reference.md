@@ -136,6 +136,7 @@ El panel muestra el tablero y lo que espera tu «Sí» (blueprint `consola-claud
 | `qdd consola telefono latir --sesion <id> [--fin] [--confirma]` | Lo usa el panel de Claude Code en cada sesión interactiva, cada 5 s: anota que la sesión sigue abierta en el proyecto (con `--fin`, que se cerró) y devuelve `{activo, entregar: [{solicitud, nombre, mensaje}]}`, las instrucciones mandadas desde QDD Móvil (Pro) que esta sesión le da a la IA como un mensaje de la persona, una sola vez aunque haya varias sesiones abiertas. Sin QDD Móvil activado no anota nada (`activo: false`). (qdd 2.9.0) |
 | `qdd consola telefono entregada <solicitud> --sesion <id>` | Claude Code aceptó una instrucción tomada con `latir --confirma`: recién entonces queda entregada. Sin confirmación en 15 min pasa a falla. (qdd 2.9.6) |
 | `qdd consola telefono fallo <solicitud> --sesion <id> --motivo …` | La sesión que tomó una instrucción del teléfono no pudo dársela a la IA: queda con falla y el teléfono lo ve. (qdd 2.9.0) |
+| `qdd consola telefono devolver <solicitud> --sesion <id> --motivo …` | La sesión que tomó una instrucción del teléfono no tiene chat (una sesión de fondo de Claude Code): la instrucción vuelve a esperar, con el motivo a la vista del teléfono, y esa sesión no la vuelve a tomar. Nunca queda con falla por eso. (qdd 2.12.0) |
 | `qdd consola telefono lista [--json]` | Lo mandado desde el teléfono a este proyecto (comandos qdd e instrucciones) y cómo está. **Solo lee.** (qdd 2.9.0) |
 
 ### Flujos

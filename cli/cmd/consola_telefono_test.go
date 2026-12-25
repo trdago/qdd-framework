@@ -123,3 +123,23 @@ func TestConsolaTelefono_ConConfirmaQuedaEntregadaAlConfirmar_FND138(t *testing.
 		t.Fatal("no se confirma dos veces")
 	}
 }
+
+// MEJ-155: una sesión de fondo (sin chat) que tomó la instrucción la devuelve: vuelve a esperar, nunca en falla.
+func TestConsolaTelefono_DevolverLaDejaEsperandoConElMotivo_MEJ155(t *testing.T) {
+	emparejado(t)
+	root := t.TempDir()
+	consola.RegistrarEjecucion(root, consola.Ejecucion{Solicitud: "s1", Tipo: consola.EjecutarIA, Texto: "sigue", Dispositivo: "d"}, time.Now())
+	var salida, errores bytes.Buffer
+	if codigo := telefonoLatir(root, "fondo", false, true, &salida, &errores); codigo != 0 {
+		t.Fatalf("%d %s", codigo, errores.String())
+	}
+	if codigo := telefonoDevolver(root, "s1", "fondo", "la sesión es de fondo", &salida, &errores); codigo != 0 {
+		t.Fatalf("%d %s", codigo, errores.String())
+	}
+	if e, _ := consola.EjecucionDe(root, "s1", time.Now()); e.Estado != consola.EstadoPendiente || e.Motivo != "la sesión es de fondo" {
+		t.Fatalf("vuelve a esperar con el motivo: %+v", e)
+	}
+	if codigo := telefonoDevolver(root, "s1", "fondo", "otra vez", &salida, &errores); codigo == 0 {
+		t.Fatal("una que ya no tiene tomada no se devuelve")
+	}
+}

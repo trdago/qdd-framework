@@ -4059,7 +4059,8 @@ function hayQueMostrar() {
 // primero. Si gana el teléfono, el hook decide: AskUserQuestion con sus answers; un permiso, permitir una vez o negar
 // (nunca «siempre» ni reglas). Si gana la terminal, la llamada de la herramienta termina y el panel la cierra «en el
 // PC». Solo en la conversación principal de una sesión interactiva: en un subagente o sin terminal Claude Code puede
-// esperar al hook antes de mostrar el diálogo, y la terminal quedaría sin preguntar.
+// esperar al hook antes de mostrar el diálogo, y la terminal quedaría sin preguntar. En una sesión de fondo, la
+// AskUserQuestion de la conversación principal igual se registra, para responder en el PC (MEJ-155, respaldoSinPermiso).
 const ESPERA_PREGUNTA_S = 10
 const PREGUNTAR = 'AskUserQuestion'
 const RESERVADAS = new Set(['tool', 'tool_use_id', 'agentId', 'requestMeta', 'consent'])
@@ -4198,6 +4199,10 @@ function decisionDe(e, p) {
 // «pc» (acordado con qdd-movile): sale en «Para ti» y en el teléfono, suena el push, y solo se responde en la terminal.
 // Si qdd no la registra, «Para ti» la cuenta igual (como MEJ-057). El escritorio avisa al minuto.
 const SIN_PERMISO_MS = 5000
+// MEJ-155 (qdd-movile, 2026-12-25): lo que el respaldo registra vence a los 60 s sin latido (LatidoPregunta en qdd), y
+// una sesión de fondo esperó 3,5 h sin que nadie lo supiera. Mientras la herramienta sigue abierta, late cada
+// LATIDO_PREGUNTA_MS con «pregunta esperar --segundos 0», que no espera nada: solo dice que la sesión la sigue esperando.
+const LATIDO_PREGUNTA_MS = 20_000
 
 // MEJ-104 (REP-822): con 2 o más preguntas Claude Code cierra el diálogo con «Review your answers / Submit answers», y en
 // Windows quedó ahí con la persona lejos. Una por llamada: sin esa pantalla, con botones en «▶ Para ti» y el teléfono.
@@ -4208,8 +4213,10 @@ function clavePermiso(tool, entrada) {
   return tool + ' ' + estable(entrada)
 }
 
+// MEJ-155: también en una sesión de fondo (isInteractive false): ahí Claude Code no la muestra en ninguna terminal, y
+// el respaldo es lo único que la lleva a «Para ti», al teléfono y al modo goal (que queda en pausa esperándola).
 async function respaldoSinPermiso($, e, idLlamada) {
-  if (!interactiva || e.tool !== PREGUNTAR) return
+  if (e.tool !== PREGUNTAR) return
   const entrada = entradaDe(e)
   await $.clock.sleep(SIN_PERMISO_MS)
   const clave = clavePermiso(e.tool, entrada)
@@ -4227,7 +4234,19 @@ async function respaldoSinPermiso($, e, idLlamada) {
   const viva = { llamada: idLlamada, candidatas: new Set(), cerrada: false, aplicada: false, respaldo: clave }
   preguntasVivas.set(id, viva)
   vigilarDialogo($, pregunta, () => !viva.cerrada)
+  latirMientrasEspere($, id, viva).catch((err) => $.ui.log('qdd: dejó de latir la pregunta: ' + String(err?.message ?? err), { to: 'debug' }))
   releerSinEsperar($)
+}
+
+// latirMientrasEspere: la pregunta del respaldo sigue viva en qdd mientras su herramienta está abierta (la cierran el
+// fin de la herramienta, el permiso que llega tarde o el fin de la sesión). Latir una que qdd ya cerró no cambia nada.
+async function latirMientrasEspere($, id, viva) {
+  const bin = await binario($)
+  while (!viva.cerrada) {
+    await $.clock.sleep(LATIDO_PREGUNTA_MS)
+    if (viva.cerrada) return
+    await $.process.run([bin, 'consola', 'pregunta', 'esperar', id, '--segundos', '0'], { timeoutMs: TOPE_MS }).catch(() => null)
+  }
 }
 
 // cerrarRespaldo: lo que el respaldo registró ya no va (la herramienta terminó o llegó el permiso): queda «en el PC».
@@ -4237,6 +4256,9 @@ async function cerrarRespaldo($, id) {
 }
 
 async function preguntarAlTelefono($, e, next) {
+  // MEJ-155: sin terminal nada espera al teléfono (Claude Code podría esperar al hook antes de mostrar el diálogo) ni
+  // cuenta como permiso pedido: el respaldo la registra para responder en el PC.
+  if (!interactiva) return next(e)
   const clave = clavePermiso(e.tool_name, e.tool_input)
   permisosPedidos.add(clave)
   // Llegó tarde: lo que el respaldo anotó o registró lo reemplaza esta, que sí puede llevar la respuesta del teléfono.
@@ -4248,7 +4270,7 @@ async function preguntarAlTelefono($, e, next) {
     await cerrarRespaldo($, id)
   }
   const r = await next(e)
-  if (r?.decision || !interactiva || e.agent_id) return r
+  if (r?.decision || e.agent_id) return r
   const bin = await binario($)
   const { id, motivo, telefono } = await registrarPregunta($, bin, await sesionPropia($), e)
   if (!id) {
@@ -4311,10 +4333,11 @@ const TELEFONO_PAUSA = 12
 // El latido toma instrucciones: cortarlo después de tomarlas las pierde. Tras horas sin uso qdd puede tardar en arrancar.
 const TOPE_LATIR_MS = 15000
 // enFlujo: qdd late dentro de 'consola seguir' y entrega por ahí (MEJ-020), así que no hace falta un proceso cada 5 s.
-const telefono = { soportado: true, latio: false, saltar: 0, latiendo: false, enFlujo: false }
+// sinChat (MEJ-155): este proceso no tiene chat donde darle un mensaje a la IA ($.prompt.submit no existe en él).
+const telefono = { soportado: true, latio: false, saltar: 0, latiendo: false, enFlujo: false, sinChat: false }
 
 async function latirTelefono($) {
-  if (!interactiva || !telefono.soportado || telefono.latiendo || telefono.enFlujo) return
+  if (!interactiva || !telefono.soportado || telefono.latiendo || telefono.enFlujo || telefono.sinChat) return
   if (telefono.saltar > 0) {
     telefono.saltar -= 1
     return
@@ -4378,6 +4401,7 @@ async function entregarDelTelefono($, bin, mia, x) {
     return
   }
   const motivo = await motivoDeRechazo($, x.mensaje)
+  if (SIN_CHAT.test(motivo)) return devolverSinChat($, bin, mia, x, motivo)
   if (motivo) {
     $.ui.log('no se envió a la IA la instrucción del teléfono: ' + motivo)
     await $.process.run([bin, 'consola', 'telefono', 'fallo', x.solicitud, '--sesion', mia, '--motivo', motivo], { timeoutMs: TOPE_MS }).catch(() => {})
@@ -4385,6 +4409,20 @@ async function entregarDelTelefono($, bin, mia, x) {
   }
   await $.process.run([bin, 'consola', 'telefono', 'entregada', x.solicitud, '--sesion', mia], { timeoutMs: TOPE_LATIR_MS }).catch((err) => $.ui.log('qdd: no se confirmó la entrega: ' + String(err?.message ?? err), { to: 'debug' }))
   $.ui.notify('📱 Instrucción desde ' + (x.nombre || 'el teléfono'), { title: 'qdd' }).catch((err) => $.ui.log('no se notificó: ' + String(err?.message ?? err)))
+}
+
+// MEJ-155 (qdd-movile, 2026-12-25): un mensaje del teléfono lo tomó un proceso sin chat y quedó en falla por
+// $.prompt.submit. Ese proceso lo devuelve (vuelve a esperar, con el motivo a la vista del teléfono, y qdd no se lo da
+// de nuevo), deja de latir para el teléfono y deja de contar como sesión abierta. Un qdd sin «devolver» lo deja con falla.
+const SIN_CHAT = /not available in this mode|no session is bound/
+const MOTIVO_SIN_CHAT = 'La sesión que lo tomó es de fondo (no tiene chat); espera a una consola abierta del proyecto.'
+
+async function devolverSinChat($, bin, mia, x, motivo) {
+  telefono.sinChat = true
+  $.ui.log('qdd: este proceso no tiene chat; devuelve la instrucción del teléfono: ' + motivo, { to: 'debug' })
+  const r = await $.process.run([bin, 'consola', 'telefono', 'devolver', x.solicitud, '--sesion', mia, '--motivo', MOTIVO_SIN_CHAT], { timeoutMs: TOPE_MS }).catch(() => null)
+  if (!r || r.exitCode !== 0) await $.process.run([bin, 'consola', 'telefono', 'fallo', x.solicitud, '--sesion', mia, '--motivo', motivo], { timeoutMs: TOPE_MS }).catch(() => {})
+  await $.process.run([bin, 'consola', 'telefono', 'latir', '--sesion', mia, '--fin'], { timeoutMs: TOPE_MS }).catch(() => {})
 }
 
 // cerrarTelefono: la sesión se cierra; deja de contar como abierta en el acto.
