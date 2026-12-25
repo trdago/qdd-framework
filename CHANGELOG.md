@@ -13,6 +13,16 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
   «respóndela en el PC», el modo goal queda en pausa esperándote, y la pregunta ya no vence al minuto. Si un ⏳ repite
   esa pregunta, trae sus opciones. Un mensaje del teléfono que toma un proceso sin chat vuelve a esperar a una consola
   abierta (`qdd consola telefono devolver`), en vez de quedar con falla.
+- **Un mensaje del teléfono ya no va a una consola cuya conversación siguió en otra sesión** (FND-408, reportado por
+  qdd-movile). Si la conversación de una terminal siguió al fondo, el proceso que quedó sin chat deja de contar como
+  sesión abierta y no toma lo que mandas; lo toma la sesión que siguió o la próxima consola con chat.
+
+### Agregado
+
+- **Un ⏳ que te pide elegir trae sus opciones como botones** (FND-409, reportado por qdd-movile): `qdd estado set
+  --opciones "A | B | C"` (`opciones` en `qdd_estado`). El teléfono y «▶ Para ti» las muestran antes de «Todavía no» y
+  «Ya no va», y la IA recibe lo que elegiste. Una pregunta que enumera opciones en el texto sin darlas aparte se
+  rechaza y dice cómo escribirla.
 
 ## [2.11.0] - 2026-12-20
 

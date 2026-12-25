@@ -145,6 +145,9 @@ func tomar(root, sesion string, now time.Time, estado string) ([]Ejecucion, erro
 	if SesionEnDialogo(sesion) {
 		return nil, anotarEspera(root, sesion, now)
 	}
+	if ContinuadaEn(sesion) != "" {
+		return nil, nil
+	}
 	var tomadas []Ejecucion
 	err := conTelefono(root, now, func(cola []Ejecucion) ([]Ejecucion, error) {
 		for i, e := range cola {
@@ -472,8 +475,12 @@ func rutaSesiones(root string) (string, error) {
 	return RutaLocal(root, "sesiones")
 }
 
-// LatirSesion anota que la sesión sigue abierta en el proyecto (el mod, cada pocos segundos).
+// LatirSesion anota que la sesión sigue abierta en el proyecto (el mod, cada pocos segundos). Una cuya conversación
+// siguió en otra (FND-408) se quita en vez de anotarse.
 func LatirSesion(root, sesion string, now time.Time) error {
+	if ContinuadaEn(sesion) != "" {
+		return CerrarSesion(root, sesion, now)
+	}
 	return conSesiones(root, sesion, now, func(vivas []SesionViva, s string) []SesionViva {
 		return append(vivas, SesionViva{Sesion: s, Vista: now.UTC()})
 	})

@@ -170,7 +170,7 @@ func esperasDeLaPersona(root string, now time.Time) []Pregunta {
 			if cubiertaPorPedido(bloqueo, abiertas) || sinPedidoQueLaCubra(f.ID, bloqueo, abiertas, hechas, retiradas) {
 				continue
 			}
-			out = append(out, preguntaDeEspera(f, etapa, bloqueo, c.Pide, espejos, now))
+			out = append(out, preguntaDeEspera(f, etapa, bloqueo, c, espejos, now))
 		}
 	}
 	return out
@@ -250,19 +250,25 @@ func esperasQueNombran(root string, now time.Time, teclas map[string]map[string]
 	return out
 }
 
-func preguntaDeEspera(f estado.Frente, etapa, bloqueo, pide string, espejos map[string][]OpcionPregunta, now time.Time) Pregunta {
+func preguntaDeEspera(f estado.Frente, etapa, bloqueo string, c estado.Celda, espejos map[string][]OpcionPregunta, now time.Time) Pregunta {
 	suma := sha256.Sum256([]byte(f.ID + "\x00" + etapa + "\x00" + bloqueo))
 	donde := f.Nombre + " · " + etapa
 	pregunta := preguntaDelBloqueo(bloqueo)
+	pide := c.Pide
+	propias := botonesDe(c.Opciones)
+	espejo := espejos[clavePregunta(pregunta)]
+	if len(propias) > 0 {
+		espejo = propias
+	}
 	return Pregunta{
 		ID: prefijoEspera + hex.EncodeToString(suma[:6]), Origen: OrigenEstado, Estado: PreguntaPendiente,
 		Etiqueta:  recortar("⏳ "+donde+": "+pregunta, MaxMotivo),
-		Preguntas: []ItemPregunta{{ID: "q1", Encabezado: donde, Texto: pregunta, Otra: true, Opciones: conEspejo(opcionesDe(pide, pregunta), espejos[clavePregunta(pregunta)])}},
+		Preguntas: []ItemPregunta{{ID: "q1", Encabezado: donde, Texto: pregunta, Otra: true, Opciones: conEspejo(opcionesDe(pide, pregunta), espejo)}},
 		SinSesion: true, Pide: pide,
 		Creada: now.UTC(), Vista: now.UTC(),
 		// El turno no depende del texto: reescribir la pregunta no la manda al final (RFC 0019).
 		claveTurno: prefijoEspera + f.ID + ":" + etapa, tareaTurno: f.ID,
-		etapa: etapa, bloqueo: bloqueo,
+		etapa: etapa, bloqueo: bloqueo, conOpciones: len(propias) > 0,
 	}
 }
 
@@ -444,7 +450,7 @@ func EsperasDelPanel(root string, now time.Time) []EsperaDelPanel {
 	for _, f := range e.Abiertos() {
 		for i, etapa := range e.EtapasDe(f) {
 			c := f.Celdas[etapa]
-			p := preguntaDeEspera(f, etapa, strings.TrimSpace(c.Bloqueo), c.Pide, espejos, now)
+			p := preguntaDeEspera(f, etapa, strings.TrimSpace(c.Bloqueo), c, espejos, now)
 			if !pendientes[p.ID] {
 				continue
 			}
@@ -491,6 +497,9 @@ func mensajeEspera(p Pregunta) string {
 	}
 	if _, ok := opcionDelEspejo(p, valor); ok {
 		que = "Es una opción de tu pregunta abierta en la terminal: sigue con ella y refléjalo (qdd_estado set)."
+	}
+	if _, ok := opcionDelEspejo(p, valor); ok && p.conOpciones {
+		que = "Es una de las opciones de tu ⏳: sigue con ella y refléjalo (qdd_estado set)."
 	}
 	return "Respondo a tu ⏳ «" + q.Encabezado + ": " + q.Texto + "»: " + etiquetaDe(q, valor) + ".\n\n" + que
 }
@@ -564,4 +573,14 @@ func esValorDeEspera(valor string) bool {
 		return true
 	}
 	return false
+}
+
+// botonesDe: las opciones de un ⏳ que pide decidir (FND-409), con la etiqueta como valor: así una respuesta sigue
+// valiendo aunque la IA reordene las opciones.
+func botonesDe(opciones []string) []OpcionPregunta {
+	var out []OpcionPregunta
+	for _, o := range opciones {
+		out = append(out, OpcionPregunta{Valor: o, Etiqueta: o})
+	}
+	return out
 }
