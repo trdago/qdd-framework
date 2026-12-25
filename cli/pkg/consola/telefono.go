@@ -421,6 +421,10 @@ func accionDelTelefono(root string, e Ejecucion) Accion {
 	if e.Estado == EstadoPendiente {
 		a.Estado, a.Aviso = EstadoArmado, "espera una sesión de Claude Code abierta en el proyecto"
 	}
+	// Por qué todavía no la toma nadie (MEJ-084, MEJ-155): el teléfono muestra el aviso, no el resultado.
+	if e.Estado == EstadoPendiente && e.Motivo != "" {
+		a.Aviso = e.Motivo
+	}
 	if e.Estado == EstadoEjecutando {
 		a.Aviso = "entregándola a la sesión de Claude Code"
 	}

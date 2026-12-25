@@ -123,6 +123,16 @@ func TestTelefono_UnaSesionSinChatDevuelveLaInstruccionYVuelveAEsperar_MEJ155(t 
 	if e.Estado != EstadoPendiente || e.Sesion != "" || e.Inicio != nil || e.Motivo != motivo {
 		t.Fatalf("vuelve a esperar, nunca en falla, y el teléfono ve por qué: %+v", e)
 	}
+	// El teléfono decide qué dice por el estado de la acción y muestra su aviso (qdd-movile, 2026-12-25): armada, con el
+	// motivo en el aviso; «pendiente» diría «el PC aún no lo tiene», que es falso.
+	acciones := accionesDelTelefono(root, enTelefono.Add(2*time.Second))
+	if len(acciones) != 1 || acciones[0].Estado != EstadoArmado || acciones[0].Aviso != motivo {
+		t.Fatalf("en el panel queda armada con el motivo en el aviso: %+v", acciones)
+	}
+	vencida, _ := EjecucionDe(root, "s1", enTelefono.Add(VidaInstruccion+time.Minute))
+	if vencida.Estado != EstadoVencida || !strings.Contains(vencida.Motivo, motivo) {
+		t.Fatalf("sin una consola con chat vence a los 30 min y dice por qué: %+v", vencida)
+	}
 	if otra, _ := TomarParaEntregar(root, "sin-chat", enTelefono.Add(3*time.Second)); len(otra) != 0 {
 		t.Fatalf("la sesión sin chat no la vuelve a tomar (sin ir y volver): %+v", otra)
 	}
