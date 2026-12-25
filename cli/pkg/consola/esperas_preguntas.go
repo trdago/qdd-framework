@@ -155,6 +155,7 @@ func esperasDeLaPersona(root string, now time.Time) []Pregunta {
 	cola := PedidosA(root, now)
 	abiertas, retiradas := teclasAbiertas(cola), teclasRetiradas(cola)
 	hechas := teclasHechas(root, now)
+	espejos := opcionesDeLaTerminal(root, now)
 	for _, f := range e.Abiertos() {
 		for _, etapa := range e.EtapasDe(f) {
 			c := f.Celdas[etapa]
@@ -169,7 +170,7 @@ func esperasDeLaPersona(root string, now time.Time) []Pregunta {
 			if cubiertaPorPedido(bloqueo, abiertas) || sinPedidoQueLaCubra(f.ID, bloqueo, abiertas, hechas, retiradas) {
 				continue
 			}
-			out = append(out, preguntaDeEspera(f, etapa, bloqueo, c.Pide, now))
+			out = append(out, preguntaDeEspera(f, etapa, bloqueo, c.Pide, espejos, now))
 		}
 	}
 	return out
@@ -249,14 +250,14 @@ func esperasQueNombran(root string, now time.Time, teclas map[string]map[string]
 	return out
 }
 
-func preguntaDeEspera(f estado.Frente, etapa, bloqueo, pide string, now time.Time) Pregunta {
+func preguntaDeEspera(f estado.Frente, etapa, bloqueo, pide string, espejos map[string][]OpcionPregunta, now time.Time) Pregunta {
 	suma := sha256.Sum256([]byte(f.ID + "\x00" + etapa + "\x00" + bloqueo))
 	donde := f.Nombre + " · " + etapa
 	pregunta := preguntaDelBloqueo(bloqueo)
 	return Pregunta{
 		ID: prefijoEspera + hex.EncodeToString(suma[:6]), Origen: OrigenEstado, Estado: PreguntaPendiente,
 		Etiqueta:  recortar("⏳ "+donde+": "+pregunta, MaxMotivo),
-		Preguntas: []ItemPregunta{{ID: "q1", Encabezado: donde, Texto: pregunta, Otra: true, Opciones: opcionesDe(pide, pregunta)}},
+		Preguntas: []ItemPregunta{{ID: "q1", Encabezado: donde, Texto: pregunta, Otra: true, Opciones: conEspejo(opcionesDe(pide, pregunta), espejos[clavePregunta(pregunta)])}},
 		SinSesion: true, Pide: pide,
 		Creada: now.UTC(), Vista: now.UTC(),
 		// El turno no depende del texto: reescribir la pregunta no la manda al final (RFC 0019).
@@ -382,6 +383,10 @@ func aplicarAlEstado(root string, p Pregunta, now time.Time) (string, error) {
 		c.Bloqueo = "Buscar otro camino: la persona dice que no puede hacerlo (" + cuando + "). Era: " + p.bloqueo
 		return "el ⏳ pasa a la IA: no puedes hacerlo", estado.Set(root, c, now)
 	}
+	if o, ok := opcionDelEspejo(p, valor); ok {
+		c.Bloqueo = "La persona eligió «" + o.Etiqueta + "» (" + cuando + "). Era: " + p.bloqueo
+		return "el ⏳ pasa a la IA con tu elección: " + o.Etiqueta, estado.Set(root, c, now)
+	}
 	c.Bloqueo = "Verificar: la persona dice que ya lo hizo (" + cuando + "). Era: " + p.bloqueo
 	if p.Pide == estado.PideVerificar {
 		c.Bloqueo = "Verificar: la persona lo probó y dice que funciona (" + cuando + "). Era: " + p.bloqueo
@@ -432,13 +437,14 @@ func EsperasDelPanel(root string, now time.Time) []EsperaDelPanel {
 		return out
 	}
 	pendientes := map[string]bool{}
+	espejos := opcionesDeLaTerminal(root, now)
 	for _, p := range PreguntasA(root, now) {
 		pendientes[p.ID] = p.Origen == OrigenEstado && p.Estado == PreguntaPendiente
 	}
 	for _, f := range e.Abiertos() {
 		for i, etapa := range e.EtapasDe(f) {
 			c := f.Celdas[etapa]
-			p := preguntaDeEspera(f, etapa, strings.TrimSpace(c.Bloqueo), c.Pide, now)
+			p := preguntaDeEspera(f, etapa, strings.TrimSpace(c.Bloqueo), c.Pide, espejos, now)
 			if !pendientes[p.ID] {
 				continue
 			}
@@ -483,10 +489,79 @@ func mensajeEspera(p Pregunta) string {
 	if valor == EsperaYaNoVa {
 		que = "La etapa quedó en — en el estado. Si algo dependía de eso, ajústalo."
 	}
+	if _, ok := opcionDelEspejo(p, valor); ok {
+		que = "Es una opción de tu pregunta abierta en la terminal: sigue con ella y refléjalo (qdd_estado set)."
+	}
 	return "Respondo a tu ⏳ «" + q.Encabezado + ": " + q.Texto + "»: " + etiquetaDe(q, valor) + ".\n\n" + que
 }
 
 func mensajeDeRespuesta(q ItemPregunta, texto string) string {
 	return "Respondo a tu ⏳ «" + q.Encabezado + ": " + q.Texto + "»:\n\n" + texto +
 		"\n\nCuando lo resuelvas, refléjalo en el estado (qdd_estado set)."
+}
+
+// MEJ-155 (qdd-movile, 2026-12-25): un ⏳ que repite la pregunta que la terminal tiene abierta (AskUserQuestion) llegaba al
+// teléfono solo con «Todavía no» y «Ya no va». Si su primera pregunta (¿…?) es la de una pregunta pendiente de la
+// terminal, de una sola opción, el ⏳ lleva esas opciones primero; elegir una pasa al ⏳ de la IA con lo elegido. La
+// pregunta de la terminal no se toca: la cierra solo su herramienta.
+
+// clavePregunta: la primera pregunta (¿…?) de un texto, o el texto entero, sin mayúsculas ni espacios de más.
+func clavePregunta(texto string) string {
+	frase := frasePregunta.FindString(texto)
+	if frase == "" {
+		frase = texto
+	}
+	return normalizarPregunta(frase)
+}
+
+// opcionesDeLaTerminal son las opciones de cada pregunta pendiente de la terminal con un solo ítem de una opción, por
+// su clave. La cola se lee sin candado: solo para mostrar.
+func opcionesDeLaTerminal(root string, now time.Time) map[string][]OpcionPregunta {
+	out := map[string][]OpcionPregunta{}
+	for _, p := range normalizarPreguntas(leerPreguntas(root, false), now) {
+		if p.Estado != PreguntaPendiente || p.Origen != OrigenIA || len(p.Preguntas) != 1 || p.Preguntas[0].Multiple {
+			continue
+		}
+		q := p.Preguntas[0]
+		if len(q.Opciones) == 0 {
+			continue
+		}
+		out[clavePregunta(q.Texto)] = q.Opciones
+	}
+	return out
+}
+
+// conEspejo: las opciones de la pregunta de la terminal primero; de las del ⏳, solo «Todavía no» y «Ya no va».
+func conEspejo(propias, espejo []OpcionPregunta) []OpcionPregunta {
+	if len(espejo) == 0 {
+		return propias
+	}
+	out := append([]OpcionPregunta{}, espejo...)
+	for _, o := range propias {
+		if o.Valor == EsperaTodaviaNo || o.Valor == EsperaYaNoVa {
+			out = append(out, o)
+		}
+	}
+	return out
+}
+
+// opcionDelEspejo: el valor es una opción que el ⏳ trajo de la pregunta de la terminal.
+func opcionDelEspejo(p Pregunta, valor string) (OpcionPregunta, bool) {
+	if esValorDeEspera(valor) {
+		return OpcionPregunta{}, false
+	}
+	for _, o := range p.Preguntas[0].Opciones {
+		if o.Valor == valor {
+			return o, true
+		}
+	}
+	return OpcionPregunta{}, false
+}
+
+func esValorDeEspera(valor string) bool {
+	switch valor {
+	case EsperaHecho, EsperaTodaviaNo, EsperaYaNoVa, EsperaNoFunciona, EsperaNoPuedo:
+		return true
+	}
+	return false
 }

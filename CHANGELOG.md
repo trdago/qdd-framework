@@ -6,6 +6,14 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Corregido
+
+- **Una pregunta de una sesión de fondo de Claude Code llega a «▶ Para ti» y al teléfono** (FND-407, MEJ-155, reportado
+  por qdd-movile). Antes no se registraba y la sesión podía esperar horas sin que nadie lo supiera. Ahora sale como
+  «respóndela en el PC», el modo goal queda en pausa esperándote, y la pregunta ya no vence al minuto. Si un ⏳ repite
+  esa pregunta, trae sus opciones. Un mensaje del teléfono que toma un proceso sin chat vuelve a esperar a una consola
+  abierta (`qdd consola telefono devolver`), en vez de quedar con falla.
+
 ## [2.11.0] - 2026-12-20
 
 Versión estable (`npm i -g qdd-framework`). Reúne las 24 previews de 2.11.0, con 412 h de uso real medido en 15
