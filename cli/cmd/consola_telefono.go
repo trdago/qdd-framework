@@ -26,7 +26,7 @@ var (
 
 var consolaTelefonoCmd = &cobra.Command{
 	Use:   "telefono",
-	Short: "Lo mandado desde QDD Móvil a este proyecto (latir | fallo | lista)",
+	Short: "Lo mandado desde QDD Móvil a este proyecto (latir | fallo | devolver | lista)",
 	Long: `Lo usa el panel de Claude Code (mod qdd-tareas). Con Pro, el teléfono manda a ejecutar un comando qdd (lo corre
 qdd remoto) o una instrucción para la IA, que espera a una sesión de Claude Code abierta en el proyecto.
 
@@ -34,6 +34,7 @@ qdd remoto) o una instrucción para la IA, que espera a una sesión de Claude Co
                                                      [{solicitud, nombre, mensaje}]}: lo que esta sesión tiene que
                                                      darle a la IA, una sola vez (sin QDD Móvil activado: activo false)
   qdd consola telefono fallo <solicitud> --sesion <id> --motivo …   no se pudo entregar
+  qdd consola telefono devolver <solicitud> --sesion <id> --motivo …   esta sesión no tiene chat: vuelve a esperar
   qdd consola telefono lista [--json]                la cola de este proyecto`,
 }
 
@@ -58,6 +59,13 @@ var consolaTelefonoFalloCmd = &cobra.Command{
 	},
 }
 
+var consolaTelefonoDevolverCmd = &cobra.Command{
+	Use: "devolver <solicitud> --sesion <id>", Short: "La sesión no tiene chat (es de fondo): la instrucción vuelve a esperar", Args: cobra.ExactArgs(1),
+	Run: func(cmd *cobra.Command, args []string) {
+		os.Exit(telefonoDevolver(estadoRaiz(), args[0], telefonoSesion, telefonoMotivo, os.Stdout, os.Stderr))
+	},
+}
+
 var consolaTelefonoListaCmd = &cobra.Command{
 	Use: "lista", Short: "Lo mandado desde el teléfono a este proyecto y cómo está", Args: cobra.NoArgs,
 	Run: func(cmd *cobra.Command, args []string) {
@@ -72,8 +80,10 @@ func init() {
 	consolaTelefonoEntregadaCmd.Flags().StringVar(&telefonoSesion, "sesion", "", "la sesión que la tomó")
 	consolaTelefonoFalloCmd.Flags().StringVar(&telefonoSesion, "sesion", "", "la sesión que la tomó")
 	consolaTelefonoFalloCmd.Flags().StringVar(&telefonoMotivo, "motivo", "", "por qué no se entregó")
+	consolaTelefonoDevolverCmd.Flags().StringVar(&telefonoSesion, "sesion", "", "la sesión que la tomó")
+	consolaTelefonoDevolverCmd.Flags().StringVar(&telefonoMotivo, "motivo", "", "por qué no se entregó aquí")
 	consolaTelefonoListaCmd.Flags().BoolVar(&telefonoJSON, "json", false, "salida JSON")
-	consolaTelefonoCmd.AddCommand(consolaTelefonoLatirCmd, consolaTelefonoEntregadaCmd, consolaTelefonoFalloCmd, consolaTelefonoListaCmd)
+	consolaTelefonoCmd.AddCommand(consolaTelefonoLatirCmd, consolaTelefonoEntregadaCmd, consolaTelefonoFalloCmd, consolaTelefonoDevolverCmd, consolaTelefonoListaCmd)
 	consolaCmd.AddCommand(consolaTelefonoCmd)
 }
 
@@ -132,6 +142,15 @@ func telefonoFallo(root, solicitud, sesion, motivo string, salida, errores io.Wr
 		return 1
 	}
 	fmt.Fprintf(salida, "[+] La instrucción %s quedó sin entregar: %s\n", solicitud, motivo)
+	return 0
+}
+
+func telefonoDevolver(root, solicitud, sesion, motivo string, salida, errores io.Writer) int {
+	if err := consola.DevolverEntrega(root, solicitud, sesion, motivo, time.Now()); err != nil {
+		fmt.Fprintf(errores, "[!] %v\n", err)
+		return 1
+	}
+	fmt.Fprintf(salida, "[+] La instrucción %s vuelve a esperar: %s\n", solicitud, motivo)
 	return 0
 }
 
