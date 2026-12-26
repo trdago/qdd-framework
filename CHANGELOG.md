@@ -8,6 +8,9 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ### Corregido
 
+- **Una ficha aprobada en medio de una mezcla ya no queda vieja al commitearla** (FND-410). Antes pasaba el audit local
+  y el CI la frenaba con HEART-02, porque contaba lo que trajo la otra rama; ahora la mezcla que trae la aprobación lo
+  da por revisado.
 - **Una pregunta de una sesión de fondo de Claude Code llega a «▶ Para ti» y al teléfono** (FND-407, MEJ-155, reportado
   por qdd-movile). Antes no se registraba y la sesión podía esperar horas sin que nadie lo supiera. Ahora sale como
   «respóndela en el PC», el modo goal queda en pausa esperándote, y la pregunta ya no vence al minuto. Si un ⏳ repite

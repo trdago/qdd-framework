@@ -352,12 +352,20 @@ func Drift(root string, m Module) int {
 	if len(rutas) == 0 {
 		return 0
 	}
-	cambios, err := commitsEn(root, append([]string{m.RevisadoEnCommit + "..HEAD", "--"}, rutas...)...)
+	// FND-381: el commit que trae la aprobación de la ficha (cambia su revisado_en_commit) ya está revisado.
+	// FND-410: también una mezcla (su diff contra el primer padre), y con ella lo que trajo su otra rama: ^<mezcla>^2
+	// lo saca de la cuenta. Lo de su primer padre no: pudo cambiar después de aprobar.
+	porFicha := []string{"--no-patch", "--diff-merges=first-parent", "-G^revisado_en_commit:", m.RevisadoEnCommit + "..HEAD", "--", rutaDeFicha(root, m)}
+	aprobados, _ := commitsEn(root, porFicha...)
+	mezclas, _ := commitsEn(root, append([]string{"--merges"}, porFicha...)...)
+	rango := []string{m.RevisadoEnCommit + "..HEAD"}
+	for c := range mezclas {
+		rango = append(rango, "^"+c+"^2")
+	}
+	cambios, err := commitsEn(root, append(append(rango, "--"), rutas...)...)
 	if err != nil {
 		return -1
 	}
-	// FND-381: el commit que trae la aprobación de la ficha (cambia su revisado_en_commit) ya está revisado.
-	aprobados, _ := commitsEn(root, "-G^revisado_en_commit:", m.RevisadoEnCommit+"..HEAD", "--", rutaDeFicha(root, m))
 	n := 0
 	for c := range cambios {
 		if !aprobados[c] {
