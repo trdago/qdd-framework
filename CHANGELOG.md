@@ -8,6 +8,8 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ### Corregido
 
+- **El PR de una versión a main ya no marca fichas viejas sin que el código haya cambiado** (FND-404). Si el código de
+  un módulo es idéntico al que se aprobó, los commits que solo viven en la historia de main no cuentan.
 - **Un comando que no existe ya no sale con 0** (FND-411). `qdd audti` o `qdd status` imprimían un aviso sobre un motor
   deprecado y salían bien, así que `qdd audti && git commit` commiteaba sin auditar. Ahora dicen que el comando no
   existe, sugieren el parecido (`qdd audit`, `qdd estado`) y salen con 2.
