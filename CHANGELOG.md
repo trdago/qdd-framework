@@ -17,8 +17,9 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ## [2.11.0] - 2026-12-20
 
 Versión estable (`npm i -g qdd-framework`). Reúne las 24 previews de 2.11.0, con 412 h de uso real medido en 15
-proyectos (VER-05, `.qdd/project/evidence/uso/v2.11.0.yaml`). El código es el de la rc.24: después solo cambiaron una
-prueba y la documentación. El detalle de cada cambio está en su preview, abajo. Lo principal:
+proyectos (VER-05, `.qdd/project/evidence/uso/v2.11.0.yaml`). El código es el de la rc.25: la rc.24 más el arreglo de
+abajo, que encontró la prueba de instalación desde cero. El detalle de cada cambio está en su preview, abajo. Lo
+principal:
 
 - **QDD cuida lo que el proyecto prometió.** Los contratos de datos ([RFC 0032](rfcs/0032-contratos-de-datos.md)) y
   las promesas aprobadas (HEART-07) frenan el cambio de un contrato o de la prueba de un invariante hasta que la
@@ -38,8 +39,24 @@ prueba y la documentación. El detalle de cada cambio está en su preview, abajo
 - **El README dice qué aporta QDD, medido** contra la misma IA sin QDD ([RFC 0029](rfcs/0029-medir-frente-al-estandar.md),
   [RFC 0030](rfcs/0030-medir-la-evolucion.md)), con lo que todavía no cumple.
 
-Conocido: `qdd uso evidencia` escribe el nombre real de cada proyecto; la evidencia de esta versión se anonimizó a mano
-(FND-403, se arregla en la 2.12).
+Conocido, se arregla en la 2.12:
+- `qdd uso evidencia` escribe el nombre real de cada proyecto; la evidencia de esta versión se anonimizó a mano (FND-403).
+- Cuando una regla ya bloquea, `qdd audit` salta las pruebas y su puntaje puede quedar más alto que el del dashboard
+  (FND-406, ya estaba en la 2.10.0).
+
+## [2.11.0-rc.25] - 2026-12-20
+
+### Corregido
+
+- **Un proyecto recién iniciado ya no se frena en su primera auditoría por «zona sin ficha» (FND-405).** `qdd init`
+  escribía `module_heart: true` y su `doctor --fix` escribía `arquitectura_limpia` y `mejora_medida`: nombradas,
+  exigían, aunque la adopción gradual las deja como recomendación mientras no se nombran. Ahora ni `init` ni
+  `doctor --fix` las escriben en un proyecto gradual, y un `module_heart: false` escrito ya no se pierde al guardar las
+  políticas. Si tu proyecto ya las tiene escritas, siguen exigiendo: bórralas para volver a recomendar. Lo encontró el
+  recorrido de primera vez en 7 tipos de proyecto, que ahora pasa entero (120 de 135 pasos sin fallo y 15 bloqueos
+  esperados con su instrucción; la 2.10.0 tenía 7 fallos).
+- **El PR de una versión a main ya no ve fichas viejas por un merge antiguo** (FND-404, se evitó trayendo main a la
+  rama; el arreglo de la cuenta va en la 2.12).
 
 ## [2.11.0-rc.24] - 2026-12-14
 
