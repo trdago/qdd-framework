@@ -2,6 +2,7 @@ package consola
 
 import (
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -110,7 +111,7 @@ func TestEspera_TodaviaNoLaVuelveAPreguntarAlDia(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if celdaPR(t, root) != antes || r.Aplicado == "" {
+	if !reflect.DeepEqual(celdaPR(t, root), antes) || r.Aplicado == "" {
 		t.Fatalf("el estado no cambia y la respuesta dice qué pasa: %+v", r)
 	}
 	if ps := pendientesDelEstado(root, enCola.Add(time.Hour)); len(ps) != 0 {

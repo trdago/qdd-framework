@@ -31,6 +31,8 @@ type Cambio struct {
 	// ParaQue y Espero: «Para qué» y «Qué espero de ti» de una pregunta a la persona (formato.go).
 	ParaQue string
 	Espero  string
+	// Opciones: los botones de un ⏳ que pide decidir (opciones.go, FND-409).
+	Opciones []string
 	// AunqueExista crea la tarea aunque su nombre repita el de una abierta (FND-109).
 	AunqueExista bool
 	// PideAprobacion: el cambio pide la aprobación a la persona (--aprobado); sin quién la da, la da la persona (FND-348).
@@ -102,7 +104,7 @@ func Set(root string, c Cambio, now time.Time) error {
 	anterior := e.Frentes[i].Celdas[c.Etapa]
 	celda := Celda{Estado: estado, Evidencia: c.Evidencia, Bloqueo: bloqueo, DeQuien: c.DeQuien, Falla: c.Falla,
 		RequiereAprobacion: anterior.RequiereAprobacion, Aprobado: aprobacionVigente(anterior, estado, c.Evidencia), Verifica: verifica, Pide: pideDe(c, estado),
-		ParaQue: mientrasEspera(c.ParaQue, estado), Espero: mientrasEspera(c.Espero, estado)}
+		ParaQue: mientrasEspera(c.ParaQue, estado), Espero: mientrasEspera(c.Espero, estado), Opciones: opcionesDe(c, estado)}
 	if c.RequiereAprobacion != "" {
 		celda.RequiereAprobacion = c.RequiereAprobacion
 	}
