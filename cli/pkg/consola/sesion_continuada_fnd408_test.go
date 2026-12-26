@@ -57,6 +57,21 @@ func TestContinuadaEn_ElTranscriptQueTerminaEnContinuedInDiceDondeSiguio_FND408(
 }
 
 // contrato: estado#49c63a60 (la sesión es el nombre del archivo y vale la última señal)
+// El transcript real de videomaia no termina en continued-in: después vienen last-prompt, data-flow-records,
+// api-request-route y cost-state, ninguna del chat. Esas líneas no devuelven la conversación al archivo.
+// contrato: estado#49c63a60
+func TestContinuadaEn_LasLineasQueNoSonDelChatDespuesDeContinuedInNoLaDevuelven_FND408(t *testing.T) {
+	conClaudeDePrueba(t)
+	transcriptDePrueba(t, sesionContinuada, lineaUsuario, lineaContinuada,
+		`{"type":"last-prompt","sessionId":"`+sesionContinuada+`","lastPrompt":"si dale"}`,
+		`{"type":"data-flow-records","sessionId":"`+sesionContinuada+`","records":[]}`,
+		`{"type":"api-request-route","sessionId":"`+sesionContinuada+`","route":"x"}`,
+		lineaCosto)
+	if got := ContinuadaEn(sesionContinuada); got != sesionQueSigue {
+		t.Fatalf("las líneas de después ocultaron la continuación: %q", got)
+	}
+}
+
 func TestContinuadaEn_SiLaConversacionVolvioAlArchivoNoEstaContinuada_FND408(t *testing.T) {
 	conClaudeDePrueba(t)
 	transcriptDePrueba(t, sesionContinuada, lineaUsuario, lineaContinuada, lineaCosto, lineaUsuario)

@@ -271,5 +271,5 @@ fuentes:
     - cli/pkg/estado/actividad.go
     - rfcs/0013-consola-remota.md
     - rfcs/0016-panel-en-go-evaluacion.md
-ultima_revision: "2026-12-25"
-revisado_en_commit: 77ab4da162d5
+ultima_revision: "2026-12-26"
+revisado_en_commit: 37f045092b84
