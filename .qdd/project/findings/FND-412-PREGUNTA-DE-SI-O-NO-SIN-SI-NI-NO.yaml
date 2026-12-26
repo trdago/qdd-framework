@@ -1,0 +1,9 @@
+id: "FND-412"
+title: "Un ⏳ que pregunta algo de sí o no llega sin botones «Sí» ni «No»"
+description: "Reportado por la persona (2026-12-26): en «Para ti» tenía preguntas de sí o no y en las opciones no había un sí ni un no. Un ⏳ que pide decidir sin opciones propias solo traía «Todavía no» y «Ya no va», más el texto libre."
+impact: "La decisión más simple no se puede tomar con un botón, ni en el panel ni en el teléfono: la persona tiene que escribirla o la deja sin responder."
+action_taken: "Un ⏳ que pide decidir, sin opciones propias ni una pregunta igual abierta en la terminal, y cuya primera pregunta es cerrada (no empieza con una interrogativa ni da a elegir con «o»), trae «Sí» y «No» como botones antes de «Todavía no» y «Ya no va». Van por el mismo camino de las opciones propias (FND-409): elegir una deja el ⏳ a la IA con lo elegido."
+test_result: "cli/pkg/consola/espera_si_o_no_fnd412_test.go (falló antes del arreglo: «Todavía no | Ya no va»). Tres pruebas que fijaban el comportamiento anterior ahora esperan Sí y No (esperas_pide_test.go, pregunta_sesion_fondo_mej155_test.go)."
+status: resolved
+detectado_por: persona
+date: "2026-12-26"

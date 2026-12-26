@@ -30,7 +30,7 @@ func TestEsperaPide_CadaUnaTraeSusBotones(t *testing.T) {
 	casos := map[string][]string{
 		estado.PideVerificar: {EsperaHecho, EsperaNoFunciona, EsperaTodaviaNo},
 		estado.PideHacer:     {EsperaHecho, EsperaNoPuedo, EsperaTodaviaNo},
-		estado.PideDecidir:   {EsperaTodaviaNo, EsperaYaNoVa},
+		estado.PideDecidir:   {"Sí", "No", EsperaTodaviaNo, EsperaYaNoVa}, // de sí o no: FND-412
 		"":                   {EsperaHecho, EsperaTodaviaNo, EsperaYaNoVa},
 	}
 	for pide, valores := range casos {

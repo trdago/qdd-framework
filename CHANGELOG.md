@@ -20,6 +20,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ### Agregado
 
 - **Un ⏳ que te pide elegir trae sus opciones como botones** (FND-409, reportado por qdd-movile): `qdd estado set
+- **Una pregunta de sí o no trae sus botones «Sí» y «No»** (FND-412): un ⏳ que te pide decidir y no trae opciones propias mostraba solo «Todavía no» y «Ya no va», en «Para ti» y en el teléfono. Ahora trae «Sí» y «No» primero. Una pregunta abierta o entre alternativas («¿hoy o el lunes?») sigue igual.
   --opciones "A | B | C"` (`opciones` en `qdd_estado`). El teléfono y «▶ Para ti» las muestran antes de «Todavía no» y
   «Ya no va», y la IA recibe lo que elegiste. Una pregunta que enumera opciones en el texto sin darlas aparte se
   rechaza y dice cómo escribirla.

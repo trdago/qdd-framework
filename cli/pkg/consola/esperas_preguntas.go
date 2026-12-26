@@ -257,6 +257,9 @@ func preguntaDeEspera(f estado.Frente, etapa, bloqueo string, c estado.Celda, es
 	pide := c.Pide
 	propias := botonesDe(c.Opciones)
 	espejo := espejos[clavePregunta(pregunta)]
+	if len(propias) == 0 && len(espejo) == 0 {
+		propias = siONo(pide, pregunta)
+	}
 	if len(propias) > 0 {
 		espejo = propias
 	}
@@ -573,6 +576,19 @@ func esValorDeEspera(valor string) bool {
 		return true
 	}
 	return false
+}
+
+// alternativa: la pregunta da a elegir entre cosas («¿hoy o el lunes?»), y un sí o un no no la responde.
+var alternativa = regexp.MustCompile(`(?i)[\s,]o\s`)
+
+// siONo: un ⏳ que pide decidir sin opciones propias y con una pregunta cerrada trae «Sí» y «No» como botones (FND-412).
+// Una abierta (cuándo, cuál…) o entre alternativas sigue solo con «Todavía no», «Ya no va» y el texto libre.
+func siONo(pide, pregunta string) []OpcionPregunta {
+	primera := frasePregunta.FindString(pregunta)
+	if pide != estado.PideDecidir || primera == "" || esPreguntaAbierta(pregunta) || alternativa.MatchString(primera) {
+		return nil
+	}
+	return botonesDe([]string{"Sí", "No"})
 }
 
 // botonesDe: las opciones de un ⏳ que pide decidir (FND-409), con la etiqueta como valor: así una respuesta sigue
