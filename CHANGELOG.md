@@ -8,6 +8,8 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ### Corregido
 
+- **`qdd uso evidencia` ya no escribe los nombres de tus otros proyectos** (FND-403). El archivo se commitea con la
+  versión: solo el proyecto donde se corre queda con su nombre; los demás salen como `proyecto-a`, `proyecto-b`…
 - **Una ficha aprobada en medio de una mezcla ya no queda vieja al commitearla** (FND-410). Antes pasaba el audit local
   y el CI la frenaba con HEART-02, porque contaba lo que trajo la otra rama; ahora la mezcla que trae la aprobación lo
   da por revisado.

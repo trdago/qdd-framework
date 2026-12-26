@@ -72,7 +72,7 @@ func TestUso_NoSeCompletaAManoDesdeQDD(t *testing.T) {
 
 	t.Setenv("QDD_HOME", t.TempDir())
 	root := t.TempDir()
-	if _, _, err := uso.Evidencia(root, "2.8.0", time.Now()); err == nil {
+	if _, _, err := uso.Evidencia(root, "qdd", "2.8.0", time.Now()); err == nil {
 		t.Fatal("sin uso medido no hay evidencia")
 	}
 	t0 := time.Date(2026, 11, 21, 12, 0, 0, 0, time.UTC)
@@ -81,7 +81,7 @@ func TestUso_NoSeCompletaAManoDesdeQDD(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	_, ev, err := uso.Evidencia(root, "2.8.0", t0.Add(2*time.Hour))
+	_, ev, err := uso.Evidencia(root, "qdd", "2.8.0", t0.Add(2*time.Hour))
 	if err != nil || ev.Horas != 0.1 {
 		t.Fatalf("la evidencia es lo medido entre eventos seguidos (6 min), sin estimar el hueco: %+v %v", ev, err)
 	}

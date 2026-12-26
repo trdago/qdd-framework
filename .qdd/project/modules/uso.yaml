@@ -16,6 +16,7 @@ objetivo_tecnologico:
         - Dos eventos separados por menos de 5 minutos son uso continuo y se suma el tiempo entre ellos; un evento aislado no suma (conservador, nunca inventa).
         - Una compilación sin versión (dev) no se mide; el sondeo del panel (qdd consola panel, statusline) no cuenta como uso.
         - Las horas de una versión juntan las de sus candidatas (2.8.0 suma 2.8.0-rc.1, rc.2…), por proyecto (nombre de la carpeta, sin rutas).
+        - 'La evidencia que se commitea no nombra otros proyectos (FND-403, 2026-12-26): el proyecto donde se corre queda con su nombre y los demás salen como proyecto-a, proyecto-b… de más a menos horas, sin los de 0 h. El registro de la máquina sigue por carpeta.'
         - VER-05 es opt-in por proyecto (uso_minimo_horas en .qdd/policies.yaml) y solo mira una versión estable que es minor o major respecto del último tag estable; una preview y un fix no esperan.
         - El canal lo decide el tag en publish.yml - vX.Y.Z-rc.N va a npm preview y a una pre-release de GitHub; vX.Y.Z, a latest.
     invariantes:
@@ -31,5 +32,5 @@ fuentes:
     - rfcs/0010-uso-medido-y-preview.md
     - cli/pkg/uso/uso.go
     - .github/workflows/publish.yml
-ultima_revision: "2026-12-20"
-revisado_en_commit: fd670ee531ca
+ultima_revision: "2026-12-26"
+revisado_en_commit: 0822cc2ae763
