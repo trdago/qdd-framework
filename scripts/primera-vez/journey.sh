@@ -104,7 +104,7 @@ dashboard_coherente() {
 	# historial, para probar también que mide solo al abrirse.
 	local auditado mostrado port state
 	rm -f .qdd/project/metrics/certificate_history.json
-	auditado=$("$QDD" audit 2>/dev/null | grep -oE "Puntaje QDD: [0-9]+" | grep -oE "[0-9]+")
+	auditado=$("$QDD" audit --completo 2>/dev/null | grep -oE "Puntaje QDD: [0-9]+" | grep -oE "[0-9]+")
 	"$QDD" dashboard > dashboard.out 2>&1 &
 	local pid=$!
 	for _ in $(seq 1 60); do

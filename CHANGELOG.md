@@ -8,6 +8,11 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ### Corregido
 
+- **Un comando que no existe ya no sale con 0** (FND-411). `qdd audti` o `qdd status` imprimían un aviso sobre un motor
+  deprecado y salían bien, así que `qdd audti && git commit` commiteaba sin auditar. Ahora dicen que el comando no
+  existe, sugieren el parecido (`qdd audit`, `qdd estado`) y salen con 2.
+- **`qdd audit` dice «sin medir» cuando se detuvo antes de las pruebas** (FND-406), en vez de un puntaje más alto que
+  el del dashboard. `qdd audit --completo` lo mide.
 - **Una ficha aprobada en medio de una mezcla ya no queda vieja al commitearla** (FND-410). Antes pasaba el audit local
   y el CI la frenaba con HEART-02, porque contaba lo que trajo la otra rama; ahora la mezcla que trae la aprobación lo
   da por revisado.
