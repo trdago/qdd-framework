@@ -114,11 +114,21 @@ func formatAuditResult(r audit.Resultado) string {
 	}
 	out += formatRecomendaciones(audit.Recomendaciones(violations))
 	out += formatCobertura(r.Cobertura)
-	out += fmt.Sprintf("[i] Puntaje QDD: %d/100 (%s)\n", audit.Score(violations), resumenDeCobertura(r.Cobertura))
+	out += lineaDePuntaje(r)
 	if len(bloqueantes) > 0 {
 		out += "\nRepara los problemas que bloquean para poder certificar.\n"
 	}
 	return out
+}
+
+// lineaDePuntaje muestra el puntaje con su cobertura. Si el audit se detuvo antes de las pruebas no hay puntaje medido
+// (FND-406): un número sin sus fallos no coincide con el del dashboard, que mide completo.
+func lineaDePuntaje(r audit.Resultado) string {
+	sinPruebas := slices.ContainsFunc(r.Violaciones, func(v audit.Violation) bool { return v.RuleID == audit.ReglaPruebasPendientes })
+	if sinPruebas {
+		return "[i] Puntaje QDD: sin medir (las pruebas no corrieron porque una regla ya bloquea; qdd audit --completo lo mide)\n"
+	}
+	return fmt.Sprintf("[i] Puntaje QDD: %d/100 (%s)\n", audit.Score(r.Violaciones), resumenDeCobertura(r.Cobertura))
 }
 
 func resumenDeCobertura(c audit.Cobertura) string {

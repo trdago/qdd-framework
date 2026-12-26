@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Corre dentro del ambiente limpio: una persona que instala qdd por primera vez en un proyecto nuevo.
-# init, doctor, estado, pedido, learn, certify y audit. Cada paso dice cuánto tardó; el primero que falla corta con su salida. /mnt trae el paquete (y el binario).
+# init, doctor, estado, pedido, un comando que no existe, certify y audit. Cada paso dice cuánto tardó; el primero que falla corta con su salida. /mnt trae el paquete (y el binario).
 set -uo pipefail
 
 export NPM_CONFIG_PREFIX="$HOME/.npm-global" NPM_CONFIG_UPDATE_NOTIFIER=false NPM_CONFIG_FUND=false NPM_CONFIG_AUDIT=false
@@ -134,7 +134,8 @@ paso "qdd estado: init, una tarea y su celda" tarea_en_el_estado
 paso "qdd consola pedir deja el pedido" contiene "echo hola" bash -c "qdd consola pedir -m 'Probar que el ambiente limpio deja pedidos' 'echo hola' && qdd consola pedidos"
 paso "tokens: tools/list del MCP ≤ 18.000" presupuesto 18000 "tools/list" tools_list
 paso "tokens: qdd_project_context ≤ 8.000" presupuesto 8000 "qdd_project_context" qdd modules context suma.js
-paso "qdd learn" qdd learn
+# FND-411: qdd learn no existe desde FND-019; este paso pasaba porque un comando desconocido salía con 0.
+paso "un comando que no existe sale con error" bash -c '! qdd audti'
 paso "qdd certify" qdd certify
 paso "qdd audit aprueba el proyecto nuevo" qdd audit
 

@@ -14,6 +14,7 @@ objetivo_operativo:
 objetivo_tecnologico:
     arquitectura: raiz.sh baja node:22-bookworm (Debian 12, Node 22, git) del registro por su digest de amd64, verifica el sha256 de cada capa, aplica las marcas .wh. y la deja en ~/.cache/qdd/limpio. certificar.sh compila el binario de la rama, hace npm pack y monta raíz, paquete y dentro.sh en solo lectura con bubblewrap; dentro.sh corre los pasos con HOME en tmpfs y mide cada uno.
     decisiones:
+        - 'El paso «learn» del criterio ya no corre (FND-411, 2026-12-26): qdd learn no existe desde FND-019 y pasaba porque un comando desconocido salía con 0. En su lugar se comprueba que un comando que no existe sale con error.'
         - 'bubblewrap sobre un Debian fijo, no Docker, microVM ni unikernel: arranca en ~25 ms contra 0,3-0,45 s de docker run, sin daemon ni RAM fija. Un unikernel corre un solo proceso sin fork y QDD lanza git, node y sh. Opción recomendada que eligió el modo goal (2026-11-19); falta que la persona la confirme.'
         - La raíz se baja del registro sin Docker y se fija por digest, no por etiqueta, para que dos corridas usen exactamente el mismo sistema.
         - Sin red al certificar la rama; con --version baja la versión publicada de npm y comparte la red.
@@ -28,5 +29,5 @@ pruebas:
     comandos:
         - e2e/limpio/certificar.sh
         - e2e/limpio/certificar.sh --version <versión publicada>
-ultima_revision: "2026-12-08"
-revisado_en_commit: 37478140f042
+ultima_revision: "2026-12-26"
+revisado_en_commit: b2377c01cd29
