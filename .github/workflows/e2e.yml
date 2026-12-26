@@ -99,10 +99,10 @@ jobs:
             exit 1
           fi
           
-      - name: Test Knowledge Extraction (qdd learn)
+      - name: Un comando que no existe sale con error (FND-411)
         run: |
           cd /tmp/qdd-e2e-workspace
-          npx qdd learn || (echo "::error::Falló el descubrimiento del entorno (qdd learn)." && exit 1)
+          if npx qdd audti; then echo "::error::qdd audti salió con 0: un comando que no existe tiene que fallar."; exit 1; fi
           
       - name: Test Certification Engine (qdd certify)
         run: |
