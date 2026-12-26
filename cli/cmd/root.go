@@ -62,9 +62,15 @@ Para empezar, en la carpeta de tu proyecto:
 Para encadenar comandos con rollback automático si uno falla:
   qdd run "init" "audit"`,
 	Args: cobra.ArbitraryArgs,
+	// Hasta 2 letras de diferencia cuentan como parecido (audti → audit): SuggestionsFor no trae un mínimo por defecto.
+	SuggestionsMinimumDistance: 2,
 	// Disable default error printing so we can intercept it gracefully
 	SilenceErrors: true,
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
+		// FND-411: un comando que no existe se dice antes que cualquier otra cosa (proyecto, versión, uso).
+		if cmd == cmd.Root() && len(args) > 0 {
+			comandoDesconocido(cmd.Root(), args)
+		}
 		enterProjectRoot(cmd.Name())
 		migrateBlueprints(cmd.Name())
 
@@ -118,8 +124,7 @@ Para encadenar comandos con rollback automático si uno falla:
 			return
 		}
 
-		input := strings.Join(args, " ")
-		runQCL(input)
+		comandoDesconocido(cmd.Root(), args)
 	},
 }
 
@@ -159,12 +164,25 @@ func enterProjectRoot(name string) {
 	_ = os.Chdir(root)
 }
 
-func runQCL(input string) {
-	fmt.Printf("[QCL] Intención recibida: '%s'\n\n", input)
-	fmt.Println("⚠️  ATENCIÓN: El motor cognitivo interno basado en API ha sido deprecado.")
-	fmt.Println("El QDD Framework ahora opera exclusivamente como un entorno Agentic Harness (Servidor MCP).")
-	fmt.Println("Para procesar esta intención, por favor comunícate directamente con tu IA externa (Antigravity, Claude Code, Cursor) y pídele que utilice las herramientas de QDD para cumplir tu petición.")
-	os.Exit(0)
+// comandoDesconocido dice en una línea que qdd no tiene ese comando, sugiere el parecido y sale con 2 (FND-411): antes
+// salía con 0 tras un aviso sobre el motor cognitivo, y «qdd audti && git commit» commiteaba sin auditar. QDD sigue sin
+// motor propio (ADR-003): una intención en palabras se le pide a la IA, que usa las herramientas de QDD.
+func comandoDesconocido(raiz *cobra.Command, args []string) {
+	fmt.Fprint(os.Stderr, mensajeDeComandoDesconocido(raiz, args))
+	os.Exit(2)
+}
+
+func mensajeDeComandoDesconocido(raiz *cobra.Command, args []string) string {
+	escrito := strings.Join(args, " ")
+	out := fmt.Sprintf("[✗] qdd no tiene el comando «%s».\n", escrito)
+	parecidos := raiz.SuggestionsFor(args[0])
+	if len(parecidos) == 0 {
+		return out + "    qdd --help lista los comandos. Una intención en palabras se le pide a tu IA (Claude Code, Cursor, Antigravity, OpenCode), que usa las herramientas de QDD.\n"
+	}
+	for _, p := range parecidos {
+		out += fmt.Sprintf("    ¿Quisiste decir qdd %s?\n", p)
+	}
+	return out
 }
 
 func Execute() {
@@ -308,8 +326,7 @@ func executePipelineCommand(cmdStr string) error {
 
 func handleRootCmdError(err error) {
 	if strings.HasPrefix(err.Error(), "unknown command") {
-		input := strings.Join(os.Args[1:], " ")
-		runQCL(input)
+		comandoDesconocido(rootCmd, os.Args[1:])
 		return
 	}
 	fmt.Fprintln(os.Stderr, err)

@@ -56,6 +56,7 @@ func TestCambiosDesde_UnCambioSinCommitearLaCorre(t *testing.T) {
 }
 
 // contrato: gate-pruebas#c9a0b6be
+// contrato: gate-pruebas#4f848f67
 func TestCambiosDesde_SinRutasSiempreCorre(t *testing.T) {
 	r := repoConBase(t)
 	writeFile(t, filepath.Join(r.raiz, ".qdd", "config.yaml"), `test_commands:
@@ -71,6 +72,7 @@ func TestCambiosDesde_SinRutasSiempreCorre(t *testing.T) {
 
 // Una rama base que no existe no puede decir qué cambió: corre.
 // contrato: gate-pruebas#c9a0b6be
+// contrato: gate-pruebas#4f848f67
 func TestCambiosDesde_UnaBaseQueNoExisteLaCorre(t *testing.T) {
 	r := repoConBase(t)
 	t.Setenv(envCambiosDesde, "origin/no-existe")
@@ -98,6 +100,7 @@ func TestCambiosDesde_CambiarLaConfiguracionDeLasSuitesLasCorre(t *testing.T) {
 
 // --completo gana: al publicar o certificar corre todo aunque alguien haya dejado la variable puesta.
 // contrato: gate-pruebas#c9a0b6be
+// contrato: gate-pruebas#4f848f67
 func TestCambiosDesde_ConCompletoCorreTodo(t *testing.T) {
 	r := repoConBase(t)
 	t.Setenv(envCambiosDesde, "base")

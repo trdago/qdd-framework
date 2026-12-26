@@ -39,8 +39,9 @@ var (
 )
 
 var estadoCmd = &cobra.Command{
-	Use:   "estado",
-	Short: "Estado por tarea: la tabla de tareas × etapas del proyecto (RFC 0006)",
+	Use:        "estado",
+	SuggestFor: []string{"status"},
+	Short:      "Estado por tarea: la tabla de tareas × etapas del proyecto (RFC 0006)",
 	Long: `Lee y escribe .qdd/project/estado.yaml (blueprint estado-por-tareas, antes estado-por-frente; destino «archivo»).
 
   qdd estado [--json]                imprime la tabla (markdown o mensajería, según la ficha; --json para un panel)

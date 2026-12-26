@@ -1,0 +1,9 @@
+id: "FND-411"
+title: "Un comando de qdd que no existe o está mal escrito imprime un aviso del motor deprecado y sale con 0"
+description: "Al analizar el framework (2026-12-26), `qdd status` no mostró ningún estado: imprimió «[QCL] Intención recibida» y el aviso del motor cognitivo deprecado, y salió con 0. Lo mismo con cualquier error de tipeo: `qdd audti` salía con 0. runQCL (cli/cmd/root.go) atendía todo comando desconocido como una intención en palabras desde que se quitó el motor (ADR-003)."
+impact: "`qdd audti && git commit` commitea sin auditar: un script o una IA que escribe mal un comando cree que pasó. Quien prueba `qdd status` recibe un texto sobre un motor que ya no existe en vez de saber que el comando es `qdd estado`."
+action_taken: "Un comando desconocido se dice en una línea por stderr («qdd no tiene el comando «X»»), sugiere el parecido (hasta 2 letras de diferencia; status sugiere estado) o qdd --help, y sale con 2. Se revisa antes que el proyecto, la versión y el uso, así que fuera de un proyecto tampoco responde el gatekeeper. QDD sigue sin motor propio: el mensaje dice que una intención en palabras se le pide a la IA. El arreglo destapó dos pasos de CI que corrían `qdd learn` (no existe desde FND-019) y pasaban por ese 0: e2e/limpio/dentro.sh y e2e.yml ahora comprueban que un comando que no existe falla."
+test_result: "cli/cmd/comando_desconocido_fnd411_test.go, caja negra con el binario: audti, status y un texto cualquiera salen distinto de 0 con su sugerencia; version sigue saliendo con 0. Falló antes del arreglo."
+status: resolved
+detectado_por: ia
+date: "2026-12-26"

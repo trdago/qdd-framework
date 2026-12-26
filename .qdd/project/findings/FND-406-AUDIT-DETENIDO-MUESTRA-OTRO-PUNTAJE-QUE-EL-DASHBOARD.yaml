@@ -2,8 +2,8 @@ id: "FND-406"
 title: "Cuando una regla ya bloquea, qdd audit salta las pruebas y su puntaje no es el del dashboard"
 description: "En el recorrido de primera vez de la 2.11.0 (2026-12-20), py-api, vue-front y flutter-app mostraron audit=84 y dashboard=74 (paso 20, FND-051). qdd audit para al bloquear (ParandoAlBloquear, RFC 0020, desde la 2.10.0): no corre las pruebas y calcula el puntaje sin sus fallos; el dashboard mide completo y sí los cuenta. Salió a la vista por FND-405, que hacía bloquear HEART-03 en proyectos nuevos; con eso arreglado el recorrido coincide, pero el desfase sigue para cualquier proyecto con una regla que bloquea y pruebas que fallan."
 impact: "audit muestra un puntaje más alto que el real cuando se detiene antes de las pruebas, y no coincide con lo que dice el dashboard."
-action_taken: "Pendiente para la 2.12, con su prueba de regresión: cuando audit se detiene antes de las pruebas, el puntaje no se muestra como medido (p. ej. «sin medir hasta que corran las pruebas»), o el dashboard mide igual que audit. Ya existía en la 2.10.0, así que no frena la 2.11.0."
-test_result: "Pendiente: la prueba de regresión llega con el arreglo en la 2.12."
-status: open
+action_taken: "qdd audit (y qdd_audit por MCP) dicen «Puntaje QDD: sin medir» y cómo medirlo (qdd audit --completo) cuando se detuvieron antes de las pruebas (QA-04-PRUEBAS-PENDIENTES); con las pruebas corridas el número se muestra aunque bloquee. El recorrido de primera vez compara el dashboard contra qdd audit --completo."
+test_result: "cli/cmd/audit_puntaje_sin_medir_fnd406_test.go."
+status: resolved
 detectado_por: ia
 date: "2026-12-20"
