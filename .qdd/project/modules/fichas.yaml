@@ -68,4 +68,4 @@ pruebas:
         - cd cli && go test ./pkg/modules/ ./pkg/blueprints/ -run 'Module|Ficha|Conformar|Conformidad'
         - cd cli && go test -count=1 ./pkg/modules/ -run Agregar && go test -count=1 ./cmd/ -run ModuleSave
 ultima_revision: "2026-12-26"
-revisado_en_commit: 3ea59e600738
+revisado_en_commit: d6fc7667cc15

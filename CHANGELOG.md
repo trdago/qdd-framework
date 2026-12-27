@@ -8,6 +8,8 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ### Corregido
 
+- **`qdd uso evidencia` ya no escribe los nombres de tus otros proyectos** (FND-403). El archivo se commitea con la
+  versión: solo el proyecto donde se corre queda con su nombre; los demás salen como `proyecto-a`, `proyecto-b`…
 - **El PR de una versión a main ya no marca fichas viejas sin que el código haya cambiado** (FND-404). Si el código de
   un módulo es idéntico al que se aprobó, los commits que solo viven en la historia de main no cuentan.
 - **Un comando que no existe ya no sale con 0** (FND-411). `qdd audti` o `qdd status` imprimían un aviso sobre un motor
