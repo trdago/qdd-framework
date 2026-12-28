@@ -3,6 +3,7 @@ nombre: Terminal donde corre qdd (detección y aviso)
 estado: aprobado
 rutas:
     - cli/pkg/terminal
+    - cli/cmd/terminal.go
 objetivo_operativo:
     problema: El panel de QDD se ve bien o mal según la ventana de terminal donde corre el asistente. En Windows, la consola antigua dibuja mal sus símbolos y colores, y quien instala qdd ahí ve un panel roto sin saber por qué.
     usuarios: Quien usa qdd en Windows, Linux o macOS y espera que el panel se vea igual en los tres.
@@ -16,19 +17,32 @@ objetivo_tecnologico:
         - 'Solo con la persona mirando: doctor falla por la terminal solo si su salida es una ventana. En un CI, un script o una IA no hay ventana que cambiar.'
         - 'No se repara sola: doctor --fix lo explica y no reinstala la consola por eso. Instalar una terminal es decisión de la persona.'
         - 'Camino acordado con la persona (2026-12-28): 1) este aviso; 2) qdd deja WezTerm listo en Windows con una configuración nuestra aparte de la suya y un acceso «QDD»; 3) Linux queda como está; 4) una versión con marca propia solo si lo anterior se queda corto.'
+        - 'qdd terminal (paso 2, 2026-12-28): abre WezTerm con --config-file <QDD_HOME>/terminal/wezterm.lua, que se reescribe en cada apertura, en la carpeta actual; con «-- programa» corre eso. WezTerm porque corre en Windows, Linux y macOS y trae adentro sus fuentes y símbolos: la configuración no nombra ninguna fuente. Solo fija el tamaño de la ventana (160 columnas, para el chat y el panel lado a lado) y, en Windows, PowerShell en vez de cmd.exe.'
+        - 'qdd no instala WezTerm: dice el comando de cada sistema (winget, brew o el gestor de paquetes). Es la misma regla de doctor: qdd no instala programas por su cuenta.'
+        - 'qdd terminal funciona fuera de un proyecto con QDD: abrir una ventana no depende del proyecto.'
+        - 'Sin probar con WezTerm real (2026-12-28): en la máquina donde se escribió no está instalado. La sintaxis de la configuración se revisó con luac; falta abrirla en Windows y en Linux.'
     invariantes:
         - En Windows, sin señales de una terminal conocida y sin SSH, la terminal se toma por la consola antigua.
         - Una terminal reconocida, o una desconocida fuera de Windows, nunca se trata como la consola antigua.
         - El aviso nombra al menos una terminal que dibuja bien el panel.
+        - qdd terminal abre WezTerm con la configuración de QDD y nunca escribe ni usa la configuración de WezTerm de la persona.
+        - Sin WezTerm instalado, qdd terminal dice cómo instalarlo, no lanza nada y no instala nada.
+    contratos:
+        - superficie: cli/cmd/terminal.go
+          forma: 'Un archivo de texto Lua, <QDD_HOME>/terminal/wezterm.lua: carga wezterm, arma config con initial_cols (entero), initial_rows (entero), hide_tab_bar_if_only_one_tab (booleano), audible_bell (texto) y, solo en Windows, default_prog (lista de textos); termina en «return config».'
+          clave: 'Uno solo por máquina: la ruta <QDD_HOME>/terminal/wezterm.lua. Se reescribe entero en cada apertura.'
     capas:
         - nombre: dominio
           rutas:
             - cli/pkg/terminal
+        - nombre: adaptadores
+          rutas:
+            - cli/cmd/terminal.go
 pruebas:
     comandos:
         - cd cli && go test ./pkg/terminal/
-        - cd cli && go test ./cmd/ -run 'Doctor_.*FND413'
+        - cd cli && go test ./cmd/ -run 'Doctor_.*FND413|Terminal_'
 fuentes:
     - cli/pkg/terminal/terminal.go
 ultima_revision: "2026-12-28"
-revisado_en_commit: 74b100192010
+revisado_en_commit: 2e23a7063901

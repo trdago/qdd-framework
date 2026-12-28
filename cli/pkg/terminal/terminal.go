@@ -48,5 +48,5 @@ func (t Terminal) Aviso() string {
 	if !t.Antigua {
 		return ""
 	}
-	return "parece la consola antigua de Windows, que dibuja mal los símbolos y colores del panel: abre qdd y tu asistente en Windows Terminal o en WezTerm"
+	return "parece la consola antigua de Windows, que dibuja mal los símbolos y colores del panel: abre qdd y tu asistente en Windows Terminal o en WezTerm (qdd terminal abre WezTerm ya configurado)"
 }
