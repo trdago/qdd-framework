@@ -1,0 +1,34 @@
+id: terminal
+nombre: Terminal donde corre qdd (detección y aviso)
+estado: aprobado
+rutas:
+    - cli/pkg/terminal
+objetivo_operativo:
+    problema: El panel de QDD se ve bien o mal según la ventana de terminal donde corre el asistente. En Windows, la consola antigua dibuja mal sus símbolos y colores, y quien instala qdd ahí ve un panel roto sin saber por qué.
+    usuarios: Quien usa qdd en Windows, Linux o macOS y espera que el panel se vea igual en los tres.
+    criterio_de_exito: En una terminal donde el panel se ve mal, qdd lo dice y nombra qué terminal abrir; en las demás no dice nada.
+    caso_real: '2026-12-28: la persona usa qdd en Linux con su terminal y queda bien; en Windows con PowerShell el panel no se interpreta bien y en esos casos pasa a WezTerm. Pidió dejar el camino listo para macOS.'
+objetivo_tecnologico:
+    arquitectura: 'pkg/terminal.Detectar(goos, entorno) reconoce la terminal por las variables que cada una deja (WT_SESSION, TERM_PROGRAM, WEZTERM_EXECUTABLE, ALACRITTY_WINDOW_ID…) y Terminal.Aviso() da el texto. Función pura: recibe el sistema y el entorno, no lee nada por su cuenta. La usan qdd doctor (grupo de la consola) y qdd consola activar.'
+    decisiones:
+        - 'Una sola capa, dominio (RFC 0033): no habla con procesos, archivos ni la red; el entorno le llega como función.'
+        - 'Consola antigua por descarte (FND-413): en Windows, sin ninguna señal de una terminal conocida y sin SSH, se toma por la consola antigua. Es una inferencia: las terminales que dibujan bien el panel dejan su variable. Por eso el texto dice «parece».'
+        - 'Solo con la persona mirando: doctor falla por la terminal solo si su salida es una ventana. En un CI, un script o una IA no hay ventana que cambiar.'
+        - 'No se repara sola: doctor --fix lo explica y no reinstala la consola por eso. Instalar una terminal es decisión de la persona.'
+        - 'Camino acordado con la persona (2026-12-28): 1) este aviso; 2) qdd deja WezTerm listo en Windows con una configuración nuestra aparte de la suya y un acceso «QDD»; 3) Linux queda como está; 4) una versión con marca propia solo si lo anterior se queda corto.'
+    invariantes:
+        - En Windows, sin señales de una terminal conocida y sin SSH, la terminal se toma por la consola antigua.
+        - Una terminal reconocida, o una desconocida fuera de Windows, nunca se trata como la consola antigua.
+        - El aviso nombra al menos una terminal que dibuja bien el panel.
+    capas:
+        - nombre: dominio
+          rutas:
+            - cli/pkg/terminal
+pruebas:
+    comandos:
+        - cd cli && go test ./pkg/terminal/
+        - cd cli && go test ./cmd/ -run 'Doctor_.*FND413'
+fuentes:
+    - cli/pkg/terminal/terminal.go
+ultima_revision: "2026-12-28"
+revisado_en_commit: 74b100192010

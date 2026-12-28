@@ -129,6 +129,9 @@ func runConsolaActivar(cmd *cobra.Command, args []string) {
 		c.Recursos = &v
 	}
 	imprimirHecho(c.Activar(!consolaSinBarra))
+	if item := checkTerminal(); item != nil {
+		fmt.Println("[!] " + item.Error)
+	}
 }
 
 func runConsolaDesactivar(cmd *cobra.Command, args []string) {
