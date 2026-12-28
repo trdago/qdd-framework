@@ -6,6 +6,8 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+## [2.12.0-rc.1] - 2026-12-28
+
 ### Agregado
 
 - **`qdd terminal`: la misma ventana de terminal en Windows, Linux y macOS.** Abre WezTerm en la carpeta actual con una
