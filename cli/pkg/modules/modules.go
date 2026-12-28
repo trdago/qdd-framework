@@ -352,16 +352,22 @@ func Drift(root string, m Module) int {
 	if len(rutas) == 0 {
 		return 0
 	}
-	cambios, err := commitsEn(root, append([]string{m.RevisadoEnCommit + "..HEAD", "--"}, rutas...)...)
-	if err != nil {
+	// FND-381: el commit que trae la aprobación de la ficha (cambia su revisado_en_commit) ya está revisado.
+	// FND-410: también una mezcla (su diff contra el primer padre), y con ella lo que trajo su otra rama: ^<mezcla>^2
+	// lo saca de la cuenta. Lo de su primer padre no: pudo cambiar después de aprobar.
+	porFicha := []string{"--no-patch", "--diff-merges=first-parent", "-G^revisado_en_commit:", m.RevisadoEnCommit + "..HEAD", "--", rutaDeFicha(root, m)}
+	aprobados, _ := commitsEn(root, porFicha...)
+	mezclas, _ := commitsEn(root, append([]string{"--merges"}, porFicha...)...)
+	n := sinRevisarHasta(root, m.RevisadoEnCommit, "HEAD", aprobados, mezclas, rutas)
+	if n < 0 {
 		return -1
 	}
-	// FND-381: el commit que trae la aprobación de la ficha (cambia su revisado_en_commit) ya está revisado.
-	aprobados, _ := commitsEn(root, "-G^revisado_en_commit:", m.RevisadoEnCommit+"..HEAD", "--", rutaDeFicha(root, m))
-	n := 0
-	for c := range cambios {
-		if !aprobados[c] {
-			n++
+	// FND-404: si el código quedó igual al de un commit que trajo la aprobación, lo que la historia trae además (la
+	// mezcla de un PR sobre main, con commits que solo viven en main) no es un cambio: cuenta solo lo que llevó a ese
+	// commit.
+	for c := range aprobados {
+		if n > 0 && mismoCodigo(root, c, rutas) {
+			n = min(n, max(0, sinRevisarHasta(root, m.RevisadoEnCommit, c, aprobados, mezclas, rutas)))
 		}
 	}
 	// FND-392: el audit corre antes del commit; lo que falta commitear cuenta, salvo que la ficha se haya aprobado
@@ -391,6 +397,33 @@ func rutasDeCodigo(rutas []string) []string {
 		codigo = append(codigo, ":(exclude)"+area)
 	}
 	return codigo
+}
+
+// sinRevisarHasta cuenta los commits que tocaron esas rutas entre la revisión y hasta, sin los que trajeron la
+// aprobación ni lo que trajo la otra rama de una mezcla aprobada. -1 si git no pudo.
+func sinRevisarHasta(root, revisado, hasta string, aprobados, mezclas map[string]bool, rutas []string) int {
+	rango := []string{revisado + ".." + hasta}
+	for c := range mezclas {
+		rango = append(rango, "^"+c+"^2")
+	}
+	cambios, err := commitsEn(root, append(append(rango, "--"), rutas...)...)
+	if err != nil {
+		return -1
+	}
+	n := 0
+	for c := range cambios {
+		if !aprobados[c] {
+			n++
+		}
+	}
+	return n
+}
+
+// mismoCodigo dice si el código de esas rutas en HEAD es idéntico al de ese commit.
+func mismoCodigo(root, commit string, rutas []string) bool {
+	cmd := exec.Command("git", append([]string{"diff", "--quiet", commit, "HEAD", "--"}, rutas...)...)
+	cmd.Dir = root
+	return cmd.Run() == nil
 }
 
 func faltaCommitear(root string, rutas []string) bool {

@@ -1,0 +1,9 @@
+id: "FND-410"
+title: "Una ficha aprobada en medio de una mezcla pasa el audit local y el CI la ve vieja al commitear la mezcla"
+description: "Al devolver la 2.11.0 a feat/panel-flujo (#504, 2026-12-26) la mezcla chocó en la ficha documentacion; se aprobó de nuevo en medio de la mezcla y el audit local pasó (FND-392: aprobada sobre el HEAD, lo que falta commitear ya está revisado). Commiteada la mezcla, el CI dio HEART-02: revisado_en_commit quedó en el primer padre, Drift (cli/pkg/modules/modules.go) contaba los commits que trajo la otra rama, y el commit de la mezcla no contaba como aprobación (FND-381) porque git log -G no mira el diff de un merge."
+impact: "Una mezcla con una ficha aprobada en local pasa el gate y la frena el CI ya subida: hay que aprobarla de nuevo en otro commit y esperar otro CI."
+action_taken: "Drift busca el commit que trae la aprobación también entre las mezclas (--diff-merges=first-parent, con --no-patch para que git log no imprima el diff), y lo que trajo la otra rama de esa mezcla (^<mezcla>^2) queda revisado con ella. Lo del primer padre no: un cambio commiteado después de aprobar y antes de commitear la ficha sigue contando. Medido en la historia real de #504: de 3 commits contados queda solo la mezcla, que es la aprobación. Para la 2.11.0 se aprobó de nuevo la ficha en cf892359."
+test_result: "cli/pkg/modules/drift_mezcla_fnd410_test.go: TestDrift_LaMezclaQueTraeLaAprobacionRevisoLoQueTrajo_FND410 (falló con drift=1 antes del arreglo) y TestDrift_UnCambioCommiteadoDespuesDeAprobarSigueContando_FND410."
+status: resolved
+detectado_por: ci
+date: "2026-12-26"

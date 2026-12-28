@@ -6,30 +6,58 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Agregado
+
+- **Un ⏳ que te pide elegir trae sus opciones como botones** (FND-409, reportado por qdd-movile): `qdd estado set
+  --opciones "A | B | C"` (`opciones` en `qdd_estado`). El teléfono y «▶ Para ti» las muestran antes de «Todavía no» y
+  «Ya no va», y la IA recibe lo que elegiste. Una pregunta que enumera opciones en el texto sin darlas aparte se
+  rechaza y dice cómo escribirla.
+- **Una pregunta de sí o no trae sus botones «Sí» y «No»** (FND-412): un ⏳ que te pide decidir y no trae opciones propias mostraba solo «Todavía no» y «Ya no va», en «Para ti» y en el teléfono. Ahora trae «Sí» y «No» primero. Una pregunta abierta o entre alternativas («¿hoy o el lunes?») sigue igual.
+
 ### Corregido
 
+- **Un mensaje del teléfono ya no va a una consola cuya conversación siguió en otra sesión** (FND-408, reportado por
+  qdd-movile). Si la conversación de una terminal siguió al fondo, el proceso que quedó sin chat deja de contar como
+  sesión abierta y no toma lo que mandas; lo toma la sesión que siguió o la próxima consola con chat.
+
+## [2.12.0-rc.1] - 2026-12-28
+
+### Agregado
+
+- **`qdd terminal`: la misma ventana de terminal en Windows, Linux y macOS.** Abre WezTerm en la carpeta actual con una
+  configuración de QDD (ancho para el chat y el panel, PowerShell en Windows), sin tocar la tuya. `qdd terminal --
+  claude` abre directo el asistente. Si WezTerm no está instalado, dice el comando para instalarlo; qdd no lo instala.
+  Todavía sin probar con WezTerm real.
+
+### Corregido
+
+- **`qdd doctor` avisa cuando corres en la consola antigua de Windows** (FND-413). Ahí el panel dibuja mal sus
+  símbolos y colores y nada lo explicaba. Ahora doctor y `qdd consola activar` lo dicen y nombran qué abrir (Windows
+  Terminal o WezTerm). En un CI o un script no dice nada.
+- **`qdd uso evidencia` ya no escribe los nombres de tus otros proyectos** (FND-403). El archivo se commitea con la
+  versión: solo el proyecto donde se corre queda con su nombre; los demás salen como `proyecto-a`, `proyecto-b`…
+- **El PR de una versión a main ya no marca fichas viejas sin que el código haya cambiado** (FND-404). Si el código de
+  un módulo es idéntico al que se aprobó, los commits que solo viven en la historia de main no cuentan.
+- **Un comando que no existe ya no sale con 0** (FND-411). `qdd audti` o `qdd status` imprimían un aviso sobre un motor
+  deprecado y salían bien, así que `qdd audti && git commit` commiteaba sin auditar. Ahora dicen que el comando no
+  existe, sugieren el parecido (`qdd audit`, `qdd estado`) y salen con 2.
+- **`qdd audit` dice «sin medir» cuando se detuvo antes de las pruebas** (FND-406), en vez de un puntaje más alto que
+  el del dashboard. `qdd audit --completo` lo mide.
+- **Una ficha aprobada en medio de una mezcla ya no queda vieja al commitearla** (FND-410). Antes pasaba el audit local
+  y el CI la frenaba con HEART-02, porque contaba lo que trajo la otra rama; ahora la mezcla que trae la aprobación lo
+  da por revisado.
 - **Una pregunta de una sesión de fondo de Claude Code llega a «▶ Para ti» y al teléfono** (FND-407, MEJ-155, reportado
   por qdd-movile). Antes no se registraba y la sesión podía esperar horas sin que nadie lo supiera. Ahora sale como
   «respóndela en el PC», el modo goal queda en pausa esperándote, y la pregunta ya no vence al minuto. Si un ⏳ repite
   esa pregunta, trae sus opciones. Un mensaje del teléfono que toma un proceso sin chat vuelve a esperar a una consola
   abierta (`qdd consola telefono devolver`), en vez de quedar con falla.
-- **Un mensaje del teléfono ya no va a una consola cuya conversación siguió en otra sesión** (FND-408, reportado por
-  qdd-movile). Si la conversación de una terminal siguió al fondo, el proceso que quedó sin chat deja de contar como
-  sesión abierta y no toma lo que mandas; lo toma la sesión que siguió o la próxima consola con chat.
-
-### Agregado
-
-- **Un ⏳ que te pide elegir trae sus opciones como botones** (FND-409, reportado por qdd-movile): `qdd estado set
-- **Una pregunta de sí o no trae sus botones «Sí» y «No»** (FND-412): un ⏳ que te pide decidir y no trae opciones propias mostraba solo «Todavía no» y «Ya no va», en «Para ti» y en el teléfono. Ahora trae «Sí» y «No» primero. Una pregunta abierta o entre alternativas («¿hoy o el lunes?») sigue igual.
-  --opciones "A | B | C"` (`opciones` en `qdd_estado`). El teléfono y «▶ Para ti» las muestran antes de «Todavía no» y
-  «Ya no va», y la IA recibe lo que elegiste. Una pregunta que enumera opciones en el texto sin darlas aparte se
-  rechaza y dice cómo escribirla.
 
 ## [2.11.0] - 2026-12-20
 
 Versión estable (`npm i -g qdd-framework`). Reúne las 24 previews de 2.11.0, con 412 h de uso real medido en 15
-proyectos (VER-05, `.qdd/project/evidence/uso/v2.11.0.yaml`). El código es el de la rc.24: después solo cambiaron una
-prueba y la documentación. El detalle de cada cambio está en su preview, abajo. Lo principal:
+proyectos (VER-05, `.qdd/project/evidence/uso/v2.11.0.yaml`). El código es el de la rc.25: la rc.24 más el arreglo de
+abajo, que encontró la prueba de instalación desde cero. El detalle de cada cambio está en su preview, abajo. Lo
+principal:
 
 - **QDD cuida lo que el proyecto prometió.** Los contratos de datos ([RFC 0032](rfcs/0032-contratos-de-datos.md)) y
   las promesas aprobadas (HEART-07) frenan el cambio de un contrato o de la prueba de un invariante hasta que la
@@ -49,8 +77,24 @@ prueba y la documentación. El detalle de cada cambio está en su preview, abajo
 - **El README dice qué aporta QDD, medido** contra la misma IA sin QDD ([RFC 0029](rfcs/0029-medir-frente-al-estandar.md),
   [RFC 0030](rfcs/0030-medir-la-evolucion.md)), con lo que todavía no cumple.
 
-Conocido: `qdd uso evidencia` escribe el nombre real de cada proyecto; la evidencia de esta versión se anonimizó a mano
-(FND-403, se arregla en la 2.12).
+Conocido, se arregla en la 2.12:
+- `qdd uso evidencia` escribe el nombre real de cada proyecto; la evidencia de esta versión se anonimizó a mano (FND-403).
+- Cuando una regla ya bloquea, `qdd audit` salta las pruebas y su puntaje puede quedar más alto que el del dashboard
+  (FND-406, ya estaba en la 2.10.0).
+
+## [2.11.0-rc.25] - 2026-12-20
+
+### Corregido
+
+- **Un proyecto recién iniciado ya no se frena en su primera auditoría por «zona sin ficha» (FND-405).** `qdd init`
+  escribía `module_heart: true` y su `doctor --fix` escribía `arquitectura_limpia` y `mejora_medida`: nombradas,
+  exigían, aunque la adopción gradual las deja como recomendación mientras no se nombran. Ahora ni `init` ni
+  `doctor --fix` las escriben en un proyecto gradual, y un `module_heart: false` escrito ya no se pierde al guardar las
+  políticas. Si tu proyecto ya las tiene escritas, siguen exigiendo: bórralas para volver a recomendar. Lo encontró el
+  recorrido de primera vez en 7 tipos de proyecto, que ahora pasa entero (120 de 135 pasos sin fallo y 15 bloqueos
+  esperados con su instrucción; la 2.10.0 tenía 7 fallos).
+- **El PR de una versión a main ya no ve fichas viejas por un merge antiguo** (FND-404, se evitó trayendo main a la
+  rama; el arreglo de la cuenta va en la 2.12).
 
 ## [2.11.0-rc.24] - 2026-12-14
 

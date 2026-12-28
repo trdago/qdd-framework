@@ -44,7 +44,7 @@ Una minor o una major sale primero como **preview** (`vX.Y.Z-rc.N`: `npm i -g qd
 | `qdd benchmark` | Evalúa la calidad de respuesta (Cognitive Quality) del framework. **Escribe `.qdd/project/metrics/cognitive_history.json`.** |
 | `qdd certify human [target]` | Certifica comportamiento humano, accesibilidad (WCAG 2.2) y usabilidad con el motor DAG del plugin `qdd-human-certifier`, en viewports Desktop (1440x900) y Mobile (390x844). Guarda la evidencia en `.qdd/evidence/run_…`. |
 | `qdd uso` | Lo medido de cada versión de qdd y cuánto le falta a la que corre para pasar a latest. Se mide solo en proyectos QDD: comandos, herramientas MCP, pulsos del agente y mensajes con el panel; dos eventos a menos de 5 min son uso continuo y uno aislado no suma. **Solo lee.** (qdd 2.8.0) |
-| `qdd uso evidencia <versión>` | Deja en `.qdd/project/evidence/uso/vX.Y.Z.yaml` las horas medidas de la versión y sus previews, por proyecto, para commitearlas con la release (VER-05). (qdd 2.8.0) |
+| `qdd uso evidencia <versión>` | Deja en `.qdd/project/evidence/uso/vX.Y.Z.yaml` las horas medidas de la versión y sus previews, por proyecto, para commitearlas con la release (VER-05). Solo el proyecto donde se corre queda con su nombre; los demás salen como `proyecto-a`, `proyecto-b`… (qdd 2.12.0). (qdd 2.8.0) |
 | `qdd rendimiento [--segundos N] [--json]` | **Medición estándar de qdd en este equipo, sin tokens** (RFC 0022): corre qdd en una caja temporal (proyecto, `HOME` y `QDD_HOME` propios, iguales en cada equipo; sin Claude ni IA) y mide la latencia p95 de la barra, el panel, `qdd estado` y un flujo de 25 nodos; CPU, memoria y procesos por hora de `qdd consola seguir`; zombies y procesos que quedan vivos al cerrarlo (los cierra); y el contexto fijo del MCP. Cada medida tiene un presupuesto por sistema operativo; lo que no se pudo medir queda «sin medir». Guarda el informe por versión y `qdd doctor` muestra el último. Sale con 1 si dejó procesos y con 2 si solo pasó un presupuesto. El CI la corre en Linux, Windows y macOS. **Guarda su informe en la carpeta de qdd.** |
 
 ### Fichas
@@ -109,6 +109,7 @@ El panel muestra el tablero y lo que espera tu «Sí» (blueprint `consola-claud
 | `qdd consola activar [--recursos]` | Instala en Claude Code (alcance de usuario) el panel de QDD y la barra; si OpenCode está en la máquina, también su panel de solo lectura; si están Antigravity o VS Code, la extensión «QDD» en su barra de actividad (`qdd.qdd-panel`: tablero, pedidos con «s  Sí» y fichas por aprobar), escrita en su carpeta de extensiones sin abrir el IDE y sin tocar las demás; `qdd doctor` revisa que siga en la versión de la CLI y `--fix` la repara; con `--recursos`, la barra suma al final, a la derecha, disco, GPU, RAM y CPU. Una barra propia no se reemplaza sin dejar copia. Nada se escribe en el proyecto. `--sin-barra` no toca la barra; `--sin-recursos` saca esa línea. |
 | `qdd consola actualizar` / `qdd consola desactivar` | Deja el panel en la versión de esta CLI, o lo quita y devuelve la barra anterior. `--si-activo` solo actúa si la consola se activó. |
 | `qdd consola estado` | Dice si la consola está activa y al día. **Solo lee.** |
+| `qdd terminal [-- programa…]` | Abre la terminal de QDD en la carpeta actual: una ventana de WezTerm con una configuración propia (`<QDD_HOME>/terminal/wezterm.lua`), para que el panel se vea igual en Windows, Linux y macOS. Tu configuración de WezTerm no se toca ni se usa en esa ventana. Con `-- programa` corre eso en vez del intérprete (`qdd terminal -- claude`). Si WezTerm no está, dice cómo instalarlo y sale con 1; qdd no lo instala. Funciona fuera de un proyecto. **Escribe solo su configuración.** |
 | `qdd consola panel [--con atender,pregunta,telefono,herramientas,mejoras,logrado,flujos,esperas_persona]` | Lo que dibuja el panel, en JSON (estado por frente y acciones). Con `herramientas` y `mejoras` agrega la lista de herramientas y si toca el ciclo de mejoras. Con `logrado`, lo que salió bien en los últimos 14 días (pedidos hechos, tareas cerradas, objetivos cumplidos y lo del teléfono; como mucho 60, del más nuevo al más viejo), para la pantalla Logrado de QDD Móvil. Los tipos opcionales (`atender`: pulsar una etapa ⏳ o ❌; `pregunta`: lo que la consola le pregunta a la persona, para QDD Móvil; `telefono`: lo mandado a ejecutar desde QDD Móvil, como pedidos `origen:"telefono"` con `dispositivo` y `solicitud`) salen solo con `--con`, para que un panel que no los conoce no los muestre (FND-092). Con QDD Móvil activado y Pro trae además `ejecutar: {qdd, ia, sugeridos}`: lo que el PC acepta desde el teléfono (`ia`: hay una sesión de Claude Code abierta en el proyecto). Nunca falla. **Puede lanzar en segundo plano la revisión de PR y de versión nueva.** |
 | `qdd consola proyectos [--json]` | Una fila por proyecto de este PC, en JSON: puntaje, hace cuánto, findings abiertos, ⏳ y ❌, y su historial (los últimos 30 días con datos). `null` significa «sin medir». Del proyecto solo entrega el nombre de la carpeta. Solo lee archivos locales: no corre auditorías ni usa la red. Nunca falla. Es lo que dibuja la vista Proyectos del panel (tecla `y`; cada fila abre su historial con su número o un clic). **Solo lee.** |
 | `qdd consola revisar [--json]` | Lo que espera a la persona, como mensaje para que la IA lo vuelva a evaluar: cada ⏳ suyo de las tareas abiertas, también los que el panel esconde, y cada pedido sin confirmar con su tecla, cada uno en una línea corta. Le dice a la IA cómo cerrar lo ya respondido o lo que ya no va, y que nunca responda por la persona. En JSON (`texto` y `total`; `texto` vacío si nada espera). La tecla `l` del panel se lo manda a la IA. **Solo lee.** |
@@ -452,8 +453,10 @@ Una línea se puede exceptuar con `qdd:ignore <REGLA>` en un comentario de cualq
 
 `.qdd/policies.yaml`. Lo que QDD define como calidad viene encendido: una política que el archivo no nombra queda
 encendida, y solo un `false` escrito la apaga. `qdd doctor` (POL-01) lista las que se encienden sin estar escritas y
-`--fix` las escribe en `true`. Hay dos excepciones que quedan apagadas si no se nombran: `allow_execution`, que es un
-permiso, y `module_heart`, que se enciende en un segundo paso.
+`--fix` las escribe en `true`. `allow_execution` es la excepción: es un permiso y sin nombrarla queda apagada. Con
+`adopcion: gradual`, `module_heart`, `arquitectura_limpia`, `mejora_medida` y `contratos_de_datos` encendidas sin
+nombrarlas solo recomiendan (ficha desfasada, zona sin ficha, ficha sin capas, mejora sin medir, contrato sin anotar);
+escritas en `true` exigen. Por eso ni `qdd init` ni `qdd doctor --fix` las escriben: nómbralas tú cuando quieras exigirlas.
 
 | Clave | Qué controla |
 |---|---|
@@ -464,7 +467,7 @@ permiso, y `module_heart`, que se enciende en un segundo paso.
 | `ai_governance` | Reglas para proyectos con IA |
 | `deploy_gate`, `versioning` | Despliegues sin pruebas y versiones (encendidas si no se nombran) |
 | `contratos_de_datos` | `DATA-03`: el contrato de datos en la ficha bloquea (encendida si no se nombra; `false` la deja como recomendación) |
-| `module_heart` | `HEART-02` y `HEART-03` |
+| `module_heart` | `HEART-02` y `HEART-03` (encendida si no se nombra; `false` la apaga) |
 | `promesas_aprobadas` | `HEART-07`: cambiar la prueba de una promesa aprobada espera a la persona (encendida si no se nombra; `false` la deja como el aviso `HEART-06`) |
 | `mejora_medida` | `MED-01` y `MED-02`: el cambio dice si fue funcionalidad nueva o una mejora, y la mejora viene medida (encendida si no se nombra; `false` las deja como recomendación) |
 | `uso_minimo_horas` | Horas de uso que pide `VER-05` (necesita `versioning`) |

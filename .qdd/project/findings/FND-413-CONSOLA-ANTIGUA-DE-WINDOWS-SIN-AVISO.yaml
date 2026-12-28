@@ -1,0 +1,9 @@
+id: "FND-413"
+title: "En la consola antigua de Windows el panel se ve mal y qdd no lo dice"
+description: "Reportado por la persona (2026-12-28): en Linux, su terminal más qdd queda bien; en Windows con PowerShell el panel no se interpreta bien y no se siente como una consola de verdad, y en esos casos usa WezTerm. qdd no miraba en qué terminal corría: ni doctor ni la activación de la consola decían nada. Que la ventana de esos casos sea la consola antigua (y no Windows Terminal) es una inferencia; no se probó en su Windows."
+impact: "Quien instala qdd en Windows ve un panel roto sin explicación y sin saber que basta con abrir otra terminal."
+action_taken: "pkg/terminal reconoce la terminal por su entorno. En Windows, sin señales de una terminal conocida y sin SSH, la toma por la consola antigua. qdd doctor suma un ítem que falla solo con la persona mirando esa ventana y nombra Windows Terminal y WezTerm; --fix lo explica sin reinstalar la consola. qdd consola activar imprime el mismo aviso."
+test_result: "cli/pkg/terminal/terminal_test.go (falló antes del código: no reconocía ninguna) y cli/cmd/doctor_terminal_fnd413_test.go. Compila para Windows (GOOS=windows go build). Sin probar en un Windows real."
+status: resolved
+detectado_por: persona
+date: "2026-12-28"

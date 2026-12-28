@@ -41,12 +41,13 @@ var usoEvidenciaCmd = &cobra.Command{
 	Args:  cobra.ExactArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		cwd, _ := os.Getwd()
-		ruta, ev, err := uso.Evidencia(integration.FindProjectRoot(cwd), args[0], time.Now())
+		root := integration.FindProjectRoot(cwd)
+		ruta, ev, err := uso.Evidencia(root, filepath.Base(estado.ClaveLocal(root)), args[0], time.Now())
 		if err != nil {
 			salirCon("%v", err)
 		}
 		fmt.Printf("[+] %s: %.2f h de uso real medido (%s)\n", ev.Version, ev.Horas, strings.Join(ev.Versiones, ", "))
-		fmt.Printf("[+] Evidencia en %s: commitéala con la release.\n", ruta)
+		fmt.Printf("[+] Evidencia en %s: commitéala con la release (los otros proyectos van sin su nombre).\n", ruta)
 	},
 }
 

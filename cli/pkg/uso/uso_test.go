@@ -80,7 +80,7 @@ func TestEvidencia_DejaLasHorasMedidasEnElProyecto(t *testing.T) {
 	for m := 0; m <= 90; m += 3 {
 		Registrar("2.8.0-rc.1", "qdd", t0.Add(time.Duration(m)*time.Minute))
 	}
-	ruta, ev, err := Evidencia(root, "v2.8.0", t0.Add(2*time.Hour))
+	ruta, ev, err := Evidencia(root, "qdd", "v2.8.0", t0.Add(2*time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +91,7 @@ func TestEvidencia_DejaLasHorasMedidasEnElProyecto(t *testing.T) {
 	if err != nil || leida.Horas != 1.5 || leida.Proyectos["qdd"] != 1.5 || !strings.HasPrefix(leida.Versiones[0], "2.8.0-rc.1") {
 		t.Fatalf("se lee igual: %+v %v", leida, err)
 	}
-	if _, _, err := Evidencia(root, "2.10.0", t0); err == nil {
+	if _, _, err := Evidencia(root, "qdd", "2.10.0", t0); err == nil {
 		t.Fatal("sin uso medido no hay evidencia que dejar")
 	}
 }

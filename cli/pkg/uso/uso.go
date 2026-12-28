@@ -202,7 +202,8 @@ type Registro struct {
 func horas(d time.Duration) float64 { return math.Round(d.Hours()*100) / 100 }
 
 // Evidencia escribe <root>/.qdd/project/evidence/uso/v<núcleo>.yaml con lo medido de la versión y sus candidatas.
-func Evidencia(root, version string, now time.Time) (string, Registro, error) {
+// El archivo se commitea: solo propio (el proyecto donde se corre) queda con su nombre (FND-403).
+func Evidencia(root, propio, version string, now time.Time) (string, Registro, error) {
 	v, err := normalizar(version)
 	if err != nil {
 		return "", Registro{}, err
@@ -212,7 +213,7 @@ func Evidencia(root, version string, now time.Time) (string, Registro, error) {
 	if total == 0 {
 		return "", Registro{}, fmt.Errorf("no hay uso medido de %s ni de sus candidatas en esta máquina", n)
 	}
-	ev := Registro{Version: n, Horas: horas(total), MedidoHasta: now.UTC().Format(time.RFC3339), Proyectos: map[string]float64{}}
+	ev := Registro{Version: n, Horas: horas(total), MedidoHasta: now.UTC().Format(time.RFC3339)}
 	porProyecto := map[string]time.Duration{}
 	for _, u := range de {
 		ev.Versiones = append(ev.Versiones, fmt.Sprintf("%s: %.2f h", u.Version, horas(u.Duracion())))
@@ -220,9 +221,7 @@ func Evidencia(root, version string, now time.Time) (string, Registro, error) {
 			porProyecto[p] += time.Duration(s) * time.Second
 		}
 	}
-	for p, d := range porProyecto {
-		ev.Proyectos[p] = horas(d)
-	}
+	ev.Proyectos = sinNombresAjenos(porProyecto, propio)
 	data, err := yaml.Marshal(ev)
 	if err != nil {
 		return "", Registro{}, err
@@ -233,6 +232,41 @@ func Evidencia(root, version string, now time.Time) (string, Registro, error) {
 	}
 	cabecera := "# Uso real medido de qdd " + n + " (qdd uso evidencia). El gate lo lee para publicar (VER-05).\n"
 	return dest, ev, os.WriteFile(dest, append([]byte(cabecera), data...), 0o644)
+}
+
+// sinNombresAjenos deja las horas de propio con su nombre y las de los demás como proyecto-a, proyecto-b… de más a
+// menos horas (el nombre desempata), sin los que redondean a 0 h (FND-403).
+func sinNombresAjenos(porProyecto map[string]time.Duration, propio string) map[string]float64 {
+	out := map[string]float64{}
+	var ajenos []string
+	for p, d := range porProyecto {
+		if horas(d) == 0 {
+			continue
+		}
+		if p == propio {
+			out[p] = horas(d)
+			continue
+		}
+		ajenos = append(ajenos, p)
+	}
+	sort.Slice(ajenos, func(i, j int) bool {
+		if porProyecto[ajenos[i]] != porProyecto[ajenos[j]] {
+			return porProyecto[ajenos[i]] > porProyecto[ajenos[j]]
+		}
+		return ajenos[i] < ajenos[j]
+	})
+	for i, p := range ajenos {
+		out["proyecto-"+letras(i)] = horas(porProyecto[p])
+	}
+	return out
+}
+
+// letras numera con a, b… z, aa, ab…
+func letras(i int) string {
+	if i < 26 {
+		return string(rune('a' + i))
+	}
+	return letras(i/26-1) + string(rune('a'+i%26))
 }
 
 // LeerEvidencia lee la evidencia de uso de una versión dejada en el proyecto.

@@ -24,9 +24,11 @@ import (
 	"github.com/qdd-framework/qdd/pkg/integration"
 	"github.com/qdd-framework/qdd/pkg/qcl/benchmark"
 	"github.com/qdd-framework/qdd/pkg/qcl/wisdom"
+	"github.com/qdd-framework/qdd/pkg/terminal"
 	"github.com/qdd-framework/qdd/pkg/uso"
 	"github.com/qdd-framework/qdd/ui"
 	"github.com/spf13/cobra"
+	"golang.org/x/term"
 )
 
 var autoFix bool
@@ -202,10 +204,30 @@ func buildConsolaChecks(projectPath string) *CheckGroup {
 	if item := checkMCPAlDia(projectPath); item != nil {
 		g.Items = append(g.Items, item)
 	}
+	if item := checkTerminal(); item != nil {
+		g.Items = append(g.Items, item)
+	}
 	if item := checkRendimiento(); activa || !item.Success {
 		g.Items = append(g.Items, item)
 	}
 	return g
+}
+
+const nombreTerminal = "Terminal donde se dibuja el panel"
+
+// terminalActual: la terminal de este proceso y si su salida es una ventana (no un CI, un script ni una IA).
+var terminalActual = func() (terminal.Terminal, bool) {
+	return terminal.Detectar(runtime.GOOS, os.Getenv), term.IsTerminal(int(os.Stdout.Fd()))
+}
+
+// checkTerminal falla solo con la persona mirando la consola antigua de Windows (FND-413): no se repara sola, dice
+// qué terminal abrir.
+func checkTerminal() *CheckItem {
+	t, aLaVista := terminalActual()
+	if !aLaVista || t.Aviso() == "" {
+		return nil
+	}
+	return &CheckItem{Name: nombreTerminal, Error: t.Aviso()}
 }
 
 const nombreUso = "Uso real medido de qdd (VER-05)"
@@ -252,6 +274,10 @@ func repairConsola(projectPath string, g *CheckGroup) {
 		}
 		if item.Name == nombreEfectos {
 			repararEfectos()
+			continue
+		}
+		if item.Name == nombreTerminal {
+			fmt.Println("  [i] " + item.Error + " (doctor no cambia tu terminal)")
 			continue
 		}
 		if item.Name == nombreSesionLate {
