@@ -15,6 +15,9 @@ import (
 // sinProyectoQueExigir: el comando corre sin proyecto QDD. Hoy, certify con la carpeta de un aporte y qdd mutantes
 // con --comando (no lee fichas; RFC 0031).
 func sinProyectoQueExigir(cmd *cobra.Command, args []string) bool {
+	if cmd == terminalCmd {
+		return true
+	}
 	if cmd == mutantesCmd {
 		return mutantesOpc.comando != ""
 	}

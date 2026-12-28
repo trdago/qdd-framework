@@ -6,6 +6,13 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Agregado
+
+- **`qdd terminal`: la misma ventana de terminal en Windows, Linux y macOS.** Abre WezTerm en la carpeta actual con una
+  configuración de QDD (ancho para el chat y el panel, PowerShell en Windows), sin tocar la tuya. `qdd terminal --
+  claude` abre directo el asistente. Si WezTerm no está instalado, dice el comando para instalarlo; qdd no lo instala.
+  Todavía sin probar con WezTerm real.
+
 ### Corregido
 
 - **`qdd doctor` avisa cuando corres en la consola antigua de Windows** (FND-413). Ahí el panel dibuja mal sus
