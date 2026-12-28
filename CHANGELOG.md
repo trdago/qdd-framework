@@ -8,6 +8,9 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ### Corregido
 
+- **`qdd doctor` avisa cuando corres en la consola antigua de Windows** (FND-413). Ahí el panel dibuja mal sus
+  símbolos y colores y nada lo explicaba. Ahora doctor y `qdd consola activar` lo dicen y nombran qué abrir (Windows
+  Terminal o WezTerm). En un CI o un script no dice nada.
 - **`qdd uso evidencia` ya no escribe los nombres de tus otros proyectos** (FND-403). El archivo se commitea con la
   versión: solo el proyecto donde se corre queda con su nombre; los demás salen como `proyecto-a`, `proyecto-b`…
 - **El PR de una versión a main ya no marca fichas viejas sin que el código haya cambiado** (FND-404). Si el código de
