@@ -41,7 +41,8 @@ var puertasRevisarCmd = &cobra.Command{
 	Short: "Decide si un comando de shell o una edición pasa las puertas (sale con 2 y dice qué falta si no)",
 	Long: `Lo llama el panel de Claude Code antes de cada comando de la IA que commitea o publica, y antes de cada edición
 (--editar, con --leida por cada ruta cuyo contexto ya pidió la sesión). Si pasa, no imprime nada y sale con 0; si una
-puerta lo rechaza, imprime qué falta y el comando para resolverlo, y sale con 2. Si no puede decidir, deja pasar.`,
+puerta lo rechaza, imprime qué falta y el comando para resolverlo, y sale con 2. Si una puerta no puede decidir, deja
+pasar, sale con 0 y lo avisa por la salida de error, con qué correr para comprobarlo.`,
 	Args: cobra.MaximumNArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
 		dir, _ := cmd.Flags().GetString("dir")
@@ -55,8 +56,12 @@ puerta lo rechaza, imprime qué falta y el comando para resolverlo, y sale con 2
 		if editar != "" {
 			codigo, mensaje = revisarEdicion(dir, sesion, editar, leidas)
 		}
+		var avisos []string
 		if editar == "" && len(args) == 1 {
-			codigo, mensaje = revisarPuertas(dir, sesion, args[0])
+			codigo, mensaje, avisos = revisarConAvisos(dir, sesion, args[0])
+		}
+		for _, aviso := range avisos {
+			fmt.Fprintln(cmd.ErrOrStderr(), aviso)
 		}
 		if mensaje != "" {
 			fmt.Fprintln(cmd.OutOrStdout(), mensaje)
@@ -119,36 +124,67 @@ func init() {
 // revisarPuertas decide cada acción del comando y anota la decisión; la primera que rechaza corta. Sin los hechos antes
 // del tope, deja pasar y anota el error.
 func revisarPuertas(base, sesion, comando string) (int, string) {
-	limite := time.Now().Add(topePuertas)
-	for _, a := range puertas.Acciones(comando) {
-		inicio := time.Now()
-		h, proyecto, ok, aTiempo := hechosConTope(base, a, limite)
+	codigo, mensaje, _ := revisarConAvisos(base, sesion, comando)
+	return codigo, mensaje
+}
+
+// revisarConAvisos es revisarPuertas con un aviso por cada puerta que no pudo decidir y dejó pasar (FND-414). Los
+// hechos de todas las acciones se piden a la vez: una puerta lenta no le gasta el tope a la siguiente, que decide igual.
+func revisarConAvisos(base, sesion, comando string) (int, string, []string) {
+	inicio := time.Now()
+	limite := inicio.Add(topePuertas)
+	acciones := puertas.Acciones(comando)
+	pedidos := make([]<-chan hechosListos, len(acciones))
+	for i, a := range acciones {
+		pedidos[i] = pedirHechos(base, a)
+	}
+	var avisos []string
+	for i, a := range acciones {
+		x, aTiempo := esperarHechos(pedidos[i], limite)
 		if !aTiempo {
 			anotarTarde(base, a, sesion, inicio)
-			return 0, ""
-		}
-		if !ok {
+			avisos = append(avisos, avisoSinDecidir(a.Puerta))
 			continue
 		}
-		if codigo, mensaje, corta := aplicarPuerta(h, proyecto, sesion, inicio, true); corta {
-			return codigo, mensaje
+		if !x.ok {
+			continue
+		}
+		d := decidirYAnotar(x.h, x.proyecto, sesion, inicio, x.tardo, true)
+		if d.Resultado == puertas.Error {
+			avisos = append(avisos, avisoSinDecidir(d.Puerta))
+		}
+		if codigo, mensaje, corta := codigoDe(d); corta {
+			return codigo, mensaje, avisos
 		}
 	}
-	return 0, ""
+	return 0, "", avisos
+}
+
+// avisoSinDecidir es lo que se le dice a quien corre el comando cuando una puerta lo dejó pasar sin poder decidir.
+func avisoSinDecidir(puerta string) string {
+	return "Puerta de QDD: la puerta " + puerta + " no pudo decidir a tiempo y dejó pasar este comando. " + queCorrerSinDecidir[puerta]
+}
+
+var queCorrerSinDecidir = map[string]string{
+	puertas.PuertaAudit:    "Corre qdd audit para comprobar que lo commiteado pasa.",
+	puertas.PuertaFinding:  "Si es un fix, revisa que el commit nombre su finding (FND-NNN).",
+	puertas.PuertaPublicar: "Publicar va como pedido de la persona (qdd consola pedir): revisa que lo haya confirmado.",
 }
 
 // aplicarPuerta decide y, si anotar, anota lo que la puerta decidió (lo que no le tocaba no); corta si rechaza.
 func aplicarPuerta(h puertas.Hechos, proyecto, sesion string, inicio time.Time, anotar bool) (int, string, bool) {
+	return codigoDe(decidirYAnotar(h, proyecto, sesion, inicio, time.Since(inicio), anotar))
+}
+
+// decidirYAnotar: tardo es lo que costó traer los hechos de esta puerta, que es lo que se anota como sus ms.
+func decidirYAnotar(h puertas.Hechos, proyecto, sesion string, inicio time.Time, tardo time.Duration, anotar bool) puertas.Decision {
 	d := puertas.Decidir(h)
-	if d.Resultado == puertas.Inactiva || d.Resultado == puertas.NoAplica {
-		return 0, "", false
-	}
-	if !anotar {
-		return codigoDe(d)
+	if d.Resultado == puertas.Inactiva || d.Resultado == puertas.NoAplica || !anotar {
+		return d
 	}
 	anotarPuerta(proyecto, puertas.Registro{Fecha: inicio, Puerta: d.Puerta, Resultado: d.Resultado,
-		MS: time.Since(inicio).Milliseconds(), Sesion: sesion, Largo: len([]rune(d.Mensaje))})
-	return codigoDe(d)
+		MS: tardo.Milliseconds(), Sesion: sesion, Largo: len([]rune(d.Mensaje))})
+	return d
 }
 
 func codigoDe(d puertas.Decision) (int, string, bool) {
@@ -232,25 +268,45 @@ func carpetaExistente(dir string) string {
 	}
 }
 
-// hechosConTope trae los hechos de la acción o se rinde al llegar al límite: aTiempo es falso si no llegaron. Lo que
-// quedó corriendo termina solo y no se usa.
-func hechosConTope(base string, a puertas.Accion, limite time.Time) (puertas.Hechos, string, bool, bool) {
-	type hechos struct {
-		h        puertas.Hechos
-		proyecto string
-		ok       bool
-	}
-	listos := make(chan hechos, 1)
+// hechosListos son los hechos de una acción y lo que tardaron en llegar.
+type hechosListos struct {
+	h        puertas.Hechos
+	proyecto string
+	ok       bool
+	tardo    time.Duration
+}
+
+// pedirHechos empieza a traer los hechos de la acción sin esperar. Lo que quede corriendo termina solo y no se usa.
+func pedirHechos(base string, a puertas.Accion) <-chan hechosListos {
+	listos := make(chan hechosListos, 1)
+	inicio := time.Now()
 	go func() {
 		h, proyecto, ok := hechosDe(base, a)
-		listos <- hechos{h, proyecto, ok}
+		listos <- hechosListos{h, proyecto, ok, time.Since(inicio)}
 	}()
+	return listos
+}
+
+// esperarHechos se rinde al llegar al límite: el segundo valor es falso si no llegaron.
+// Unos hechos que ya llegaron valen aunque el límite haya pasado esperando a otra puerta.
+func esperarHechos(listos <-chan hechosListos, limite time.Time) (hechosListos, bool) {
 	select {
 	case x := <-listos:
-		return x.h, x.proyecto, x.ok, true
-	case <-time.After(time.Until(limite)):
-		return puertas.Hechos{}, "", false, false
+		return x, true
+	default:
 	}
+	select {
+	case x := <-listos:
+		return x, true
+	case <-time.After(time.Until(limite)):
+		return hechosListos{}, false
+	}
+}
+
+// hechosConTope trae los hechos de la acción o se rinde al llegar al límite: aTiempo es falso si no llegaron.
+func hechosConTope(base string, a puertas.Accion, limite time.Time) (puertas.Hechos, string, bool, bool) {
+	x, aTiempo := esperarHechos(pedirHechos(base, a), limite)
+	return x.h, x.proyecto, x.ok, aTiempo
 }
 
 // anotarTarde anota que la puerta no pudo decidir a tiempo: la acción pasó (ficha puertas).
@@ -360,6 +416,9 @@ func informePuertas(w io.Writer, dir string, comoJSON bool) error {
 		fmt.Fprintf(tw, "%s\t%d\t%d\t%s\t%s\t%.0f / %d\t%.0f\t%d\n", f.Puerta, f.Decisiones, f.Rechazos, corregidos(f), falsosDe(f), f.MSPromedio, f.MSMax, f.TokensPorRechazo, f.Errores)
 	}
 	tw.Flush()
+	if linea := puertas.SinDecidir(filas); linea != "" {
+		fmt.Fprintln(w, "\n[!] "+linea)
+	}
 	fmt.Fprintln(w, "\nMeta: ≥80 % corregido al primer reintento, ≤5 % falsos positivos, ≤50 ms por decisión, 0 tokens cuando pasa.")
 	return nil
 }

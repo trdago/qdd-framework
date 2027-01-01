@@ -41,9 +41,12 @@ var puertasHookCmd = &cobra.Command{
 			archivo = args[1]
 		}
 		dir, _ := os.Getwd()
-		codigo, mensaje := hookPuertas(dir, args[0], archivo)
+		codigo, mensaje, aviso := hookConAviso(dir, args[0], archivo)
 		if mensaje != "" {
 			fmt.Fprintln(cmd.ErrOrStderr(), mensaje)
+		}
+		if aviso != "" {
+			fmt.Fprintln(cmd.ErrOrStderr(), aviso)
 		}
 		os.Exit(codigo)
 	},
@@ -68,6 +71,12 @@ func imprimirHooks(cambios []string) {
 // anotó la decisión del mismo commit: el hook decide igual pero no la anota otra vez. Sin los hechos antes de topePuertas,
 // deja pasar y anota el error (FND-277).
 func hookPuertas(dir, hook, archivo string) (int, string) {
+	codigo, mensaje, _ := hookConAviso(dir, hook, archivo)
+	return codigo, mensaje
+}
+
+// hookConAviso es hookPuertas con el aviso de la puerta que no pudo decidir y dejó pasar el commit (FND-414).
+func hookConAviso(dir, hook, archivo string) (int, string, string) {
 	a := puertas.Accion{Puerta: puertas.PuertaAudit}
 	if hook == "commit-msg" {
 		a = puertas.Accion{Puerta: puertas.PuertaFinding, ArchivoMensaje: archivo}
@@ -78,11 +87,18 @@ func hookPuertas(dir, hook, archivo string) (int, string) {
 	if !aTiempo && anotar {
 		anotarTarde(dir, a, estado.SesionActual(), inicio)
 	}
-	if !ok {
-		return 0, ""
+	if !aTiempo {
+		return 0, "", avisoSinDecidir(a.Puerta)
 	}
-	codigo, mensaje, _ := aplicarPuerta(h, proyecto, estado.SesionActual(), inicio, anotar)
-	return codigo, mensaje
+	if !ok {
+		return 0, "", ""
+	}
+	d := decidirYAnotar(h, proyecto, estado.SesionActual(), inicio, time.Since(inicio), anotar)
+	codigo, mensaje, _ := codigoDe(d)
+	if d.Resultado == puertas.Error {
+		return codigo, mensaje, avisoSinDecidir(d.Puerta)
+	}
+	return codigo, mensaje, ""
 }
 
 // grupoPuertas revisa las puertas del proyecto (ficha puertas): activas en la política y, si el proyecto es la raíz del
