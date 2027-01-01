@@ -14,6 +14,10 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ### Corregido
 
+- **Traer la rama base a un PR ya no pide re-aprobar fichas que la otra rama aprobó** (FND-415). En medio de una
+  mezcla, `qdd audit` marcaba vieja (HEART-02) la ficha de un módulo que el PR no tocaba, solo por lo que traía la
+  mezcla. Ahora lo pendiente no cuenta si el código y la ficha quedaron idénticos a los de la otra rama; un cambio
+  propio encima sigue contando.
 - **Una puerta que no alcanza a decidir ya no deja pasar en silencio** (FND-414, reportado desde otra instalación).
   Con git lento, la puerta audit gastaba el tiempo de todas y el commit pasaba sin aviso. Ahora cada puerta tiene el
   tope completo: un `fix` sin finding se rechaza aunque audit no alcance. La que deja pasar sin decidir lo avisa a la
