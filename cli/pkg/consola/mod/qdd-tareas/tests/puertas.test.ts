@@ -113,3 +113,40 @@ test('una edición que la puerta ficha rechaza no se hace', async ($, on) => {
   const nb = await $.tool.call({ tool: 'NotebookEdit', notebook_path: '/work/qdd/x.ipynb', tool_use_id: 'u4' }).catch((err) => ({ deny: String(err) }))
   expect(JSON.stringify(nb)).toContain('lee su ficha')
 })
+
+// FND-414 (MEJ-158): una puerta que deja pasar sin decidir no lo hace en silencio. La persona lo ve en la conversación
+// y la IA lo lee junto al resultado del comando.
+const AVISO = 'Puerta de QDD: la puerta audit no pudo decidir a tiempo y dejó pasar este comando. Corre qdd audit para comprobar que lo commiteado pasa.'
+
+test('si qdd deja pasar sin decidir, la persona y la IA reciben su aviso', async ($, on) => {
+  const r = nuevo({ exitCode: 0, stdout: '', stderr: AVISO + '\n' })
+  preparar(on, r)
+  const lineas: string[] = []
+  on('ui.log', ($, e) => {
+    lineas.push(String(e.text))
+    return { value: undefined }
+  })
+  await iniciar($)
+  const res = await correr($, 'git commit -m x')
+  expect(JSON.stringify(res)).toContain('corrió')
+  expect(JSON.stringify(res.context)).toContain('la puerta audit no pudo decidir')
+  expect(lineas.join('\n')).toContain('la puerta audit no pudo decidir')
+})
+
+test('si qdd no responde a tiempo, la IA también lo lee', async ($, on) => {
+  const r = nuevo({ exitCode: 0, stdout: '', stderr: '' })
+  r.cuelga = true
+  const clock = preparar(on, r)
+  await iniciar($)
+  const res = correr($, 'git commit -m x')
+  await clock.advance(2500)
+  expect(JSON.stringify((await res).context)).toContain('no respondió a tiempo y dejó pasar')
+})
+
+test('lo que pasa decidido no agrega nada al resultado', async ($, on) => {
+  const r = nuevo({ exitCode: 0, stdout: '', stderr: '' })
+  preparar(on, r)
+  await iniciar($)
+  const res = await correr($, 'git commit -m x')
+  expect(res.context).toBeUndefined()
+})
