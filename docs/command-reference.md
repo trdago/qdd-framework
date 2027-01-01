@@ -406,6 +406,7 @@ El ciclo es siempre el mismo: la IA propone (`qdd_module_save`, en borrador), un
 | `FND-02-SIN-PRUEBA` | Un finding resuelto, con fecha desde 2026-11-06, no dice en `test_result` qué lo prueba. Bloquea. | siempre |
 | `CI-01-UNGATED-DEPLOY` | Un pipeline despliega sin depender de un job de pruebas (GitHub Actions, Azure, GitLab, Bitbucket). | `deploy_gate` (activa por defecto) |
 | `CI-02-DEPLOY-IGNORES-FAILURES` | Un pipeline despliega aunque las pruebas fallen (`succeededOrFailed`, `\|\| true`). | `deploy_gate` |
+| `CI-03-DEPLOY-SIN-QDD-AUDIT` | Recomendación, no bloquea: el proyecto despliega desde su CI y ningún pipeline corre `qdd audit`, así que un commit hecho fuera de la sesión de IA llega al despliegue sin pasar por QDD. Desaparece al agregar el paso (`npx qdd-framework@latest audit --cambios-desde origin/<rama base>`). | `deploy_gate` |
 | `HEART-01-INVALID-RECORD` | Una ficha de módulo no es válida. | siempre |
 | `HEART-02-STALE-RECORD` | El código del módulo cambió después de aprobar su ficha. | `module_heart: true` |
 | `HEART-03-ZONE-WITHOUT-RECORD` | Hay una zona de código sin ficha. | `module_heart: true` |
