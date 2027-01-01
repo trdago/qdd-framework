@@ -6,6 +6,12 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Agregado
+
+- **`qdd audit` avisa cuando el proyecto despliega desde su CI sin correr `qdd audit`** (CI-03-DEPLOY-SIN-QDD-AUDIT,
+  pedido desde otra instalación). Es una recomendación y no bloquea: dice qué paso agregar
+  (`npx qdd-framework@latest audit --cambios-desde origin/<rama base>`) y desaparece cuando algún pipeline lo corre.
+
 ### Corregido
 
 - **Una puerta que no alcanza a decidir ya no deja pasar en silencio** (FND-414, reportado desde otra instalación).

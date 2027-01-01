@@ -87,7 +87,7 @@
   categoria: correccion
   alcance: repositorio
   politicas: [deploy_gate]
-  reglas: [CI-01-UNGATED-DEPLOY, CI-02-DEPLOY-IGNORES-FAILURES]
+  reglas: [CI-01-UNGATED-DEPLOY, CI-02-DEPLOY-IGNORES-FAILURES, CI-03-DEPLOY-SIN-QDD-AUDIT]
   por_que: >-
     Un pipeline que despliega sin depender de las pruebas lleva a producción lo
     que el gate habría rechazado.

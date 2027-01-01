@@ -50,4 +50,4 @@ fuentes:
     - cli/cmd/audit.go
     - cli/pkg/consola/mod/qdd-tareas/hooks/register.js
 ultima_revision: "2027-01-01"
-revisado_en_commit: 9ad7160743bf
+revisado_en_commit: 962483737b2a
