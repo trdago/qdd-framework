@@ -1,0 +1,9 @@
+id: "FND-416"
+title: "Sumar un dato al final de una lista de una prueba se lee como cambio de promesa"
+description: "Reportado desde otra instalación (MEJ-157, 2026-12-26): agregar datos a una prueba que crece pedía aprobar de nuevo la promesa y bloqueó en dos proyectos. Reproducido con una lista de varias líneas cuyo último elemento no lleva coma: al sumar otro, esa línea sale y vuelve con la coma, y CambiosDeContrato la contaba como quitada."
+impact: "HEART-07 o DATA-02 bloquean y piden la aprobación de la persona por un cambio que no altera nada de lo que la prueba esperaba: ruido que le quita peso a la aprobación."
+action_taken: "quitadasDeVerdad no cuenta como quitada la línea que vuelve igual, solo con una coma al final. Sacar un dato o cambiarlo sigue siendo un cambio. No cubre una lista escrita en una sola línea ni un conteo que sube: ahí la línea esperada sí cambia."
+test_result: "cli/pkg/modules/promesa_prueba_crece_fnd416_test.go: la primera falló antes del arreglo (anotaba un cambio de promesa); las otras dos fijan lo que sigue preguntando."
+status: resolved
+detectado_por: relay
+date: "2027-01-01"

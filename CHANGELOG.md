@@ -6,6 +6,12 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+### Corregido
+
+- **Agregar un dato al final de una lista de una prueba ya no pide aprobar la promesa de nuevo** (FND-416, reportado
+  desde otra instalación). El último dato ganaba una coma y `qdd audit` lo leía como una línea quitada (HEART-07,
+  DATA-02). Sacar un dato o cambiarlo sigue pidiendo la aprobación de la persona.
+
 ### Agregado
 
 - **`qdd audit` avisa cuando el proyecto despliega desde su CI sin correr `qdd audit`** (CI-03-DEPLOY-SIN-QDD-AUDIT,
