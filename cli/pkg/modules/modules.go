@@ -372,10 +372,31 @@ func Drift(root string, m Module) int {
 	}
 	// FND-392: el audit corre antes del commit; lo que falta commitear cuenta, salvo que la ficha se haya aprobado
 	// sobre el HEAD actual (entonces ya revisó ese cambio).
-	if faltaCommitear(root, rutas) && !aprobadaEnHEAD(root, m.RevisadoEnCommit) {
+	// FND-415: en medio de una mezcla, si el código y la ficha quedaron idénticos a los de la otra rama, lo pendiente es
+	// lo que ella trajo y ya aprobó allá.
+	if faltaCommitear(root, rutas) && !aprobadaEnHEAD(root, m.RevisadoEnCommit) && !loTrajoLaMezclaEnCurso(root, m, rutas) {
 		n++
 	}
 	return n
+}
+
+// loTrajoLaMezclaEnCurso dice si hay una mezcla sin commitear y, en las rutas del módulo y en su ficha, el árbol de
+// trabajo es idéntico al de la rama que se mezcla: ningún cambio propio encima, ningún archivo nuevo.
+func loTrajoLaMezclaEnCurso(root string, m Module, rutas []string) bool {
+	if !igualQue(root, "MERGE_HEAD", rutas) || !igualQue(root, "MERGE_HEAD", []string{rutaDeFicha(root, m)}) {
+		return false
+	}
+	cmd := exec.Command("git", append([]string{"ls-files", "--others", "--exclude-standard", "--"}, rutas...)...)
+	cmd.Dir = root
+	out, err := cmd.Output()
+	return err == nil && strings.TrimSpace(string(out)) == ""
+}
+
+// igualQue dice si esas rutas en el árbol de trabajo son idénticas a las de ese commit; falso si el commit no existe.
+func igualQue(root, commit string, rutas []string) bool {
+	cmd := exec.Command("git", append([]string{"diff", "--quiet", commit, "--"}, rutas...)...)
+	cmd.Dir = root
+	return cmd.Run() == nil
 }
 
 // rutasDeCodigo son las rutas de la ficha sin los datos que escribe QDD (FND-399): el estado por tareas cambia en cada
