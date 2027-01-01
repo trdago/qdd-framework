@@ -1,0 +1,9 @@
+id: "FND-414"
+title: "Con git lento, una puerta que no alcanza a decidir deja pasar el comando entero y sin aviso"
+description: "Reportado desde otra instalación (MEJ-158, 2026-12-26), en Windows. Las puertas de un comando compartían un tope de 1,5 s y se revisaban una tras otra: si la puerta audit lo gastaba, la finding ya no se revisaba y el commit pasaba con salida 0 y sin texto. En su uso real, 9 de 101 decisiones quedaron como «error»; en 3 de esas no hubo ningún aviso."
+impact: "Un commit que las puertas debían rechazar (un fix sin finding, un árbol sin qdd audit aprobado) pasa sin que la persona ni la IA se enteren."
+action_taken: "Los hechos de todas las puertas de un comando se piden a la vez, cada una con el tope completo: la que sí puede decidir decide aunque otra no alcance. Cada puerta que deja pasar sin decidir lo avisa por la salida de error de qdd puertas revisar y qdd puertas hook, con qué correr para comprobarlo; el panel lo muestra en la conversación y se lo deja a la IA junto al resultado del comando, también cuando qdd no responde. qdd puertas informe destaca cuántas decisiones no se pudieron tomar, por puerta. La invariante «nunca bloquea por una falla propia» no cambia: rechazar en vez de dejar pasar lo decide la persona."
+test_result: "cli/cmd/puertas_silencio_fnd414_test.go (cuatro fallaron antes del arreglo: la finding no decidía, no había aviso y el informe no lo destacaba) y tres casos nuevos en cli/pkg/consola/mod/qdd-tareas/tests/puertas.test.ts."
+status: resolved
+detectado_por: relay
+date: "2026-12-31"

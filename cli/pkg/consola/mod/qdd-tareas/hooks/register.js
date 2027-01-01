@@ -4577,13 +4577,31 @@ async function carpetaDelComando($, e) {
 async function rechazoDePuertas($, e) {
   anotarLeidas(e)
   const pregunta = preguntaDePuertas(e)
-  if (!pregunta) return ''
+  if (!pregunta) return { deny: '', aviso: '' }
   const args = [await binario($), 'puertas', 'revisar', '--dir', await carpetaDelComando($, e), '--sesion', await sesionPropia($), ...pregunta]
   const revision = $.process.run(args, { timeoutMs: TOPE_PUERTAS_MS }).catch(() => null)
   const r = await Promise.race([revision, $.clock.sleep(TOPE_PUERTAS_MS).then(() => null)])
-  if (!r) $.ui.log('la puerta no respondió a tiempo y dejó pasar el comando')
-  if (r?.exitCode !== 2) return ''
-  return String(r.stdout || '').trim()
+  if (r?.exitCode === 2) return { deny: String(r.stdout || '').trim(), aviso: '' }
+  const aviso = avisoDePuertas(r)
+  if (aviso) $.ui.log(aviso)
+  return { deny: '', aviso }
+}
+
+// avisoDePuertas (FND-414): una puerta que deja pasar sin decidir lo dice. Si qdd no respondió, lo dice el panel; si
+// respondió con 0, el aviso es lo que qdd escribió por la salida de error con su marca.
+const MARCA_PUERTA = 'Puerta de QDD:'
+const SIN_RESPUESTA = MARCA_PUERTA + ' la puerta no respondió a tiempo y dejó pasar el comando. Corre qdd audit para comprobar lo commiteado.'
+
+function avisoDePuertas(r) {
+  if (!r) return SIN_RESPUESTA
+  if (r.exitCode !== 0) return ''
+  return String(r.stderr || '').split('\n').filter((l) => l.startsWith(MARCA_PUERTA)).join('\n')
+}
+
+// conAviso le deja a la IA, junto al resultado del comando, lo que la puerta avisó.
+function conAviso(r, aviso) {
+  if (!aviso || !r || r.deny) return r
+  return { ...r, context: [...(r.context || []), aviso] }
 }
 
 const ACTIVA_GOAL = /\bqdd(?:[-.][\w.-]*)?["']?\s+(goal\s+activar|consola\s+accion\s+goal-activar)\b/
@@ -4779,17 +4797,17 @@ export function register(on) {
     anotarHerramienta(e)
     if (HERRAMIENTAS_SHELL.has(e.tool) && ACTIVA_GOAL.test(String(e.command || ''))) return { deny: 'El modo goal lo activa solo la persona, desde el panel o el teléfono.' }
     if (e.tool === PREGUNTAR && e.questions?.length > 1) return { deny: VARIAS_PREGUNTAS }
-    const rechazo = await rechazoDePuertas($, e)
-    if (rechazo) return { deny: rechazo }
+    const puerta = await rechazoDePuertas($, e)
+    if (puerta.deny) return { deny: puerta.deny }
     const seguir = !e.agentId && e.tool_use_id
     if (seguir) llamadas.set(e.tool_use_id, { tool: e.tool, entrada: entradaDe(e) })
     if (seguir) respaldoSinPermiso($, e, e.tool_use_id).catch((err) => $.ui.log('no se vigiló la pregunta: ' + String(err?.message ?? err)))
     enVuelo += 1
     try {
-      if (!cambiaElPanel(e)) return await next(e)
+      if (!cambiaElPanel(e)) return conAviso(await next(e), puerta.aviso)
       const r = await next(e)
       releerSinEsperar($)
-      return r
+      return conAviso(r, puerta.aviso)
     } finally {
       enVuelo -= 1
       if (seguir) {

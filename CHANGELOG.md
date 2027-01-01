@@ -12,6 +12,13 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
   pedido desde otra instalación). Es una recomendación y no bloquea: dice qué paso agregar
   (`npx qdd-framework@latest audit --cambios-desde origin/<rama base>`) y desaparece cuando algún pipeline lo corre.
 
+### Corregido
+
+- **Una puerta que no alcanza a decidir ya no deja pasar en silencio** (FND-414, reportado desde otra instalación).
+  Con git lento, la puerta audit gastaba el tiempo de todas y el commit pasaba sin aviso. Ahora cada puerta tiene el
+  tope completo: un `fix` sin finding se rechaza aunque audit no alcance. La que deja pasar sin decidir lo avisa a la
+  persona y a la IA, con qué correr para comprobarlo, y `qdd puertas informe` destaca cuántas veces pasó.
+
 ## [2.12.0-rc.1] - 2026-12-28
 
 ### Agregado

@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -155,4 +156,26 @@ func idDe(r Registro) string {
 	h := fnv.New32a()
 	fmt.Fprintf(h, "%d|%s|%s|%s", r.Fecha.UnixNano(), r.Puerta, r.Sesion, r.Resultado)
 	return fmt.Sprintf("%08x", h.Sum32())
+}
+
+// SinDecidir resume las decisiones que no se pudieron tomar y dejaron pasar la acción, por puerta; vacío si no hay
+// (FND-414).
+func SinDecidir(filas []Fila) string {
+	total, errores := 0, 0
+	var partes []string
+	for _, f := range filas {
+		total += f.Decisiones
+		errores += f.Errores
+		if f.Errores > 0 {
+			partes = append(partes, fmt.Sprintf("%s %d", f.Puerta, f.Errores))
+		}
+	}
+	if errores == 0 {
+		return ""
+	}
+	verbo := "no se pudieron tomar y dejaron"
+	if errores == 1 {
+		verbo = "no se pudo tomar y dejó"
+	}
+	return fmt.Sprintf("%d de %d decisiones %s pasar la acción (%s): git tardó más que el tope o qdd falló.", errores, total, verbo, strings.Join(partes, ", "))
 }
