@@ -11,7 +11,7 @@ func rulesFor(t *testing.T, files map[string]string) []Violation {
 	for rel, content := range files {
 		writeFile(t, filepath.Join(dir, rel), content)
 	}
-	return RunDeployGateCheck(dir)
+	return despliegueSinPruebas(dir)
 }
 
 // Caso real (proyecto-b): "Test & Deploy" que solo construye y sube a S3.
@@ -50,6 +50,7 @@ jobs:
 	}
 }
 
+// contrato: gate-despliegue#ee907e1b
 func TestDeployGate_TransitiveNeedsGate(t *testing.T) {
 	v := rulesFor(t, map[string]string{".github/workflows/publish.yml": `
 on: push

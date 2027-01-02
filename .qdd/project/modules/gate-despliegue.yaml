@@ -1,0 +1,30 @@
+id: gate-despliegue
+nombre: Reglas de despliegue (ningún despliegue sin pruebas ni sin QDD)
+estado: aprobado
+rutas:
+    - cli/pkg/audit/deploy_gate.go
+objetivo_operativo:
+    problema: Un pipeline que despliega sin depender de las pruebas lleva a producción lo que el gate habría rechazado. Y un proyecto con QDD cuyo CI no corre qdd audit deja el control solo en la sesión de IA; un commit hecho en la terminal, en otro editor o con cherry-pick llega al despliegue sin pasar por QDD.
+    usuarios: Quien audita un proyecto con pipelines de GitHub Actions, Azure Pipelines, GitLab o Bitbucket, y la IA que lee el resultado de qdd audit.
+    criterio_de_exito: En un proyecto cuyo pipeline despliega sin pruebas, qdd audit bloquea hasta que las corre. En uno que despliega sin qdd audit en ningún pipeline, qdd audit lo recomienda sin bloquear, y el aviso desaparece al agregar el paso.
+    caso_real: 'FND-039: despliegues de proyecto-b sin pruebas. MEJ-156 (reportado desde otra instalación, 2026-12-26): de 25 pipelines revisados ninguno corría qdd audit; CI-01 sí había logrado que uno corriera sus pruebas.'
+objetivo_tecnologico:
+    arquitectura: 'RunDeployGateCheck, que llama el motor de auditoría, suma lo que bloquea (despliegueSinPruebas) y la recomendación (RunDeploySinQddCheck). despliegueSinPruebas lee los archivos de CI del proyecto (ciFiles) y, por expresiones regulares, ve si un job despliega (deployPattern) y si él o sus needs corren pruebas (testPattern); en GitHub Actions lo hace por job, en los demás por archivo. RunDeploySinQddCheck mira el proyecto entero: si algún pipeline despliega y ninguno corre el gate de QDD (qddAuditPattern).'
+    decisiones:
+        - 'Una sola capa, adaptadores (RFC 0033): lee archivos de CI del disco y no tiene dominio propio.'
+        - 'CI-01-UNGATED-DEPLOY y CI-02-DEPLOY-IGNORES-FAILURES bloquean: son un problema real del proyecto, también en adopción gradual.'
+        - 'CI-03-DEPLOY-SIN-QDD-AUDIT (MEJ-156, 2026-12-31) es siempre una recomendación: un pipeline puede estar bien probado sin QDD. Es un aviso por proyecto, en el primer pipeline que despliega, y basta que cualquier pipeline corra qdd audit, gate o certify (también por npx qdd-framework) para que desaparezca: el gate suele ir en el pipeline de los PR y no en el de despliegue. Un paso que solo se llama «QDD» no cuenta. El mensaje da el paso a agregar, con --cambios-desde para que sea rápido.'
+    invariantes:
+        - Un pipeline que despliega y corre pruebas de las que el despliegue depende no recibe ninguna violación que bloquee.
+        - La recomendación de correr qdd audit en el CI nunca bloquea el gate.
+    capas:
+        - nombre: adaptadores
+          rutas:
+            - cli/pkg/audit/deploy_gate.go
+pruebas:
+    comandos:
+        - cd cli && go test ./pkg/audit/ -run 'DeployGate'
+fuentes:
+    - .qdd/project/findings/FND-039-DESPLIEGUES-SIN-PRUEBAS.yaml
+ultima_revision: "2027-01-01"
+revisado_en_commit: 9ad7160743bf

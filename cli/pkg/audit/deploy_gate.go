@@ -16,6 +16,9 @@ import (
 //     los que depende (needs:) ejecutan pruebas.
 //   - CI-02-DEPLOY-IGNORES-FAILURES: el pipeline despliega aunque fallen pasos
 //     previos (succeededOrFailed) o silencia el resultado de las pruebas.
+//   - CI-03-DEPLOY-SIN-QDD-AUDIT (recomendación, MEJ-156): el proyecto despliega
+//     desde su CI y ningún pipeline corre qdd audit: lo que se commitea fuera de
+//     la sesión de IA llega al despliegue sin pasar por QDD.
 
 var deployPattern = regexp.MustCompile(`(?i)(serverless(@[\w.]+)? (deploy|remove)|\bsls deploy|npm run deploy|aws s3 sync|aws lambda update-function-code|cdk deploy|wrangler (pages )?deploy|wrangler-action|gcloud (run|app|functions) deploy|kubectl (apply|rollout)|helm (upgrade|install)|firebase deploy|vercel[^\n]*--prod|vercel-action|npm publish|docker push|docker-compose up|docker compose up|terraform apply|fly deploy|github-pages-deploy-action|amazon-ecs-deploy|appleboy/(ssh|scp)-action|\bscp |rsync [^\n]*@|task: (S3Upload|LambdaDeployFunction|AzureWebApp|AzureFunctionApp|AzureStaticWebApp|AzureRmWebAppDeployment|AzureFileCopy)@)`)
 
@@ -23,8 +26,21 @@ var testPattern = regexp.MustCompile(`(?i)(go test|(npm|yarn|pnpm)( run)? test|v
 
 var silencedTestPattern = regexp.MustCompile(`(?i)(go test|(npm|yarn|pnpm)( run)? test|vitest|jest|pytest|flutter test)[^\n]*\|\|\s*(true|echo|exit 0)`)
 
-// RunDeployGateCheck revisa los pipelines de CI/CD del proyecto.
+// qddAuditPattern: un paso que corre el gate de QDD (qdd audit, npx qdd-framework audit, qdd gate o certify). Un paso
+// que solo se llama «QDD» no cuenta.
+var qddAuditPattern = regexp.MustCompile(`(?i)\bqdd(-framework(@[\w.\-]+)?)?(\.exe)?\s+(audit|gate|certify)\b|\bqdd_gate\b`)
+
+// ReglaDeploySinQdd se recomienda y nunca bloquea: el pipeline puede estar bien probado sin QDD.
+const ReglaDeploySinQdd = "CI-03-DEPLOY-SIN-QDD-AUDIT"
+
+// RunDeployGateCheck revisa los pipelines de CI/CD del proyecto: lo que bloquea (despliegue sin pruebas) y la
+// recomendación de correr qdd audit en el CI.
 func RunDeployGateCheck(cwd string) []Violation {
+	return append(despliegueSinPruebas(cwd), RunDeploySinQddCheck(cwd)...)
+}
+
+// despliegueSinPruebas son CI-01 y CI-02: bloquean.
+func despliegueSinPruebas(cwd string) []Violation {
 	var violations []Violation
 	for _, file := range ciFiles(cwd) {
 		data, err := os.ReadFile(file)
@@ -39,6 +55,29 @@ func RunDeployGateCheck(cwd string) []Violation {
 		violations = append(violations, checkGenericPipeline(rel, string(data))...)
 	}
 	return violations
+}
+
+// RunDeploySinQddCheck: un aviso por proyecto, en el primer pipeline que despliega, si ninguno corre qdd audit.
+func RunDeploySinQddCheck(cwd string) []Violation {
+	despliega, correQdd := "", false
+	for _, file := range ciFiles(cwd) {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			continue
+		}
+		correQdd = correQdd || qddAuditPattern.Match(data)
+		if despliega == "" && deployPattern.Match(data) {
+			rel, _ := filepath.Rel(cwd, file)
+			despliega = filepath.ToSlash(rel)
+		}
+	}
+	if despliega == "" || correQdd {
+		return nil
+	}
+	v := deployViolation(ReglaDeploySinQdd, despliega,
+		"El proyecto despliega desde su CI y ningún pipeline corre qdd audit: un commit hecho fuera de la sesión de IA llega al despliegue sin pasar por QDD. Agrega antes del despliegue un paso con «npx qdd-framework@latest audit --cambios-desde origin/<rama base>» (solo audita lo que cambió, así es rápido).")
+	v.Recomendacion = true
+	return []Violation{v}
 }
 
 func ciFiles(cwd string) []string {

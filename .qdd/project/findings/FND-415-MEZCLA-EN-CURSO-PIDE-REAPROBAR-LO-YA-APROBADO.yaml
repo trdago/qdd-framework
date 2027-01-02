@@ -1,0 +1,9 @@
+id: "FND-415"
+title: "En medio de una mezcla, HEART-02 pide re-aprobar fichas de módulos que solo cambió la otra rama"
+description: "Al traer la rama base al PR #513 (después de mergear #512), qdd audit marcó viejas las fichas puertas y estado, cuyo código ese PR no tocaba. Drift suma lo que falta commitear (FND-392) y, antes de commitear la mezcla, eso es todo lo que trae la otra rama, aunque allá ya esté aprobado. FND-410 lo había resuelto solo para la mezcla ya commiteada; el audit corre antes."
+impact: "Cada vez que un PR trae su rama base hay que re-aprobar fichas ajenas sin nada nuevo que revisar: ruido que enseña a aprobar sin mirar."
+action_taken: "Drift no suma lo pendiente cuando hay una mezcla en curso y, en las rutas del módulo y en su ficha, el árbol de trabajo es idéntico al de la rama que se mezcla (MERGE_HEAD), sin archivos nuevos. Un cambio propio encima, un archivo nuevo o un cambio fuera de una mezcla siguen contando. Un módulo que cambiaron las dos ramas sigue pidiendo revisión."
+test_result: "cli/pkg/modules/drift_mezcla_en_curso_fnd415_test.go: la primera falló antes del arreglo (drift=1); las otras tres fijan lo que sigue contando."
+status: resolved
+detectado_por: ia
+date: "2027-01-01"
