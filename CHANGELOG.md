@@ -6,6 +6,8 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+## [2.12.0-rc.2] - 2027-01-01
+
 ### Agregado
 
 - **`qdd audit` avisa cuando el proyecto despliega desde su CI sin correr `qdd audit`** (CI-03-DEPLOY-SIN-QDD-AUDIT,
