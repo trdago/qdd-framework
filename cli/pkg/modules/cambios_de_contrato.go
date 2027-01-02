@@ -123,11 +123,14 @@ func cambiosEnFichas(root string, mods []Module) []CambioDeContrato {
 	return out
 }
 
-// quitadasDeVerdad: las líneas que el trozo quita y no vuelven iguales (sin blancos ni comentarios).
+// quitadasDeVerdad: las líneas que el trozo quita y no vuelven iguales (sin blancos ni comentarios). La que vuelve solo
+// con una coma al final sigue (FND-416): es el último dato de una lista que ganó otro debajo.
 func quitadasDeVerdad(t trozo) []string {
 	siguen := map[string]bool{}
 	for _, l := range t.agregadas {
-		siguen[strings.TrimSpace(l)] = true
+		l = strings.TrimSpace(l)
+		siguen[l] = true
+		siguen[strings.TrimSuffix(l, ",")] = true
 	}
 	var out []string
 	for _, l := range t.quitadas {
