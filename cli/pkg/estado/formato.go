@@ -38,9 +38,12 @@ func FaltaFormato(c Cambio) string {
 	return ""
 }
 
-// FaltaAlEscribir junta lo que se revisa donde escribe la IA: qué le pide a la persona y el formato de la pregunta.
+// FaltaAlEscribir junta lo que se revisa donde escribe la IA: qué le pide a la persona, sus opciones y el formato de la pregunta.
 func FaltaAlEscribir(c Cambio) string {
 	if falta := FaltaPide(c); falta != "" {
+		return falta
+	}
+	if falta := FaltaOpciones(c); falta != "" {
 		return falta
 	}
 	return FaltaFormato(c)

@@ -45,4 +45,4 @@ pruebas:
 fuentes:
     - cli/pkg/terminal/terminal.go
 ultima_revision: "2026-12-28"
-revisado_en_commit: 2e23a7063901
+revisado_en_commit: 459ffb6cace0

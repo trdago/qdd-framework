@@ -60,6 +60,8 @@ type Celda struct {
 	// ParaQue y Espero: las secciones de una pregunta a la persona en «Para ti» (formato.go); vacías en una anterior.
 	ParaQue string `yaml:"para_que,omitempty"`
 	Espero  string `yaml:"espero,omitempty"`
+	// Opciones: los botones de un ⏳ que pide decidir (opciones.go, FND-409); vacías en uno sin opciones.
+	Opciones []string `yaml:"opciones,omitempty"`
 }
 
 // Frente es una fila de la tabla.

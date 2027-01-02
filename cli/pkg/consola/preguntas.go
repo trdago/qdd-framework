@@ -147,6 +147,7 @@ type Pregunta struct {
 	tareaTurno   string                   // la tarea del ⏳
 	etapa        string                   // la etapa del ⏳
 	bloqueo      string                   // el bloqueo entero del ⏳
+	conOpciones  bool                     // el ⏳ trae sus opciones (FND-409)
 	Cerrada      *time.Time               `json:"cerrada,omitempty"`
 }
 

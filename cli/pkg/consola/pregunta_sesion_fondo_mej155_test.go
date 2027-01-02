@@ -67,7 +67,7 @@ func TestEspera_ElEspejoDeUnaPreguntaAbiertaLlevaSusOpciones_MEJ155(t *testing.T
 	root := proyectoConTareas(t)
 	conEsperaQuePide(t, root, "¿Bajo los modelos ahora? Pesan 4 GB y el disco está justo.", estado.PideDecidir)
 	sola := etiquetasDe(esperaDe(t, root, enCola).Preguntas[0].Opciones)
-	if sola != "Todavía no | Ya no va" {
+	if sola != "Sí | No | Todavía no | Ya no va" {
 		t.Fatalf("sin la pregunta abierta, el ⏳ que pide decidir trae lo de siempre: %s", sola)
 	}
 	p := registrarDeFondo(t, root, enCola)
@@ -99,7 +99,7 @@ func TestEspera_UnaPreguntaDistintaNoCambiaLasOpcionesDelEspera_MEJ155(t *testin
 	root := proyectoConTareas(t)
 	conEsperaQuePide(t, root, "¿Publico la versión?", estado.PideDecidir)
 	registrarDeFondo(t, root, enCola)
-	if got := etiquetasDe(esperaDe(t, root, enCola).Preguntas[0].Opciones); got != "Todavía no | Ya no va" {
+	if got := etiquetasDe(esperaDe(t, root, enCola).Preguntas[0].Opciones); got != "Sí | No | Todavía no | Ya no va" {
 		t.Fatalf("solo el ⏳ con la misma pregunta es su espejo: %s", got)
 	}
 }

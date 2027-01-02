@@ -1,0 +1,9 @@
+id: "FND-408"
+title: "Una sesión de Claude Code cuya conversación siguió en otra sigue contando como abierta y toma los mensajes del teléfono"
+description: "Reportado por qdd-movile (2026-12-25) en proyecto-a. En una terminal, la conversación de Claude Code siguió en otra sesión (al fondo); su transcript termina en {\"type\":\"continued-in\",\"continuedInSessionId\":…}. El proceso quedó vivo sin chat y el mod, que guarda el id de su sesión al empezar, siguió latiendo con el viejo dentro de «qdd consola seguir». Por eso contaba como sesión abierta: tomó un mensaje del teléfono y falló con «$.prompt.submit is not available in this mode». La consola interactiva de verdad estaba suspendida y no latía."
+impact: "Lo que la persona responde desde el teléfono va a parar a un proceso que no puede dárselo a la IA, y el teléfono cree que hay una consola abierta."
+action_taken: "LatirSesion y tomar leen el final del transcript de la sesión (<CLAUDE_CONFIG_DIR o ~/.claude>/projects/*/<sesión>.jsonl, solo para un id UUID). Si la última señal es «continued-in», la sesión se quita de las abiertas en el acto y no toma instrucciones; la continuación u otra consola con chat las toma. Un turno de la persona o de la IA después de esa línea la vuelve a abrir."
+test_result: "cli/pkg/consola/sesion_continuada_fnd408_test.go (transcript continuado, continuación, conversación que vuelve, ids que no son de sesión, latido y toma)."
+status: resolved
+detectado_por: qdd-movile
+date: "2026-12-25"

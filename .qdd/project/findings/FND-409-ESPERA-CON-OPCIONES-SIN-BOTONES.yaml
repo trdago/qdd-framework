@@ -1,0 +1,9 @@
+id: "FND-409"
+title: "Un ⏳ que pide elegir entre opciones las trae solo en el texto y el teléfono no tiene con qué botones contestarlo"
+description: "Reportado por qdd-movile (2026-12-25) en proyecto-a. Una sesión de fondo dejó dos ⏳ a la persona: «¿Cómo sigo con …? short recortado (recomendado) / bajar las 7,5 h / dejarla fuera» y «¿Cómo bajamos los 2 audios? (1)… (2)… (3)…». El teléfono solo mostró «Todavía no» y «Ya no va», o «Listo», «No puedo» y «Todavía no», y la persona tuvo que contestar por el chat, que fue a parar a una sesión sin chat (FND-408)."
+impact: "Una decisión simple de la persona no se puede tomar con un botón desde el teléfono, y la sesión que espera no avanza."
+action_taken: "qdd estado set --opciones «A | B | C» y qdd_estado opciones guardan de 2 a 6 opciones (hasta 60 caracteres cada una) en un ⏳ que pide decidir, mientras espera. El teléfono y «Para ti» las muestran como botones, con la etiqueta como valor, antes de «Todavía no» y «Ya no va»; mandan sobre las de una pregunta igual de la terminal. Elegir una deja el ⏳ a la IA con «La persona eligió «X»» y un mensaje que dice que era una opción de su ⏳. Una pregunta a la persona que enumera opciones en el texto («(1)… (2)…», «1) … 2)», «(a)… (b)», «(recomendado)») sin darlas aparte se rechaza y explica cómo escribirla."
+test_result: "cli/pkg/estado/opciones_fnd409_test.go, cli/pkg/consola/espera_con_opciones_fnd409_test.go, cli/cmd/mcp_estado_opciones_fnd409_test.go y el caso nuevo de cli/pkg/remoto/testdata/esperas.json (contrato compartido con qdd-movile 03c0645)."
+status: resolved
+detectado_por: qdd-movile
+date: "2026-12-25"

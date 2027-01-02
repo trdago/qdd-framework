@@ -487,6 +487,53 @@
    "aviso": "pregunta"
   },
   {
+   "caso": "⏳ que decide entre opciones propias (qdd_estado --opciones), sin consola",
+   "accion": {
+    "id": "espera-opc123",
+    "tipo": "pregunta",
+    "origen": "estado",
+    "etiqueta": "⏳ Abby · ¿Cómo sigo con Abby?",
+    "estado": "pendiente",
+    "confirmar": true,
+    "preguntas": [
+     {
+      "id": "q1",
+      "encabezado": "Decidir",
+      "texto": "¿Cómo sigo con Abby?",
+      "multiple": false,
+      "otra": true,
+      "opciones": [
+       {
+        "valor": "Short recortado (Recomendado)",
+        "etiqueta": "Short recortado (Recomendado)"
+       },
+       {
+        "valor": "Bajar las horas que faltan",
+        "etiqueta": "Bajar las horas que faltan"
+       },
+       {
+        "valor": "Dejarla fuera",
+        "etiqueta": "Dejarla fuera"
+       },
+       {
+        "valor": "todavia_no",
+        "etiqueta": "Todavía no"
+       },
+       {
+        "valor": "ya_no_va",
+        "etiqueta": "Ya no va"
+       }
+      ]
+     }
+    ],
+    "sin_sesion": true,
+    "pide": "decidir"
+   },
+   "sin_consola": true,
+   "espera": true,
+   "aviso": "pregunta"
+  },
+  {
    "caso": "⏳ sin consola que necesita una IA no se puede resolver",
    "accion": {
     "id": "espera-g7h8i9",
